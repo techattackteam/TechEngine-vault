@@ -54,7 +54,6 @@ kanban-plugin: board
 
 - [ ] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only
 - [ ] **S12-T12** · `logs/` is git-ignored · P3 · 🤖 Auto
-- [ ] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto · before S12-D3
 
 
 ## Story I: Prepare Sprint 13
@@ -71,6 +70,7 @@ kanban-plugin: board
 ## 👀 Review / Demo
 
 - [ ] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h · PR #240, branch `S12-T3/light-components` · Miguel accepts or reverses its seven *Decisions I took*
+- [ ] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto · PR #241, branch `S12-P2/prep-check-after-prep` · merge before S12-D3 (Tue Dec 8)
 
 
 ## ✅ Done: Sprint 12
