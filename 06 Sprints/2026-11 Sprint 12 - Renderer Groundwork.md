@@ -38,7 +38,7 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
   done: `/triage` weighs the visualizers, the view modes with the light-count heat map, and whether
   a shipped game keeps the view modes. The [[Capability Map]] records the result with the date.
   Before S12-T7 and S12-T8.
-- [ ] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h ·
   done: [[Project - Design]] and [[Resources - Design]] decide how the editor's `<exe dir>/engine`
   folder is filled from the repository, how an engine asset gets its id and enters the asset index
   so the bake packs what a settings asset reaches, whether the browser shows engine assets, and
