@@ -11,12 +11,14 @@ kanban-plugin: board
 
 ## Story A: Day 1
 
-- [ ] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h
 
 
 ## Story B: The engine's shaders are files
 
-- [ ] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h · after S12-D2
+- [ ] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h · not before S12-D2 is in Done
+- [ ] **S12-T14** · The shader asset · P1 · 🟢 Deep · 4-6h · after S12-D2
+- [ ] **S12-T15** · The renderer's settings asset · P1 · 🟢 Deep · 4-6h · after S12-T14
+- [ ] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h · after S12-T13 and S12-T15
 - [ ] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h · after S12-T1
 
 
@@ -36,12 +38,12 @@ kanban-plugin: board
 ## Story E: The gizmo
 
 - [ ] **S12-T9** · ImGuizmo moves the selection · P1 · 🟢 Deep · 4-6h
-- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h · after S12-T9
+- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h · after S12-T9 · moves to Sprint 13 if the sprint gets tight, after S12-T11
 
 
 ## Story F: Editor refinement
 
-- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h
+- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h · first to move to Sprint 13 if the sprint gets tight
 
 
 ## Story G: Two designs from the Backlog
@@ -64,7 +66,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-D1** · Triage the renderer's debug tools · P1 · 🟡 Light · 1-2h
+- [ ] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h
 
 
 ## 👀 Review / Demo
@@ -75,6 +77,11 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-D1** · Triage the renderer's debug tools · P1 · 🟡 Light · 1-2h: vault `c8d4379`, **Nov 27**. The visualizers are product, an E2 row in the [[Capability Map]]'s Editor section beside T3. The view modes and the heat map are tools for building the renderer, not product, so [[Renderer - Brief]] lost its view-modes Should and scenario 5. S12-T7 and S12-T8 are unblocked on this side; Story A still waits on S12-D2.
+	- **The clause "whether a shipped game keeps the view modes" had no referent:** no shipping build exists (ADR-011 has one *Release / Shipping* row), and the runtime has no view record. "Not product" answered it, and S12-T8's runtime clause became "none".
+	- **The card grew a rule:** after a search of Unreal, Unity, Godot and Bevy, Miguel decided that every renderer feature card says how its work and cost can be seen, on shared tooling built once ([[Renderer - Design]] § *Decided*, *Every feature shows itself*). The stats panel and GL debug groups went to the [[Backlog]]. When GPU zones land is now an open question that amends ADR-013 §8, Miguel's call before Sprint 13's lit pass.
+	- **The million cubes trigger had fired unnoticed** with S11-T9. Miguel moved it to scripting (E11), because v1 drove the cubes from scripts.
+	- *Retro:* Claude wrote the brief's scenario 5 removal before Miguel had answered that question, taking it from "just for the renderer". A 🟡 triage also absorbed research and a process rule, so it ran well past 1-2h.
 
 
 

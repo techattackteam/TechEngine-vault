@@ -81,6 +81,8 @@ the render thread that draws packets through a small device.
 | Postponed out of E2 | Clear coat, sheen and transmission. | Miguel, 2026-11-09; ADR-029 §3 |
 | Draw buckets | Alpha mode (opaque, cut-out, blended) and double-sided are material state, and each combination has its own multi-draw. Cut-outs skip the depth pre-pass. | ADR-029 §4 |
 | Shaders are GLSL source | The engine assembles one program per surface and lobe set from its own sources and the surface. No offline compiler, no SPIR-V. | ADR-029 §5 |
+| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. Each is a plain `.glsl` source beside a runtime-form shader asset that holds its id and an import block naming the source. The shader asset's format is S12-T14's. | Miguel, 2026-11-30 (S12-D2); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
+| The renderer's settings asset | A project asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under the renderer's registration name. | Miguel, 2026-11-30 (S12-D2); [[Project - Design]] § *Settings in the manifest* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
 | Editing a material | Each edit is an undo step, and the file is written on Save. The asset edit path itself is not designed. | Miguel, 2026-11-09; [[Backlog]] § *editor & tooling* |
@@ -100,7 +102,7 @@ the render thread that draws packets through a small device.
 | How visualizers reach render | The packet carries every light and every `Camera`, not only the main one. A view's record asks for visualizers, and only the scene view's record does. Render builds the shapes from the packet and draws them in one shape pass in `client`, from a buffer the CPU writes each frame (§ *Geometry buffers*). | Miguel, 2026-11-24 (S11-D4), as proposed |
 | The light components | One component per type: a directional light for the sun, a point light and a spot light, in `core`, with values in ADR-029 §6's units. All three exist as data and visualizers before any of them lights the scene. | Miguel, 2026-11-24 (S11-D4), as proposed |
 | View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them and arrives with the light clusters. v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
-| Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). | Miguel, 2026-11-24 (S11-D4), as proposed |
+| Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose source changed, then `ResourceCache::reload` swaps them behind their handles, the path re-import already takes while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2) |
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass (§ *Open questions*); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups wait in the [[Backlog]]. | Miguel, 2026-11-27 (S12-D1) |
 
@@ -741,15 +743,13 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **How a developer's surface declares its values,** and how a Script sets one on a single
   entity. Owner: the surface shader card, alongside E11.
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.
-- **Where the project names the renderer's settings asset** ([[Resources - Design]] §
-  *Open questions*, owner R1).
 - **Whether lights go only to occupied clusters,** found from the depth pre-pass, or to every
   cluster as v1 did. With hundreds of lights, every cluster may be enough. Owner: E2b.
 - **When GPU zones land.** ADR-013 §8 puts them on render-graph passes and the [[Roadmap]] in
   R2, but E2 may run on an ordered pass list (below), so E2b's light clusters would be built with
   no GPU time at all. *Every feature shows itself* (§ *Decided*) needs them from the first frame
-  with more than one pass. Moving the trigger amends ADR-013 §8. Owner: Miguel, before Sprint
-  13's lit pass.
+  with more than one pass. Moving the trigger amends ADR-013 §8. Owner: S12-D3, Sprint 13's
+  prep, before the lit pass is cut.
 - **An ordered pass list or a render graph.** E2 needs only the list; ADR-013 §8's GPU zones
   attach to each pass either way.
 

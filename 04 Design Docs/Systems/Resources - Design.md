@@ -101,12 +101,15 @@ built or run.
 | A pack reader in `core` on top of `FileAccess`, not an archive mount. | ADR-025 §5 |
 | Writer and reader both in `core`, at M6; the bake driver stays in the editor. | ADR-025 §6 |
 | The runtime mounts `assets` beside its executable and follows the boot record. | ADR-025 §7 |
-| Shaders are client assets, under `assets/client/`. | Miguel, Oct 10; [[Project - Design]] |
+| A developer's own shaders are client assets, under `assets/client/`; the engine's are engine assets. | Miguel, Oct 10, narrowed Nov 30 (S12-D2); [[Project - Design]] |
 | The bake walks the startup scene's file and packs each asset it references, then each asset those name as dependencies, through the editor's registered loaders. A reference the index does not know fails the export with `UnknownReference`; a reference on a side the target does not ship is listed in the boot record's sides, not packed. | Miguel, Oct 26 (S9-T7); the dependency walk, Miguel, Nov 20 (S11-T1); § *Export and the runtime layout* |
 | The export is an editor function per **export target**, a `Role` value. It writes one target into `<folder>/<project name>/assets/`. File → Export sends the client target into the editor's executable folder, and a repeat export reuses the folder (S10-T3, two rows down). Until S10-T3 the startup load exported and numbered `<name>(1)`, `<name>(2)`. | Miguel, Oct 11, 12 and 15; § *Export targets* |
 | The export copies the runtime executable into the target's folder, beside its `assets/`, so the runtime reads `assets` beside itself as ADR-025 §7 says, and `main`'s `<exe dir>/Dev` stopgap goes. Nothing takes a path argument. What else the copy needs, and whether a repeat export reuses its folder, are the T2 export card's to decide. | Miguel, Oct 31 (S9-D5); § *Export targets* |
 | The copy is the runtime executable alone, taken from the editor's own folder. A repeat export **reuses** `<folder>/<project name>/` and replaces only the files the export owns. File → Export writes to the editor's executable folder, with no folder picker in E1. The Run button starts `<folder>/<project name>/runtime[.exe]`, so no "last export" is stored. | Lane, Nov 2 (S10-D1, under Miguel's Oct 31 hand-off above); § *The export command* |
-| The editor's engine folder is `<exe dir>/engine`, so `<exe dir>/assets` holds only packs. | Miguel, Oct 11; [[Project - Design]] |
+| The editor's engine folder is `<exe dir>/engine`, so `<exe dir>/assets` holds only packs. A development editor reads the repository's `engine/` in place instead. | Miguel, Oct 11, Nov 30 (S12-D2); [[Project - Design]] § *Engine assets* |
+| An engine asset gets its id like any asset, in its own header. The index scans `engine://assets/<side>/` beside the project's sides, and its records are engine-owned, so delete and rename refuse them. The bake packs the ones its roots reach. | Miguel, Nov 30 (S12-D2); § *Engine assets in the index* |
+| The browser hides engine assets in E2; the reference pickers list them, because pickers read index records. | Miguel, Nov 30 (S12-D2); § *Engine assets in the index* |
+| A system's settings asset is a project asset, named in `project.toml`'s `[settings]` by the system's registration name. | Miguel, Nov 30 (S12-D2); [[Project - Design]] § *Settings in the manifest* |
 | A source answers `Present`, `AbsentForRole` or `Unknown` through a query; only its `read` returns a `std::error_code`. | Miguel, Oct 11; § *Two sources, one cache* |
 | An id missing from the role's packs but listed in the boot record's sides is absent for the role; in neither, it is unknown. | Miguel, Oct 11; § *The pack source* |
 | A known boot section at a version the reader does not know is `BadVersion`; an unknown tag is skipped. | Miguel, Oct 11; § *The boot record* |
@@ -369,6 +372,29 @@ before its first Tick. Unity's Graphics settings and render pipeline asset are t
 The bake walks it like a scene, and the boot record lists each selected system's settings asset,
 keyed by the system's registration name, as roots the startup phase loads.
 
+**The project names it** (S12-D2, Nov 30): it is a project asset, and `project.toml`'s
+`[settings]` table maps the registration name to its id ([[Project - Design]] § *Settings in the
+manifest*). It references the engine assets it needs, such as the renderer's shaders, by id. The
+bake's roots grow from the startup scene to the startup scene plus these entries, which is
+ADR-025 §6 as written, so the ADR does not change.
+
+### Engine assets in the index
+
+Decided Nov 30 (S12-D2). An engine asset is an ordinary asset that lives in the engine's folder
+([[Project - Design]] § *Engine assets*) instead of a project's.
+
+- **Its id is in its own header**, generated once and committed (ADR-024 §2). A text source,
+  such as a `.glsl` file, follows the import model ([[Content Pipeline - Design]] § *The import
+  block*): the source stays plain text, and a runtime-form asset beside it holds the id and an
+  import block naming the source. [[Renderer - Design]] § *Decided* has the shader's row.
+- **The index builds from two roots**: `project://assets/<side>/` and `engine://assets/<side>/`,
+  with the same side rules. A refresh rescans both. An id held in both is a duplicate, handled
+  as today. The loose source needs no change, because it reads whatever path a record holds.
+- **Engine records are engine-owned.** Delete, rename and move refuse them, so a project edit
+  never changes engine content.
+- **The browser does not list them in E2**, as Unreal hides engine content by default. A
+  reference picker does, since it reads index records, not the browser's listing.
+
 ### Scene assets
 
 A scene asset is a `.tescene` file under the side that ships it: `assets/common/` for a scene
@@ -596,8 +622,8 @@ flowchart LR
 Each export target's startup scene is a key in `project.toml`; [[Project - Design]] owns the
 schema. The export walks hard and soft references from the target's roots, its startup scene and
 the selected systems' settings assets (in M6, the startup scene alone), and packs only what they
-reach, each asset into its side's pack. Engine-owned assets the editor keeps
-beside its executable travel the same way, so the runtime needs no `engine` alias and F27's
+reach, each asset into its side's pack. Engine assets, which the editor indexes from its
+`engine` alias (§ *Engine assets in the index*), travel the same way, so the runtime needs no `engine` alias and F27's
 copy-per-project problem does not return: the bake copies only into the shipped pack. M6's bake
 packs files as they are, because every M6 asset is engine-native. T4 adds importers that write
 runtime-form files first, and the bake does not change.
@@ -785,9 +811,6 @@ lane wrote and Miguel changed in review so that Run exports first.
   ([[Simulation Thread - Design]] § *Lifecycle*). Playing and Paused stay open. Owner: E11.
 - **Changing scene during a run**, and whether that ends an ADR-022 simulation session. The
   cache lives per process either way (ADR-024 §4). M6 loads only the startup scene. Owner: T1.
-- **Where the project names each system's settings asset.** Likely one entry per selected
-  system, which the bake copies into the boot record. Owner: R1, the first engine system with
-  content of its own.
 - **How a system holds a soft reference and learns it is ready.** Owner: A1.
 - **What a listen-server opens.** Probably all three packs. Owner: netcode, with
   [[Project - Design]] § *Open questions*.

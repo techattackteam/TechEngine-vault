@@ -21,8 +21,8 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
 - The visualizers, the light components, the view modes and shader reload are rows in
   [[Renderer - Design]] § *Decided*, and the gizmo is a row in [[Editor - Design]] § *Decided*,
   all dated Nov 24.
-- **First Design cards:** S12-D1, then S12-D2, on the first work day (Tue Dec 1). Story B stays
-  roughly sized until S12-D2.
+- **First Design cards:** S12-D1, then S12-D2, on the first work day (Tue Dec 1). S12-D2 cut Story B
+  on Nov 30, from new rows in [[Project - Design]] and [[Resources - Design]].
 - **Briefs:** [[Renderer - Brief]] and [[Editor - Brief]] exist, so no `/brief` is owed.
 - **Showcase:** none, because E2 does not end here. `/showcase E2` is owed before the sprint that
   ends it; S11-D2 fed it on Nov 27 with rung T9, camera paths.
@@ -34,7 +34,7 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
 
 ### Story A: Day 1 (Miguel)
 
-- [ ] **S12-D1** · Triage the renderer's debug tools · P1 · 🟡 Light · 1-2h ·
+- [x] **S12-D1** · Triage the renderer's debug tools · P1 · 🟡 Light · 1-2h ·
   done: `/triage` weighs the visualizers, the view modes with the light-count heat map, and whether
   a shipped game keeps the view modes. The [[Capability Map]] records the result with the date.
   Before S12-T7 and S12-T8.
@@ -50,16 +50,49 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
   in `assets/client/`* to developers' own shaders. A change to the bake amends ADR-025 §6. It cuts
   Story B.
 
-### Story B: The engine's shaders are files (Miguel, rough until S12-D2)
+### Story B: The engine's shaders are files (Miguel, and S12-T13 by the lane)
 
+Cut by S12-D2 on Nov 30, from [[Project - Design]] § *Engine assets* and § *Settings in the
+manifest*, and [[Resources - Design]] § *Engine assets in the index*. The inspector cannot edit an
+asset's own fields until the [[Backlog]]'s *Design the asset edit path* lands, so `projects/dev`
+commits its renderer settings asset by hand, and its shader pickers wait for that design.
+
+- [ ] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h ·
+  done: the editor mounts `engine` at the repository's `engine/`, a path CMake supplies the way it
+  supplies `TE_EDITOR_DEFAULT_PROJECT_ROOT`, and `engine/assets/common`, `engine/assets/client` and
+  `engine/editor` exist. The asset index builds from `engine://assets/<side>/` as well as the
+  project's sides, and a refresh rescans both. Engine records are engine-owned: delete refuses
+  them, the browser does not list them, and a reference picker does, by [[Resources - Design]] §
+  *Engine assets in the index*. How a record carries ownership is the card's decision, listed in
+  the PR. Tests: the index finds an engine asset, an id held in both roots is a duplicate, delete
+  refuses an engine record, and the browser's listing leaves it out. **Not before S12-D2 is in
+  Done**: a fire before that leaves it in To Do.
+- [ ] **S12-T14** · The shader asset · P1 · 🟢 Deep · 4-6h ·
+  done: a shader is a resource type in `core` with its own kind, type tag and loader. Importing a
+  `.glsl` source writes a runtime-form shader asset that holds the id, the import block and the
+  source text, and re-importing keeps the id. The asset index knows the kind, and the bake packs it
+  as it is. The format is settled at `/card-start`. Tests: an import round-trips, a re-import keeps
+  the id, and the loader reads what the importer wrote.
+- [ ] **S12-T15** · The renderer's settings asset · P1 · 🟢 Deep · 4-6h ·
+  done: the renderer's settings asset is a project asset type whose loader names its shaders as
+  dependencies. `Project` loads and saves `[settings]`. The export copies the selected systems'
+  entries into the boot record and adds them to the bake's roots, and a selected system with no
+  entry fails the export. Both apps' startup loads load the settings assets, and the runtime fails
+  its startup without one (ADR-025 §7). How render declares its settings asset and receives it is
+  settled at `/card-start`, because no artifact decides it. Tests: `[settings]` round-trips, a bad
+  value is `SchemaInvalid`, the boot record carries each entry, the bake packs the settings asset
+  and its shaders, and a missing entry fails the export. After S12-T14.
 - [ ] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h ·
-  done: the GLSL in `engine/client/src/render/FrameRenderer.cpp` moves into engine shader files that
-  the renderer's settings asset names, render builds its programs from them, and no GLSL is left in
-  `client`'s sources. How much of ADR-029 §5's assembly lands now is settled at `/card-start`. The
-  unused `projects/dev/assets/client/shaders/GeometryShader.vert` and `.frag` are deleted. After
-  S12-D2.
+  done: the GLSL in `engine/client/src/render/FrameRenderer.cpp` moves into sources under
+  `engine/assets/client/`, imported as shader assets. `projects/dev` commits a renderer settings
+  asset that names them, and its `[settings]` key. Render builds its programs from the shader
+  resources, and no GLSL is left in `client`'s sources. How much of ADR-029 §5's assembly lands
+  now is settled at `/card-start`. The unused `projects/dev/assets/client/shaders/GeometryShader.vert`
+  and `.frag` are deleted. After S12-T13 and S12-T15.
 - [ ] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h ·
-  done: the editor's *Reload shaders* command rebuilds every program from its files. A program that
+  done: the editor's *Reload shaders* command re-imports each shader whose source changed, and
+  `ResourceCache::reload` swaps them behind their handles, while the editor is Stopped
+  ([[Renderer - Design]] § *Decided*). Render rebuilds the programs that use them. A program that
   fails to compile keeps the old one and logs the error. After S12-T1.
 
 ### Story C: Lights as data
@@ -155,7 +188,10 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
 - [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 13's goal and draft cut into this sprint note, and the cut holds
   a Design card for T9, camera paths, which settles how playback starts and whether keys are child
-  entities ([[Capability Map]] § *Cinematics*). It runs in week 2, Tuesday to Thursday, so a weekday
+  entities ([[Capability Map]] § *Cinematics*). It also settles when GPU zones land
+  ([[Renderer - Design]] § *Open questions*), so the lit pass card can carry them: the lean is to
+  amend ADR-013 §8 to one zone pair per pass in the frame's pass list, landing with the lit pass,
+  in place of render-graph passes in R2. It runs in week 2, Tuesday to Thursday, so a weekday
   fire follows it: planned for **Tue Dec 8**, a holiday.
 - [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 13's cut in this note against the design notes, the code, the
@@ -165,21 +201,24 @@ and S12-D5 from fired [[Backlog]] entries, and the fit added S12-P2.
   🤖 Claude features. It decides nothing. **Not before S12-D3 is in Done**: a fire before that
   leaves it in To Do.
 
-**Order:** S12-D1 before S12-T7 and S12-T8. S12-D2 → S12-T1 → S12-T2, and S12-T1 before S12-T8.
+**Order:** S12-D1 before S12-T7 and S12-T8. S12-D2 before S12-T13 and S12-T14, which run in
+parallel. S12-T14 → S12-T15 → S12-T1 → S12-T2, S12-T13 before S12-T1, and S12-T1 before S12-T8.
 S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S12-T10. S12-P2 → S12-D3
 → S12-P3.
 
 ## 🤖 Lanes
 
-- 🤖 Claude features: S12-T3 (the light components) and S12-T7 (the visualizers, after S12-D1 and
-  S12-T6). Both are built to Miguel's rows in [[Renderer - Design]] § *Decided*.
+- 🤖 Claude features: S12-T3 (the light components), S12-T7 (the visualizers, after S12-D1 and
+  S12-T6) and S12-T13 (the engine's asset folder, after S12-D2, added by S12-D2's cut on Nov 30).
+  S12-T3 and S12-T7 are built to Miguel's rows in [[Renderer - Design]] § *Decided*, and S12-T13
+  to his rows in [[Resources - Design]] § *Engine assets in the index*.
 - 🤖 Auto cards: S12-P1 (report-only), S12-T12 and S12-P2.
 - Standing prep: S12-D3 (Tue Dec 8), then S12-P3 (after S12-D3).
-- PR load: four PR-producing lane cards over two weeks (two 🤖 Claude, two 🤖 Auto), under the
-  limit of about five a week. Sweeps fill the free fires. Review costs about 2h.
+- PR load: five PR-producing lane cards over two weeks (three 🤖 Claude, two 🤖 Auto), under the
+  limit of about five a week. Sweeps fill the free fires. Review costs about 2h, plus S12-T13's.
 - **Lane status:** enabled. It owes a paste: the bolt-on look-fors from Nov 17 and Nov 23, and
   step 4's card-wait line from Nov 27 ([[Autonomous Lane - Routine Prompt]] § *Routine
-  configuration*). Until the paste, S12-T7 and S12-P3 rely on their own text to wait.
+  configuration*). Until the paste, S12-T7, S12-T13 and S12-P3 rely on their own text to wait.
 
 ## Definition of Done
 
@@ -194,7 +233,8 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 
 ## Capacity note
 
-Miguel's cards: 4 🟢, 9 🟠 and 1 🟡, about 9 slots, against about 10.
+Miguel's cards: 6 🟢, 9 🟠 and 1 🟡, about 11 slots, against about 10. S12-D2's cut added
+S12-T14 and S12-T15 (Nov 30); before it, the count was 4 🟢 and about 9 slots.
 
 - **The first four days are lost.** Sat Nov 28 and Sun Nov 29 are away, and Mon Nov 30 is a
   karting day. The first work day is **Tue Dec 1**, a holiday.
@@ -203,12 +243,16 @@ Miguel's cards: 4 🟢, 9 🟠 and 1 🟡, about 9 slots, against about 10.
   Dec 4 and Dec 11 take a 🟠 each. Working from home four days a week still holds (Nov 27), so
   these slots are a floor.
 - **Drop order:** S12-T11, then S12-T10, then S12-D5, then S12-T8.
-- **Story B is rough until S12-D2.** If S12-D2 finds more work, it takes the slack first.
+- **Story B grew at S12-D2's cut**, by two 🟢 and one lane card, so the sprint is about one slot
+  over. Miguel keeps S12-T11 and S12-T10 for now (Nov 30). If the sprint gets tight, they are
+  the cards that move to Sprint 13, S12-T11 first. S12-T11's typeface needs S12-T13's
+  `engine/editor` folder in any case.
 - **The lane's S12-T3 should merge by Thu Dec 3**, because S12-T4 follows it. The Monday Nov 30
   fire takes it, so review it on Tue Dec 1.
-- **Suggested order:** Dec 1, S12-D1, S12-D2 and the review of S12-T3. Dec 3, S12-T1. Dec 4,
-  S12-T4. Dec 5 or 6, S12-T6 and S12-T9. Dec 7, S12-T2 or S12-T5. Dec 8, S12-D3 and S12-D4. Dec 10
-  and 11, S12-T8, S12-T10 and whatever is left.
+- **Suggested order** (redone Nov 30 at S12-D2's cut, which ran ahead of plan): Dec 1, the review
+  of S12-T3, then S12-T14 and S12-T15. Dec 3, S12-T4. Dec 4, S12-T5. Dec 5 or 6, S12-T1 (once the
+  lane's S12-T13 has merged) and S12-T6. Dec 7, S12-T9. Dec 8, S12-D3, S12-D4 and S12-T2. Dec 10
+  and 11, S12-T8, S12-D5, S12-T10, S12-T11 and whatever is left.
 
 ## Sprint review (end)
 

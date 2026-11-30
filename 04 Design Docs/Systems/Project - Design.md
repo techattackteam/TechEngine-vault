@@ -48,7 +48,7 @@ All `path:line` refs above are at the `v1-reference` tag.
 | **Bootstrap seam** | Each executable subclasses `App`. The editor mounts in `init()`; the runtime mounts `assets` beside its executable (ADR-025 §7). One `MountTable` belongs to the base. | ADR-017 § *Decision* 3; ADR-018 §3 |
 | **Format** | `project.toml`, parsed with toml++ in its non-throwing mode. | [[Roadmap]] § *Done: the foundation chain* (M3) |
 | **Filename** | Fixed. `project.toml`, never a scan for an extension. | Fixes v1's two sources of truth for the name |
-| **Schema** | `name`, and one `[export.<target>]` table per export target holding its `startupScene` (a `ResourceId`). Only `export.client` exists so far. Changed 2026-10-12 at S8-T7 from one top-level `exportStartupScene`. Nothing else. | See *The manifest*; ADR-025 §7 |
+| **Schema** | `name`; one `[export.<target>]` table per export target, holding its `startupScene` (a `ResourceId`); and one `[settings]` table that names each system's settings asset, keyed by the system's registration name. Only `export.client` exists so far. Changed 2026-10-12 at S8-T7 from one top-level `exportStartupScene`; `[settings]` added 2026-11-30 (S12-D2). Nothing else. | See *The manifest*; ADR-025 §7; [[Resources - Design]] § *Settings assets* |
 | **Root** | Derived from the manifest's own location. Never stored inside it. | See *The manifest* |
 | **Errors** | A `std::error_code`, returned: `ProjectError` for the manifest's own failures and for `exportTo`'s startup scene (S8-T7), and `FileError` passed through unchanged for file failures. No exceptions, no silent defaults. `ProjectResult` until 2026-10-09. | [[ADR-023 - Public error handling]] §2, [[File Access - Design]] § *Resolution* |
 | **Load and save** | Both owned by `Project`, both through `FileAccess`. | Fixes v1's split |
@@ -56,7 +56,9 @@ All `path:line` refs above are at the `v1-reference` tag.
 | **Mount authority** | Only the composition root mounts into the shared table. The one exception is `Project::exportTo`, which mounts its output folder in a private table that it drops on return (S8-T7). | See *Why `Project` does not mount* |
 | **New `FileResult` values** (now `FileError`) | `AlreadyExists` and `NotEmpty`. | See *The five mutating calls* |
 | **Missing parents** | `write` does not create them and returns `NotFound`. `createDirectory` does create them. | Answers [[File Access - Design]] § *Open questions* |
-| **Layout** | The root holds `project.toml` and an `assets/` split into `common`, `client` and `server`. Shaders are client assets under `assets/client/`. Changed 2026-10-10; now built: the editor mounts the split, and `projects/dev/assets/` holds all three. | See *The project layout* |
+| **Layout** | The root holds `project.toml` and an `assets/` split into `common`, `client` and `server`. A developer's own shaders are client assets under `assets/client/`; the engine's shaders are engine assets. Changed 2026-10-10, narrowed 2026-11-30 (S12-D2); built: the editor mounts the split, and `projects/dev/assets/` holds all three. | See *The project layout*, *Engine assets* |
+| **Engine assets** | They live once, in the repository's `engine/assets/`, split into `common` and `client`, and the editor reads them where they are. A development editor mounts `engine` at the repository's `engine/` folder, a path CMake supplies, so they are `engine://assets/<side>/`; a shipped editor's install step copies `assets/` and `editor/` to `<exe dir>/engine` (T5). Nothing is copied into a project. Replaces `<exe dir>/engine` as the development home. | Miguel, 2026-11-30 (S12-D2); see *Engine assets* |
+| **Editor-only engine files** | Fonts and icons live in the repository's `engine/editor/`, read through the `engine` alias. They have no id, are never indexed and never ship. | Miguel, 2026-11-30 (S12-D2) |
 | **Which roots a role mounts** | In the editor, derived from the root, not configured: `assets/common` at priority 0 and `assets/<side>` at 100. A runtime mounts one `assets/` beside its executable and opens the packs its boot record lists (ADR-025 §7). | See *The project layout* |
 | **Creation** | The directories plus the manifest, and nothing else. No template tree is copied. | See *Why no template tree* |
 | **Project launcher** | Lives inside the editor executable, not in a separate program. It will list, open and create projects; storage for its known-project list remains open. | Decided 2026-09-03; see *Open questions* |
@@ -131,9 +133,13 @@ name = "Sandbox"
 
 [export.client]
 startupScene = "0x3f9a2c41d07e88b5"   # the client game's first scene
+
+[settings]
+renderer = "0x9d01e6a2b4c7f315"       # a system's registration name, then its settings asset
 ```
 
-**`name` and one table per export target, and that is the whole schema.** Each
+**`name`, one table per export target and the `[settings]` table, and that is the whole
+schema.** `[settings]` is § *Settings in the manifest*. Each
 `[export.<target>]` table holds that program's startup scene, which the export copies into the
 boot record ([[Resources - Design]] § *Export targets*). Only `export.client` exists so far. The
 scene was one top-level `startupScene` from 2026-10-10, renamed `exportStartupScene` at S8-T6,
@@ -204,11 +210,54 @@ directory, and it produces the layout the runtime bootstrap reads (§ *Open ques
 that walks a directory to produce a package does not need that directory resolvable through the
 `assets` alias.
 
-**Shaders live in `assets/client/`, decided 2026-10-10.** A dedicated server loads no shaders,
-so they are client assets like any other and ride `client.tepack`
+**A developer's own shaders live in `assets/client/`**, decided 2026-10-10 and narrowed to
+developers' shaders on 2026-11-30 (S12-D2). A dedicated server loads no shaders, so they are
+client assets like any other and ride `client.tepack`
 ([[ADR-025 - Content packs (.tepack and the runtime load path)]] §4). This replaced a separate
-`shaders/` root and its `shaders` mount. S8-T2 removed both (#127, 2026-10-11), and the dev
-shaders now sit in `projects/dev/assets/client/shaders/`.
+`shaders/` root and its `shaders` mount, which S8-T2 removed (#127, 2026-10-11). The engine's
+own shaders are engine assets (§ *Engine assets*), so the unused
+`projects/dev/assets/client/shaders/` files go with S12-T1.
+
+### Engine assets
+
+**Decided 2026-11-30 (S12-D2).** The engine's own assets live once, in the repository's
+`engine/assets/common/` and `engine/assets/client/`, and the editor reads them in place. Its
+`engine` alias mounts the repository's `engine/` folder, at an absolute path CMake supplies the
+way it supplies `TE_EDITOR_DEFAULT_PROJECT_ROOT` (§ *The mount set*). A shipped editor's install
+step copies `assets/` and `editor/` to `<exe dir>/engine` (T5). The alias also sees the module
+sources in a development build; nothing lists them.
+
+**Why in place, not copied.** *Reload shaders* (S12-T2) only helps if the file you edit is the
+file the editor reads. A build step copying into `bin/` would serve a stale copy until the next
+build, and a symlink needs Developer Mode on Windows. A copy inside each project, floated on
+Nov 24, is v1's **F27** again ([[v1 Code Audit]]): even as a git-ignored cache it would be
+overwritten on its next refresh, so engine work would always edit the wrong file.
+
+**The baseline** (from memory): Unreal reads `Engine/Content` and `Engine/Shaders` in the
+engine install, which is the repository in a source build. Unity keeps its pipeline shaders in
+packages, cached read-only in a git-ignored `Library/PackageCache`. Godot compiles its built-in
+shaders into the binary.
+
+**A shipped game carries no engine folder.** The bake packs the engine assets its roots reach,
+like any other (ADR-025 §6), so the runtime still needs no `engine` alias. How they get ids and
+enter the editor's index is [[Resources - Design]] § *Engine assets in the index*.
+
+**Editor-only files** (S12-T11's typeface, later icons) sit in `engine/editor/`, read as
+`engine://editor/...`. They are plain files with no id, never indexed and never shipped.
+
+### Settings in the manifest
+
+**Decided 2026-11-30 (S12-D2).** `[settings]` maps a system's registration name to its
+settings asset's id, written like `startupScene`: `0x` and 16 hex digits. The settings asset is
+a **project** asset, as Unity's render pipeline asset, Unreal's `DefaultEngine.ini` and Godot's
+`project.godot` settings all are per project. It references the engine assets it needs by id.
+
+- **The table and each key are optional to `load`.** A value that is not an id string is
+  `SchemaInvalid`. A missing entry fails where a system needs it, not here (ADR-025 §7).
+- **The export copies the entries of the systems its target selects** into the boot record's
+  system settings section. A selected system with no entry fails the export.
+- **No code names a default id** (ADR-024 §4). `projects/dev` commits its renderer settings
+  asset and its key; the launcher will write both when it creates a project.
 
 ### Why no template tree
 
@@ -219,7 +268,7 @@ engine's own content and could then drift from it.
 | v1 template part | Files | Where it goes in v2 |
 |---|---|---|
 | Vendored GLM, `Find*.cmake` | 538 | The scripting rung's toolchain. See § *Why the CMake paths are gone*. |
-| Engine shaders | 36 | Shared through the `engine` alias in the editor, never copied into a project. Fixes [[v1 Code Audit]] **F27**. A shipped build gets the ones it references through the bake (ADR-025 §6). |
+| Engine shaders | 36 | Engine assets in the repository's `engine/assets/client/`, read in place through the `engine` alias (§ *Engine assets*), never copied into a project. Fixes [[v1 Code Audit]] **F27**. A shipped build gets the ones it references through the bake (ADR-025 §6). |
 | `.idea/` IDE config | 7 | Nowhere. An engine does not author a user's IDE state. |
 | Default material, cube mesh | 2 | The `engine` mount, as editor defaults. |
 | Script scaffold, UI yaml | 5 | The scripting rung, when it has a card. |
@@ -271,8 +320,10 @@ The alternative mount seams remain in ADR-017 § *Alternatives*.
 `EditorApp::init()` runs three steps, because the manifest is itself a file that has to be
 read through the VFS.
 
-1. **Bootstrap.** Mount alias `project` at the root taken from `argv`, and `engine` off
-   `executablePath()`. The root is known before anything is parsed, so this needs no manifest.
+1. **Bootstrap.** Mount alias `project` at the root taken from `argv`, and `engine` at the
+   repository's `engine/` folder, an absolute path CMake supplies (§ *Engine assets*; not built
+   yet, so it is still off `executablePath()`). The root is known before anything is
+   parsed, so this needs no manifest.
    With no argument the editor opens the absolute `${PROJECT_SOURCE_DIR}/projects/dev` path
    supplied by CMake through `TE_EDITOR_DEFAULT_PROJECT_ROOT`, private to the `editor` target
    (`apps/editor/CMakeLists.txt:18-19`, `apps/editor/src/main.cpp:8`). An explicit argument still
@@ -294,7 +345,7 @@ The v1 set, at `ProjectManager.cpp:262-271` @ `v1-reference`, maps onto this as 
 
 | v1 alias | v2 alias | Physical root | Rung |
 |---|---|---|---|
-| `editorAssets://` | `engine` | `executablePath()/engine` since S8-T2 (#127, 2026-10-11), so `assets/` beside the executables holds only packs ([[Resources - Design]]); `executablePath()/assets` before that | M3 |
+| `editorAssets://` | `engine` | The repository's `engine/` in a development editor, `executablePath()/engine` in a shipped one (S12-D2, 2026-11-30; § *Engine assets*). It was `executablePath()/engine` from S8-T2 (#127, 2026-10-11), so `assets/` beside the executables holds only packs, and `executablePath()/assets` before that. | M3 |
 | `editorAssetsClient://` | `assets` | `<root>/assets/common` at priority 0, `<root>/assets/<side>` at 100 | M3 |
 | (none) | `shaders` | `<root>/shaders` | M3; retired 2026-10-10, removed at S8-T2 (#127) |
 | (none) | `project` | The root itself, for the manifest | M3 |
@@ -419,7 +470,8 @@ it compiles, never fires, and `parse()` throws instead. Wired at S5-T4 on 2026-0
 `InvalidPath` for a `manifestPath` the mount table refuses, and the same codes from `save`.
 Until 2026-10-09 these were folded into `ReadFailed` and `WriteFailed`. `ParseFailed` means the
 bytes are not TOML. `SchemaInvalid` means it is valid TOML with `name` missing or not a
-string, or with an `export.client.startupScene` that is not a string of `0x` and 16 hex digits. An
+string, or with an `export.client.startupScene` or a `[settings]` value that is not a string
+of `0x` and 16 hex digits. An
 editor reports each of these very differently.
 
 **`export.client.startupScene` is optional** (S8-T6, #131, 2026-10-12; moved under
