@@ -22,7 +22,6 @@ kanban-plugin: board
 
 ## Story C: Lights as data
 
-- [ ] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h
 - [ ] **S12-T4** · Every light and camera in the packet · P1 · 🟠 Moderate · 2-3h · after S12-T3
 - [ ] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h · after S12-T3
 
@@ -71,6 +70,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h · PR #240, branch `S12-T3/light-components` · Miguel accepts or reverses its seven *Decisions I took*
 
 
 ## ✅ Done: Sprint 12

@@ -661,6 +661,27 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
   panel through an ImGui context with no backend, fed events the way the GLFW backend feeds them,
   which is what would have caught the teleport.
 
+### The light components as built
+
+Built by S12-T3 (#240, in review on Nov 30), by the row *The light components*. The fields are the
+lane's calls, listed in #240 for Miguel to accept or reverse. The components are plain data in
+`engine/core/include/TechEngine/core/light/`, and nothing reads them until S12-T4.
+
+| Component | Fields (units) |
+|---|---|
+| `DirectionalLight` | `color` (linear RGB), `illuminance` (lux, default 10) |
+| `PointLight` | `color`, `luminousPower` (lumens, default 800), `range` (metres, default 10) |
+| `SpotLight` | the point light's fields, then `innerConeAngle` and `outerConeAngle` (degrees from the axis, defaults 0 and 45) |
+
+- **Direction comes from the transform.** A directional or spot light shines along its entity's
+  local -Z, the axis a `Camera` looks down, so no light has a direction field.
+- **A colour is three named floats** (`color.r`, `color.g`, `color.b`), as `Transform` names its
+  axes. The inspector shows three drags until S12-T5's field hints.
+- **The range bounds a local light** for its visualizer and the light clusters. How the light
+  fades to zero at the range is the lit pass's call.
+- **Open for the lit pass:** whether a spot light's lumens spread over its cone or over the full
+  sphere (ADR-029 §6 asks for the formulas to be checked first).
+
 ### Build notes
 
 Mechanism sections land as the build cards are cut. Known build work:

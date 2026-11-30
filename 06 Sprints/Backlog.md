@@ -658,10 +658,10 @@ groups are kept, because they show where future work will land.
     gives the same answer as the span overload for one entity, except when the parent is not in
     the snapshot. Dropping it also drops `HierarchyPanel::resolveDraggedDrop` (`HierarchyPanel.cpp:178`)
     and changes the tests that call it. About 25 lines.
-  - `EditorApp::configureSimulation` and `RuntimeApp::configureSimulation` make the same three
+  - `EditorApp::configureSimulation` and `RuntimeApp::configureSimulation` make the same
     registrations (`apps/editor/src/EditorApp.cpp:101`, `apps/runtime/src/RuntimeApp.cpp:42`).
-    `ClientApp` could make them once, but that is a new override in its public header. About 12
-    lines.
+    `ClientApp` could make them once, but that is a new override in its public header. S12-T3
+    (#240) adds the three lights to both lists, so this grows to about 18 lines once it merges.
   - `EULER_MIXED_EPSILON` (`apps/editor/src/edit/session/EditSession.cpp:20`) must equal the inspector's
     `EULER_DISPLAY_EPSILON` (`apps/editor/src/ui/panels/InspectorPanel.cpp:36`). One shared
     constant would remove the "must match" comment. About 2 lines.
