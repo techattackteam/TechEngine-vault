@@ -321,8 +321,8 @@ The alternative mount seams remain in ADR-017 § *Alternatives*.
 read through the VFS.
 
 1. **Bootstrap.** Mount alias `project` at the root taken from `argv`, and `engine` at the
-   repository's `engine/` folder, an absolute path CMake supplies (§ *Engine assets*; not built
-   yet, so it is still off `executablePath()`). The root is known before anything is
+   repository's `engine/` folder, the absolute `TE_EDITOR_ENGINE_ROOT` that CMake supplies
+   (§ *Engine assets*; built by S12-T13, #243, Dec 1). The root is known before anything is
    parsed, so this needs no manifest.
    With no argument the editor opens the absolute `${PROJECT_SOURCE_DIR}/projects/dev` path
    supplied by CMake through `TE_EDITOR_DEFAULT_PROJECT_ROOT`, private to the `editor` target
@@ -345,7 +345,7 @@ The v1 set, at `ProjectManager.cpp:262-271` @ `v1-reference`, maps onto this as 
 
 | v1 alias | v2 alias | Physical root | Rung |
 |---|---|---|---|
-| `editorAssets://` | `engine` | The repository's `engine/` in a development editor, `executablePath()/engine` in a shipped one (S12-D2, 2026-11-30; § *Engine assets*). It was `executablePath()/engine` from S8-T2 (#127, 2026-10-11), so `assets/` beside the executables holds only packs, and `executablePath()/assets` before that. | M3 |
+| `editorAssets://` | `engine` | The repository's `engine/` in a development editor, `executablePath()/engine` in a shipped one (S12-D2, 2026-11-30; § *Engine assets*). The development path landed with S12-T13 (#243, Dec 1); the shipped one waits for T5. It was `executablePath()/engine` from S8-T2 (#127, 2026-10-11), so `assets/` beside the executables holds only packs, and `executablePath()/assets` before that. | M3 |
 | `editorAssetsClient://` | `assets` | `<root>/assets/common` at priority 0, `<root>/assets/<side>` at 100 | M3 |
 | (none) | `shaders` | `<root>/shaders` | M3; retired 2026-10-10, removed at S8-T2 (#127) |
 | (none) | `project` | The root itself, for the manifest | M3 |

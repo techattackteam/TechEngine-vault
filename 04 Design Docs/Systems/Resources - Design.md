@@ -395,6 +395,22 @@ Decided Nov 30 (S12-D2). An engine asset is an ordinary asset that lives in the 
 - **The browser does not list them in E2**, as Unreal hides engine content by default. A
   reference picker does, since it reads index records, not the browser's listing.
 
+### Engine assets in the index, as built
+
+Built by S12-T13 (#243, Dec 1). These are the card's calls, which no PR list recorded:
+
+- **Ownership is the path's root.** `AssetIndex::isEngineOwned(path)` is true at or under the
+  engine root of the last successful build, so a record has no ownership field.
+- **The engine root has only `common` and `client`**, the folders [[Project - Design]] §
+  *Engine assets* names. A missing one fails the build, as a missing project side does.
+- **Engine files never enter the listing**, so the browser needs no filter. Pickers show the
+  full `engine://` path.
+- **Delete refuses any selected path that is engine-owned**, including an empty engine folder,
+  with `ProjectError::DeletesEngineAsset`. An open scene is refused first. Rename and move do not
+  exist yet; when they land, they refuse the same paths.
+- **An empty engine root indexes the project alone**, which is what the tests that build an
+  index without an engine use.
+
 ### Scene assets
 
 A scene asset is a `.tescene` file under the side that ships it: `assets/common/` for a scene

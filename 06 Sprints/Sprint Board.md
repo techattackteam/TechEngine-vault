@@ -65,7 +65,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h · not before S12-D2 is in Done
 
 
 ## 👀 Review / Demo
@@ -74,6 +73,11 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h: #243 (`c1dce18b`), **Dec 1**. Built by Claude in an attended session, not by the lane, and built and pushed by Miguel. The editor reads `engine://assets/` in place, and engine records are indexed, owned, unlisted and undeletable ([[Resources - Design]] § *Engine assets in the index, as built*). Unblocks S12-T1 on this side and gives S12-T11 its `engine/editor` folder.
+	- **Ownership is the record's path, not a field:** a path at or under `engine://assets` is engine-owned. The engine root has no `server` side, which the note's "same side rules" did not say.
+	- **The six *Decisions I took* never reached the PR**, whose body is empty. They are listed only in the design note, so the DoD line on accepting them has nothing to tick for this card.
+	- **Miguel deleted the header comments**, both the ones Claude wrote and the older ones in `AssetIndex.hpp` and `AssetNaming.hpp`. *Retro:* Claude's contract comments failed the comment bar again.
+	- *Retro:* the squash also carries about 200 `projects/dev` files: the AnotherTest import, `Startup.tescene` and a deleted `TestMaterial.tematerial`. None of them is the card's work, and nothing in the PR says they were meant to ride along.
 - [x] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto: #241 (`5428f153`), **Nov 30**, well before S12-D3 (Tue Dec 8). `/sprint-prep` starts without the brief, and `/sprint-plan` reads the prep check and plants it behind the prep card. The PR has no review conversation.
 	- **It went past its `done:` clause:** `weekly-review.md`'s step 6 still named the brief card, so the lane fixed it in a separate commit and offered it for revert. It merged as written.
 	- The lane's routine still owes step 4's card-wait line ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*), so S12-P3 relies on its own text to wait until the paste.

@@ -57,7 +57,7 @@ manifest*, and [[Resources - Design]] § *Engine assets in the index*. The inspe
 asset's own fields until the [[Backlog]]'s *Design the asset edit path* lands, so `projects/dev`
 commits its renderer settings asset by hand, and its shader pickers wait for that design.
 
-- [ ] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h ·
+- [x] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h ·
   done: the editor mounts `engine` at the repository's `engine/`, a path CMake supplies the way it
   supplies `TE_EDITOR_DEFAULT_PROJECT_ROOT`, and `engine/assets/common`, `engine/assets/client` and
   `engine/editor` exist. The asset index builds from `engine://assets/<side>/` as well as the
