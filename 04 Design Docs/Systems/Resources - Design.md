@@ -366,11 +366,13 @@ render's fence and T1 adds main's; M6 has neither.
 
 A system that needs content of its own, such as R1's renderer and its shaders, gets it from a
 **settings asset**: an ordinary asset holding that system's configuration and hard references,
-edited in the inspector. A system names it at startup registration, which runs on main before
-the cache's owner exists, and reads it after the startup loading phase has published it,
-before its first Tick. Unity's Graphics settings and render pipeline asset are the same idea.
-The bake walks it like a scene, and the boot record lists each selected system's settings asset,
-keyed by the system's registration name, as roots the startup phase loads.
+edited in the inspector once the asset edit path exists ([[Backlog]]). The app that owns the
+system loads it in the startup loading phase and holds its handle: for the renderer, which is
+not a scheduled System, that is `ClientApp::loadRendererSettings` (S12-T15, Dec 1;
+[[Renderer - Design]] § *The renderer's settings asset as built*). Unity's Graphics settings and
+render pipeline asset are the same idea. The bake walks it like a scene, and the boot record lists
+each selected system's settings asset, keyed by the system's registration name, as roots the
+startup phase loads.
 
 **The project names it** (S12-D2, Nov 30): it is a project asset, and `project.toml`'s
 `[settings]` table maps the registration name to its id ([[Project - Design]] § *Settings in the

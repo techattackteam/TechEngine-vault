@@ -863,3 +863,9 @@ groups are kept, because they show where future work will land.
 ## Ideas (unsorted)
 
 - _drop raw ideas here; untagged until triage gives them a `#prio/…` and, when useful, a `Trigger:`_
+- **Several renderer settings assets, one active**: create more than one `.terenderer` and pick
+  which one `project.toml`'s `[settings]` names, as Unity's Graphics settings pick the active
+  render pipeline asset. Miguel's idea at S12-T15 (Dec 1). It is not on the [[Capability Map]], so
+  `/triage` comes first. The manifest already holds one id per system, so it needs a create
+  command and UI that writes `[settings]`, not a format change; both sit beside *Design the asset
+  edit path*.

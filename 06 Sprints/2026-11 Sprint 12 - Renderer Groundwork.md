@@ -73,7 +73,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   source text, and re-importing keeps the id. The asset index knows the kind, and the bake packs it
   as it is. The format is settled at `/card-start`. Tests: an import round-trips, a re-import keeps
   the id, and the loader reads what the importer wrote.
-- [ ] **S12-T15** · The renderer's settings asset · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-T15** · The renderer's settings asset · P1 · 🟢 Deep · 4-6h ·
   done: the renderer's settings asset is a project asset type whose loader names its shaders as
   dependencies. `Project` loads and saves `[settings]`. The export copies the selected systems'
   entries into the boot record and adds them to the bake's roots, and a selected system with no
@@ -84,8 +84,8 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   and its shaders, and a missing entry fails the export. After S12-T14.
 - [ ] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h ·
   done: the GLSL in `engine/client/src/render/FrameRenderer.cpp` moves into sources under
-  `engine/assets/client/`, imported as shader assets. `projects/dev` commits a renderer settings
-  asset that names them, and its `[settings]` key. Render builds its programs from the shader
+  `engine/assets/client/`, imported as shader assets. `projects/dev`'s renderer settings asset,
+  committed by S12-T15 with no shaders, names them (narrowed Dec 1 at S12-T15's close). Render builds its programs from the shader
   resources, and no GLSL is left in `client`'s sources. How much of ADR-029 §5's assembly lands
   now is settled at `/card-start`. The unused `projects/dev/assets/client/shaders/GeometryShader.vert`
   and `.frag` are deleted. After S12-T13 and S12-T15.

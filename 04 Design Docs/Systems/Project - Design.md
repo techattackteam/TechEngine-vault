@@ -259,6 +259,21 @@ a **project** asset, as Unity's render pipeline asset, Unreal's `DefaultEngine.i
 - **No code names a default id** (ADR-024 §4). `projects/dev` commits its renderer settings
   asset and its key; the launcher will write both when it creates a project.
 
+**As built** (S12-T15, #246, Dec 1):
+
+- **`[settings]` that is not a table, or a value that is not `0x` and 16 hex digits, is
+  `SchemaInvalid`.** Every key loads, including a system this editor does not know, and `save`
+  writes them all back as one table, which it leaves out while there are none. The startup scene
+  and the settings parse their ids through one private `Project::parseResourceId`.
+- **An export target lists the systems it selects** (`ExportTargetSides::settingsSystems` in
+  `Project.cpp`); the client target lists `renderer`. Each one needs an entry (`NoSystemSettings`),
+  an indexed asset (`UnknownSystemSettings`), and a side the target ships
+  (`SystemSettingsNotInTarget`, as the startup scene's `StartupSceneNotInTarget`). All three fail
+  before any folder is claimed.
+- **A delete refuses a settings asset `[settings]` names**, or a folder that holds it
+  ([[Content Pipeline - Design]] § *Deleting an asset*). Losing it would fail every export and the
+  runtime's start, so it cannot load as missing the way a scene's references do.
+
 ### Why no template tree
 
 v1's `templates/project/` held **588 files**, and 7 of them were anything like a starter. The

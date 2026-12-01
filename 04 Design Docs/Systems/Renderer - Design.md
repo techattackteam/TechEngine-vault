@@ -84,7 +84,7 @@ the render thread that draws packets through a small device.
 | Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. Each is a plain `.glsl` source beside a runtime-form shader asset that holds its id and an import block naming the source. The shader asset's format is the next row. | Miguel, 2026-11-30 (S12-D2); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
 | The shader asset | A `.teshader` is `SHADER_KIND` version 1: the id, the import block, the source paths it read, then the source text. It stores no stage, because the settings asset names each shader's role, and it has no dependencies. Only client sources are imported. A create takes the first free name; a re-import rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14) |
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
-| The renderer's settings asset | A project asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under the renderer's registration name. | Miguel, 2026-11-30 (S12-D2); [[Project - Design]] § *Settings in the manifest* |
+| The renderer's settings asset | A project asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
 | Editing a material | Each edit is an undo step, and the file is written on Save. The asset edit path itself is not designed. | Miguel, 2026-11-09; [[Backlog]] § *editor & tooling* |
@@ -685,6 +685,27 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
   fades to zero at the range is the lit pass's call.
 - **Open for the lit pass:** whether a spot light's lumens spread over its cone or over the full
   sphere (ADR-029 §6 asks for the formulas to be checked first).
+
+### The renderer's settings asset as built
+
+Built by S12-T15 (#246, merged Dec 1 at `5d2fe8d7`), by the row *The renderer's settings asset*.
+Miguel took the upload path over handing render the source text at the card's `/card-start`, so
+*Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
+
+- **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
+  the header (`TERS`, version 1), the id, then the forward pass's vertex and fragment shaders as
+  `AssetRef<Shader>`. It has no import block, because nothing imports it, and a null id is
+  `Malformed`. S12-T8's view modes add fields with a version bump.
+- **A shader may be unset.** The loader lists only the shaders that are set, vertex first, and
+  render matches the upload's dependency slots to the roles in that order (`GpuCopies::uploadRendererSettings`).
+- **A shader that fails to load fails only itself.** The cache marks the settings Ready before
+  their shaders load, so the loading phase returns the shader's error while the settings entry
+  stays Ready. `ClientApp::loadRendererSettings` releases the settings on any phase error.
+- **Render keeps a copy of each shader's source text**, because an upload's payload is gone once
+  its token is reported. Nothing builds a program from it until S12-T1.
+- **The registration name** is `RENDERER_SETTINGS_SYSTEM` (`"renderer"`), beside the type. The
+  renderer registers nothing, so an export target lists the systems it selects
+  ([[Project - Design]] § *Settings in the manifest*).
 
 ### Build notes
 

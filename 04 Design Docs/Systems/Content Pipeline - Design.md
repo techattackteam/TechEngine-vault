@@ -780,7 +780,9 @@ Miguel's behaviour from Oct 26, with his answers of Nov 21.
   revision, so the scene shows as unsaved. The deleted entries stay held
   until the scene is released, as everything an editor edit swaps away from does (ADR-026 §4).
 - **Refused:** the open scene's own file, a folder that holds it, and any delete while a create
-  job runs.
+  job runs. Since S12-T15 (#246, Dec 1), also a settings asset that `project.toml`'s `[settings]`
+  names, or a folder that holds it (`DeletesSystemSettings`), because no export or runtime start
+  survives losing it ([[Project - Design]] § *Settings in the manifest*).
 - **Deleting a source** deletes that file only. The folders created from it stay.
 - **Every later load** treats a reference to an id no file holds as absent, with a warning
   ([[Resources - Design]] § *Decided*), built by S11-T23 (#231) as a `Missing` entry
