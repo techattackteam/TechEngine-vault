@@ -665,21 +665,14 @@ groups are kept, because they show where future work will land.
   - `EULER_MIXED_EPSILON` (`apps/editor/src/edit/session/EditSession.cpp:20`) must equal the inspector's
     `EULER_DISPLAY_EPSILON` (`apps/editor/src/ui/panels/InspectorPanel.cpp:36`). One shared
     constant would remove the "must match" comment. About 2 lines.
-  - The last path segment is cut three times: `AssetBrowserPanel::nameOf` (`apps/editor/src/ui/panels/AssetBrowserPanel.cpp:591`),
-    `ModelImporter::fileStem`, which keeps the extension despite its name (`apps/editor/src/assets/import/ModelImporter.cpp:613`),
-    and the `leaf` lambda (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:246`). An `AssetNaming::nameOf`
-    beside `stemOf` would serve all three; it is a new symbol on a type three classes share. About 12 lines.
-  - A lower-cased extension test is written three times: `TextureImporter::isHdr` and its `toLowerAscii`
-    (`apps/editor/src/assets/import/TextureImporter.cpp:242`, `:521`), `ModelImporter::isGltfSource`
-    (`ModelImporter.cpp:625`) and `AssetIndex::lowerExtensionOf` (`apps/editor/src/assets/index/AssetIndex.cpp:295`).
-    One shared function is a new symbol on `AssetNaming`. About 15 lines.
   - A little-endian `std::uint32_t` read at an offset is written twice: `ImageDecoder::readU32`
     (`apps/editor/src/assets/import/ImageDecoder.cpp:354`) and `ModelImporter::readLittleEndianU32`
     (`ModelImporter.cpp:636`). `core`'s `Reader` reads only in sequence. About 7 lines.
   - Deleting the topmost selection is written twice in `HierarchyPanel` (`apps/editor/src/ui/panels/HierarchyPanel.cpp:91`,
     `:441`). A private `destroySelection` fixes it with no decision. About 3 lines.
-  - Bolt-on: `TextureImporter::sideOf` (`TextureImporter.cpp:253`) works out the sky's side from its
-    own copy of `INDEXED_SIDES` (`AssetIndex.cpp:59`), while `SkyCreator::submit`
+  - Bolt-on: `AssetPaths::sideOf` (`apps/editor/src/assets/index/AssetPaths.cpp`, moved there by
+    S12-T14) works out an imported source's side from its own copy of `INDEXED_SIDES`
+    (`AssetIndex.cpp:59`), while `SkyCreator::submit`
     (`apps/editor/src/ui/creators/AssetCreators.cpp:80`) drops the `context.side` that the model
     creator passes on (`:57`). `isHdr` likewise re-checks the classification the index already made.
     The vault documents `SourceNotInAssets` as a design call ([[Content Pipeline - Design]]), and a

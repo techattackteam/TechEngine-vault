@@ -510,7 +510,7 @@ Built by S10-T25 (#203), in `apps/editor/src/assets/import/TextureImporter.cpp`.
 
 - **Only a `.hdr` file is imported.** Any other extension is `UnsupportedImageType`. A source
   outside `assets/common`, `assets/client` or `assets/server` is `SourceNotInAssets`, because the
-  record's side comes from that folder (`TextureImporter::sideOf`). A file stb_image cannot read
+  record's side comes from that folder (`AssetPaths::sideOf`). A file stb_image cannot read
   is `ImageUnreadable`. The output takes the next free name since S11-T18
   (§ *Creating from a source*).
 - **The sampler is repeat in U, clamp in V and linear** (`SKY_SAMPLER`), because a lat-long sky
@@ -537,7 +537,7 @@ re-import, which this design drops (§ *Creating from a source*).
 
 - **Every file and folder under `assets/common`, `assets/client` and `assets/server`.** The three
   sides are the tree's top level, because an asset's side comes from its folder
-  (`TextureImporter::sideOf`).
+  (`AssetPaths::sideOf`).
 - **Each file has a kind.** An indexed asset takes its type tag and id from the asset index. A
   source takes its kind from its extension: `.gltf`, `.glb`, `.fbx` and `.obj` are model sources,
   and `.hdr` is a sky source. Any other file is listed with no entry of its own in the menu.
@@ -697,7 +697,7 @@ source it will create a new one."
   `Sponza_1/Sponza_1.temodel`, and its root node is `Sponza_1`. The sky writes `Sky.tetexture`,
   then `Sky_1.tetexture`. A gap is filled: with `Sponza/` and `Sponza_2/` taken, the next create
   writes `Sponza_1/`. `ImportFolderExists` and `ImportOutputExists` are gone.
-- **A name is taken by creating it** (`AssetNaming::claimFirstFree`, which every create calls),
+- **A name is taken by creating it** (`AssetPaths::claimFirstFree`, which every create calls),
   and only `AlreadyExists` moves on to the next one. So two
   creates at once never share an output, even from two processes. A check before the create
   leaves a gap that another create can take, and a mutex covers one process only, so neither was
@@ -721,7 +721,7 @@ path. Nothing in the editor edits it yet.
   source.
 - **The dialog takes a typed name**, "Material" at first, because there is no rename yet. It
   shows the first free file, `Material.tematerial` or `Material_1.tematerial`, in the open folder.
-- **Every create refuses the same names** (`AssetNaming::isValidName`): empty, ending in a dot or
+- **Every create refuses the same names** (`AssetPaths::isValidName`): empty, ending in a dot or
   a space, or holding a character Windows refuses in a file name. A folder (*Create folder...*,
   "New Folder" at first) follows the same rules, and its parent must still exist.
 - **A name is taken by creating it**, as in § *Creating from a source*, and the command lists the
