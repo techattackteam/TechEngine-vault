@@ -81,9 +81,11 @@ the render thread that draws packets through a small device.
 | Postponed out of E2 | Clear coat, sheen and transmission. | Miguel, 2026-11-09; ADR-029 §3 |
 | Draw buckets | Alpha mode (opaque, cut-out, blended) and double-sided are material state, and each combination has its own multi-draw. Cut-outs skip the depth pre-pass. | ADR-029 §4 |
 | Shaders are GLSL source | The engine assembles one program per surface and lobe set from its own sources and the surface. No offline compiler, no SPIR-V. | ADR-029 §5 |
-| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. Each is a plain `.glsl` source beside a runtime-form shader asset that holds its id and an import block naming the source. The shader asset's format is the next row. | Miguel, 2026-11-30 (S12-D2); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
-| The shader asset | A `.teshader` is `SHADER_KIND` version 1: the id, the import block, the source paths it read, then the source text. It stores no stage, because the settings asset names each shader's role, and it has no dependencies. Only client sources are imported. A create takes the first free name; a re-import rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14) |
+| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. A shader is a pair of stage sources, `<Name>.vert.glsl` and `<Name>.frag.glsl`, beside one runtime-form `<Name>.teshader`. A `.glsl` with no stage in its name is only ever an include. After the index is built, the editor creates the asset of each engine pair that has none, with no click, as Unreal and Unity prepare their own shaders at launch; a lone stage is logged and skipped, and a changed source is *Reload shaders*' job. The forward pass is `engine/assets/client/shaders/Forward`. | Miguel, 2026-11-30 (S12-D2); the pairs and the startup import, Miguel, 2026-12-01 (S12-T1); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
+| The shader asset | A `.teshader` is `SHADER_KIND` version 2: the id, the import block (its source is the vertex stage's), then one record per stage in stage order, each with the stage, its source path, the include paths it read and its flattened text. Read refuses no stage, an unknown or repeated stage, and stages out of order; version 1, which held one source and no stage, is refused. It has no dependencies. Only client sources are imported. A create takes the first free name; a re-import reads each stage from its own source, rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14); one asset for both stages, Miguel, 2026-12-01 (S12-T1), replacing "it stores no stage" |
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
+| How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
+| When render builds the forward programs | On upload, not at startup. Every shader or settings upload raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a build that fails, the pass only clears, so an editor with no settings draws nothing. *Reload shaders* (S12-T2) adds keeping the old programs when a rebuild fails. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | The renderer's settings asset | A project asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
@@ -577,6 +579,9 @@ factor is named `albedo`.
 
 Built by S11-T9 (#220) in `engine/client/src/render/FrameRenderer.cpp` and `DrawList.cpp`. Its
 calls are the *Decided* rows from *How a draw finds its data* to *The camera's axes and depth*.
+Since S12-T1 (#247, `43b51a3c`) its GLSL is the engine asset `Forward` and its programs are built
+on upload (§ *Decided*, *How a stage's source becomes a program* and *When render builds the
+forward programs*).
 
 ```mermaid
 flowchart LR
@@ -594,15 +599,18 @@ flowchart LR
   neighbours share a command, and each command's `baseInstance` is its first `DrawInstance` (a
   world index and a material record). Batches run bucket first, so no block's opaque draws follow
   another block's blended ones.
-- **Three programs from one source.** Forward, cut-out (`TE_ALPHA_CUTOUT`, which discards under
-  the cutoff) and blended (`TE_ALPHA_BLENDED`). Only the blended one writes the material's alpha;
+- **Three programs from one fragment stage.** Forward, cut-out (`TE_ALPHA_CUTOUT`, which discards
+  under the cutoff) and blended (`TE_ALPHA_BLENDED`). Only the blended one writes the material's alpha;
   the others write 1, as glTF's opaque and mask modes require. The nine pipelines pick from them.
 - **Per-frame buffers** are `Dynamic`, and grow to the larger of the data and twice their size. A
   frame with no batch only clears, and a failed write skips that frame's draws with one error.
 - **The material buffer is bound with `getBufferSize()`**, the GPU buffer's size, because
   `getCapacity()` counts CPU records, which can outgrow it.
 - **Tests.** `DrawListTests` run headless. `FrameRendererTests` draw a cube seen from inside, so
-  they pass whichever axis the camera looks along.
+  they pass whichever axis the camera looks along. They upload the committed `Forward.teshader`
+  (`TE_ENGINE_ASSETS_ROOT`), so they compile the shader the apps compile.
+- **Binding numbers live twice:** as constants in `FrameRenderer.cpp` and in
+  `ForwardCommon.glsl`, and nothing checks that they match.
 
 ### The editor's views as built
 
@@ -693,16 +701,17 @@ Miguel took the upload path over handing render the source text at the card's `/
 *Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
 
 - **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
-  the header (`TERS`, version 1), the id, then the forward pass's vertex and fragment shaders as
-  `AssetRef<Shader>`. It has no import block, because nothing imports it, and a null id is
-  `Malformed`. S12-T8's view modes add fields with a version bump.
-- **A shader may be unset.** The loader lists only the shaders that are set, vertex first, and
-  render matches the upload's dependency slots to the roles in that order (`GpuCopies::uploadRendererSettings`).
+  the header (`TERS`, version 2), the id, then the forward pass's shader as an `AssetRef<Shader>`.
+  Version 1 named a vertex and a fragment shader and is refused since S12-T1. It has no import
+  block, because nothing imports it, and a null id is `Malformed`. S12-T8's view modes add fields
+  with a version bump.
+- **The shader may be unset.** The loader lists it only when it is set, and render takes it from
+  the upload's only dependency slot (`GpuCopies::uploadRendererSettings`).
 - **A shader that fails to load fails only itself.** The cache marks the settings Ready before
   their shaders load, so the loading phase returns the shader's error while the settings entry
   stays Ready. `ClientApp::loadRendererSettings` releases the settings on any phase error.
-- **Render keeps a copy of each shader's source text**, because an upload's payload is gone once
-  its token is reported. Nothing builds a program from it until S12-T1.
+- **Render keeps a copy of each stage's text**, because an upload's payload is gone once its token
+  is reported. A stage the shader lacks is kept as an empty text, which fails its build.
 - **The registration name** is `RENDERER_SETTINGS_SYSTEM` (`"renderer"`), beside the type. The
   renderer registers nothing, so an export target lists the systems it selects
   ([[Project - Design]] § *Settings in the manifest*).

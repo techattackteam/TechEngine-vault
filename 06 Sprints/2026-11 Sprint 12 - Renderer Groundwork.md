@@ -82,7 +82,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   settled at `/card-start`, because no artifact decides it. Tests: `[settings]` round-trips, a bad
   value is `SchemaInvalid`, the boot record carries each entry, the bake packs the settings asset
   and its shaders, and a missing entry fails the export. After S12-T14.
-- [ ] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h ·
   done: the GLSL in `engine/client/src/render/FrameRenderer.cpp` moves into sources under
   `engine/assets/client/`, imported as shader assets. `projects/dev`'s renderer settings asset,
   committed by S12-T15 with no shaders, names them (narrowed Dec 1 at S12-T15's close). Render builds its programs from the shader

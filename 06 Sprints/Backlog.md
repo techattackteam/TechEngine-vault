@@ -506,6 +506,12 @@ groups are kept, because they show where future work will land.
   scene (T8), so it would sit unused. A creator class is all the browser side needs
   ([[Content Pipeline - Design]] § *Creators*). **Trigger:** T8's card, or `/triage` if wanted
   sooner.
+- #prio/med · **A new project's default renderer settings**: S12-T1, Dec 1. The editor imports
+  the engine's own shaders at startup, but each project still names them in its own
+  `.terenderer`, which `projects/dev` writes by hand. A user's new project would need one too.
+  Two ways out: the engine ships a default settings asset in `engine/assets/client` that a project
+  with no `[settings]` entry uses, or project creation writes one. **Trigger:** the first card
+  that creates a project, or a second project.
 - #prio/low · **Every published snapshot copies the whole asset listing**: `EditorApp::publishEdits`
   copies the index's records and, since S11-T19 (#225, Nov 21), its listing, a few hundred strings
   on Sponza. An inspector drag publishes every frame, so this adds allocations to each of those
