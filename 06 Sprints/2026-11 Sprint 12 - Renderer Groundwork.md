@@ -166,7 +166,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story H: The lane's cards · 🤖 Auto
 
-- [ ] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only ·
+- [x] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only ·
   done: a report in `05 Research/` from Olsson et al. 2012 ([[Paper]]) to current practice: the
   grid, depth slicing, light assignment in compute and the light-count heat map, read against v1's
   `engine/client/src/renderer/passes/LightCullingPass.cpp` at `v1-reference`. It decides nothing;

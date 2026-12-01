@@ -54,7 +54,6 @@ kanban-plugin: board
 
 ## Story H: The lane's cards
 
-- [ ] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only
 - [ ] **S12-T12** · `logs/` is git-ignored · P3 · 🤖 Auto
 
 
@@ -74,6 +73,9 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only: vault `41fca02`, **Dec 1**. [[Renderer - Clustered Shading Report]] maps the paper, current practice and v1 onto six questions for E2b's light cluster card; it decides nothing.
+	- **The paper itself could not be opened** (its hosts are outside the sandbox's allowlist, as on Nov 3), so its rows rest on abstracts and search extracts. Check any number before a card relies on it.
+	- **v1 never culled a light:** a `continue;` before the sphere test put every light in every cluster, with an unchecked 100-light cap. So [[Renderer - Design]]'s "as in v1" can carry v1's grid and bounds pass, not its assignment.
 - [x] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h: #240 (`7bcd307`), **Nov 30**, two days ahead of its Dec 3 deadline. The three lights are plain components in `core`, and the lane's seven *Decisions I took* stand as written in [[Renderer - Design]] § *The light components as built*. Unblocks S12-T4 and S12-T5.
 	- **No decision was reversed.** The PR merged with no review conversation, so nothing records what was weighed and kept; this entry comes from the card, the PR and the diff alone.
 	- The apps' duplicated `configureSimulation` registrations grew by three lines each, as the PR said they would ([[Backlog]], *Code sweep leftovers: apps*).
