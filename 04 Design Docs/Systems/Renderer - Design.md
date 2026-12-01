@@ -665,8 +665,8 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 
 ### The light components as built
 
-Built by S12-T3 (#240, merged Nov 30), by the row *The light components*. The fields are the
-lane's calls, listed in #240, and Miguel merged them all as written. The components are plain data in
+Built by S12-T3 (#240, merged Nov 30 at `7bcd307b`), by the row *The light components*. The fields
+are the lane's calls, listed in #240, and Miguel merged them all as written. The components are plain data in
 `engine/core/include/TechEngine/core/light/`, and nothing reads them until S12-T4.
 
 | Component | Fields (units) |
@@ -745,6 +745,8 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.
 - **Whether lights go only to occupied clusters,** found from the depth pre-pass, or to every
   cluster as v1 did. With hundreds of lights, every cluster may be enough. Owner: E2b.
+  [[Renderer - Clustered Shading Report]] (S12-P1) maps the options, and found that v1's
+  assignment never culled a light, so only its grid and bounds pass carry over.
 - **When GPU zones land.** ADR-013 §8 puts them on render-graph passes and the [[Roadmap]] in
   R2, but E2 may run on an ordered pass list (below), so E2b's light clusters would be built with
   no GPU time at all. *Every feature shows itself* (§ *Decided*) needs them from the first frame

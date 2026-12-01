@@ -53,7 +53,6 @@ kanban-plugin: board
 
 ## Story H: The lane's cards
 
-- [ ] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only
 - [ ] **S12-T12** · `logs/` is git-ignored · P3 · 🤖 Auto
 
 
@@ -73,6 +72,9 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only: vault `41fca02`, **Dec 1**. [[Renderer - Clustered Shading Report]] maps the paper, current practice and v1 onto six questions for E2b's light cluster card; it decides nothing.
+	- **The paper itself could not be opened** (its hosts are outside the sandbox's allowlist, as on Nov 3), so its rows rest on abstracts and search extracts. Check any number before a card relies on it.
+	- **v1 never culled a light:** a `continue;` before the sphere test put every light in every cluster, with an unchecked 100-light cap. So [[Renderer - Design]]'s "as in v1" can carry v1's grid and bounds pass, not its assignment.
 - [x] **S12-T13** · The engine's asset folder · P1 · 🤖 Claude · 2-3h: #243 (`c1dce18b`), **Dec 1**. Built by Claude in an attended session, not by the lane, and built and pushed by Miguel. The editor reads `engine://assets/` in place, and engine records are indexed, owned, unlisted and undeletable ([[Resources - Design]] § *Engine assets in the index, as built*). Unblocks S12-T1 on this side and gives S12-T11 its `engine/editor` folder.
 	- **Ownership is the record's path, not a field:** a path at or under `engine://assets` is engine-owned. The engine root has no `server` side, which the note's "same side rules" did not say.
 	- **The six *Decisions I took* never reached the PR**, whose body is empty. They are listed only in the design note, so the DoD line on accepting them has nothing to tick for this card.
@@ -81,10 +83,12 @@ kanban-plugin: board
 - [x] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto: #241 (`5428f153`), **Nov 30**, well before S12-D3 (Tue Dec 8). `/sprint-prep` starts without the brief, and `/sprint-plan` reads the prep check and plants it behind the prep card. The PR has no review conversation.
 	- **It went past its `done:` clause:** `weekly-review.md`'s step 6 still named the brief card, so the lane fixed it in a separate commit and offered it for revert. It merged as written.
 	- The lane's routine still owes step 4's card-wait line ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*), so S12-P3 relies on its own text to wait until the paste.
+	- #242, a second PR from the same branch, was opened and closed unmerged on Nov 30.
 - [x] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h: #240 (`7bcd307b`), **Nov 30**, three days before the Dec 3 date S12-T4 needed. The fields are in [[Renderer - Design]] § *The light components as built*. Unblocks S12-T4 and S12-T5.
 	- **All seven *Decisions I took* stand, with zero reversals for the retro.** Miguel merged the PR without a review conversation, so nothing records a decision he weighed and kept.
 	- **No direction field:** a directional or spot light shines along its entity's local -Z, as a `Camera` looks, so the gizmo (S12-T9) turns lights too.
 	- **Left open for the lit pass:** whether a spot light's lumens spread over its cone or the full sphere. Nobody has opened the inspector on a light in a running editor yet.
+	- The apps' duplicated `configureSimulation` registrations grew by three lines each, as the PR said they would ([[Backlog]], *Code sweep leftovers: apps*).
 - [x] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h: vault `d4b38d5`, **Nov 30**, a day ahead of plan. Engine assets are read in place from the repository's `engine/assets/`, enter the index as a second root, stay out of the browser and show in pickers, and a project names each settings asset in `[settings]` ([[Project - Design]] § *Engine assets* and § *Settings in the manifest*, [[Resources - Design]] § *Engine assets in the index*). The cut made Story B five cards and unblocks S12-T13 (the lane's) and S12-T14. The sprint is now about one slot over, so S12-T11 and then S12-T10 move to Sprint 13 if it gets tight.
 	- **Two clauses had no referent:** a development editor's `<exe dir>/engine` is not filled at all, because the editor mounts the repository's `engine/` in place and only a shipped editor gets a copy. The bake needed no ADR-025 §6 amendment, because its roots already include settings assets.
 	- **Miguel asked whether mounting all of `engine/` shows the shaders.** The mount can reach the module sources, but only the index lists files, and the browser leaves engine records out. Pickers keep listing engine assets, at his call.
