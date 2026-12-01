@@ -190,6 +190,12 @@ groups are kept, because they show where future work will land.
 
 ## core
 
+- #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
+  `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
+  format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:44`,
+  `:48`). Each writer casts by hand, and S12-T14's first import failed on a missed cast. Found
+  in S12-T14, Dec 1.
+
 - #prio/medium · **Classify the failures behind Scene's and `Transform`'s `bool` mutators**:
   `setParent`, `unparent`, `reorderChild`, `destroyEntity`, `fromLocalToWorld`,
   `fromWorldToLocal`, `setLocal`, `setWorld`, and since S9-T17 `addComponentRaw` and

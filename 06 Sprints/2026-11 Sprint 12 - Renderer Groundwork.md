@@ -67,7 +67,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   the PR. Tests: the index finds an engine asset, an id held in both roots is a duplicate, delete
   refuses an engine record, and the browser's listing leaves it out. **Not before S12-D2 is in
   Done**: a fire before that leaves it in To Do.
-- [ ] **S12-T14** · The shader asset · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-T14** · The shader asset · P1 · 🟢 Deep · 4-6h ·
   done: a shader is a resource type in `core` with its own kind, type tag and loader. Importing a
   `.glsl` source writes a runtime-form shader asset that holds the id, the import block and the
   source text, and re-importing keeps the id. The asset index knows the kind, and the bake packs it
@@ -171,7 +171,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   grid, depth slicing, light assignment in compute and the light-count heat map, read against v1's
   `engine/client/src/renderer/passes/LightCullingPass.cpp` at `v1-reference`. It decides nothing;
   it feeds E2b's light clusters.
-- [ ] **S12-T12** · `logs/` is git-ignored · P3 · 🤖 Auto ·
+- [x] **S12-T12** · `logs/` is git-ignored · P3 · 🤖 Auto ·
   done: `.gitignore` lists `logs/`, and `logs/techengine.log` leaves the index. *From the Backlog:
   the logger writes it relative to the working directory (`engine/base/src/diagnostics/Log.cpp:28`),
   and #222 merged one line of it.*
