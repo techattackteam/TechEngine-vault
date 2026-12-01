@@ -665,8 +665,8 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 
 ### The light components as built
 
-Built by S12-T3 (#240, in review on Nov 30), by the row *The light components*. The fields are the
-lane's calls, listed in #240 for Miguel to accept or reverse. The components are plain data in
+Built by S12-T3 (#240, merged Nov 30 at `7bcd307`), by the row *The light components*. The fields
+are the lane's calls, listed in #240, and none was reversed before the merge. The components are plain data in
 `engine/core/include/TechEngine/core/light/`, and nothing reads them until S12-T4.
 
 | Component | Fields (units) |

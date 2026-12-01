@@ -661,7 +661,7 @@ groups are kept, because they show where future work will land.
   - `EditorApp::configureSimulation` and `RuntimeApp::configureSimulation` make the same
     registrations (`apps/editor/src/EditorApp.cpp:101`, `apps/runtime/src/RuntimeApp.cpp:42`).
     `ClientApp` could make them once, but that is a new override in its public header. S12-T3
-    (#240) adds the three lights to both lists, so this grows to about 18 lines once it merges.
+    (#240, merged Nov 30) added the three lights to both lists, so this is now about 18 lines.
   - `EULER_MIXED_EPSILON` (`apps/editor/src/edit/session/EditSession.cpp:20`) must equal the inspector's
     `EULER_DISPLAY_EPSILON` (`apps/editor/src/ui/panels/InspectorPanel.cpp:36`). One shared
     constant would remove the "must match" comment. About 2 lines.

@@ -97,7 +97,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story C: Lights as data
 
-- [ ] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h ·
+- [x] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h ·
   done: the three light components in [[Renderer - Design]] § *Decided*, in `core`, with values in
   ADR-029 §6's units, registered in both apps and shown in the inspector. Their fields are the
   card's decisions, listed in the PR. Tests: each component round-trips through the scene file.
@@ -175,7 +175,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   done: `.gitignore` lists `logs/`, and `logs/techengine.log` leaves the index. *From the Backlog:
   the logger writes it relative to the working directory (`engine/base/src/diagnostics/Log.cpp:28`),
   and #222 merged one line of it.*
-- [ ] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto ·
+- [x] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto ·
   done: `.claude/commands/sprint-prep.md` loses gate 3 and step 1's start from the brief, and its
   grooming step says a sprint takes at least one [[Backlog]] entry, ideally two or three.
   `.claude/commands/sprint-plan.md` step 1 reads the prep check's report, and step 6 plants

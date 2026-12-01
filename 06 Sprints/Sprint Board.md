@@ -70,12 +70,16 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
-- [ ] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h · PR #240, branch `S12-T3/light-components` · Miguel accepts or reverses its seven *Decisions I took*
-- [ ] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto · PR #241, branch `S12-P2/prep-check-after-prep` · merge before S12-D3 (Tue Dec 8)
 
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T3** · The light components · P1 · 🤖 Claude · 2-3h: #240 (`7bcd307`), **Nov 30**, two days ahead of its Dec 3 deadline. The three lights are plain components in `core`, and the lane's seven *Decisions I took* stand as written in [[Renderer - Design]] § *The light components as built*. Unblocks S12-T4 and S12-T5.
+	- **No decision was reversed.** The PR merged with no review conversation, so nothing records what was weighed and kept; this entry comes from the card, the PR and the diff alone.
+	- The apps' duplicated `configureSimulation` registrations grew by three lines each, as the PR said they would ([[Backlog]], *Code sweep leftovers: apps*).
+- [x] **S12-P2** · The prep check runs after the prep · P2 · 🤖 Auto: #241 (`5428f15`), **Nov 30**, ahead of S12-D3 on Dec 8. The commands now match [[Planning Workflow - Artifact Gate]] § *Decide first, then plan*. The PR merged with no review conversation.
+	- **One commit went past the `done:` clause:** `weekly-review.md` step 6 still named the brief card, which no longer exists, so it now names the prep check. It merged as written.
+	- #242, a second PR from the same branch, was opened and closed unmerged on Nov 30.
 - [x] **S12-D2** · Engine assets and the renderer's settings asset · P1 · 🟢 Deep · 4-6h: vault `d4b38d5`, **Nov 30**, a day ahead of plan. Engine assets are read in place from the repository's `engine/assets/`, enter the index as a second root, stay out of the browser and show in pickers, and a project names each settings asset in `[settings]` ([[Project - Design]] § *Engine assets* and § *Settings in the manifest*, [[Resources - Design]] § *Engine assets in the index*). The cut made Story B five cards and unblocks S12-T13 (the lane's) and S12-T14. The sprint is now about one slot over, so S12-T11 and then S12-T10 move to Sprint 13 if it gets tight.
 	- **Two clauses had no referent:** a development editor's `<exe dir>/engine` is not filled at all, because the editor mounts the repository's `engine/` in place and only a shipped editor gets a copy. The bake needed no ADR-025 §6 amendment, because its roots already include settings assets.
 	- **Miguel asked whether mounting all of `engine/` shows the shaders.** The mount can reach the module sources, but only the index lists files, and the browser leaves engine records out. Pickers keep listing engine assets, at his call.
