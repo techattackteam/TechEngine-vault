@@ -811,6 +811,26 @@ groups are kept, because they show where future work will land.
   those four excludes are not enough to make it a gate yet. **Re-armed Oct 24:** not picked for
   Sprint 09; the trigger is now an exclude for historical card text, or the next full
   reconciliation.
+- #prio/low · **Design-note citations point at the wrong lines**: the checker above passes a
+  citation whose range is still inside the file, so a line that moved is never reported. The
+  morning fire of Dec 2 compared each cited range's text at the stamp `f89e866` with
+  `origin/master` (`725176b`), and #243 to #247 moved about 25 unanchored citations in design
+  notes and [[Known Issues]], plus about 35 in this Backlog. Some were already wrong at the stamp.
+  The ones whose code is no longer at the cited lines:
+  - [[Renderer - Design]] § *Build notes*: `RenderThread.cpp:94-99` → the GL check is at `:125`.
+  - [[Editor - Design]] § *References*: `RenderThread.cpp:97-155` → `threadMain` starts at
+    `:107`; `EditorApp.cpp:115-145` → `mainThreadUpdate` is at `:198` and `shutdown` at `:289`.
+  - [[Content Pipeline - Design]]: `AssetIndex.cpp:78` → `build` is at `:94`;
+    `AssetIndex.cpp:100-108` → the duplicate-id drop is at `:145-165`;
+    `FrameRenderer.cpp:253-272` → the mesh skip is at `:199-203`.
+  - [[Known Issues]]: `EditorApp.cpp:100` → the runtime path is set at `:98`.
+  - Shifted by a few lines only: [[Project - Design]] (`Project.cpp:79`, `Project.hpp:31`,
+    `EditorApp.cpp:26-34`), [[Renderer - Design]] (`ClientApp.cpp:56`, `:77`),
+    [[Content Pipeline - Design]] (`EditorApp.cpp:506`, `EditorSnapshot.cpp:200`, `:201`) and
+    [[Resources - Design]] (`RuntimeApp.cpp:27-34`).
+  Fixing them is a line edit each; the lasting fix is for the drift check to compare text, not
+  ranges, or for notes to cite a symbol instead of a line. Found by the lane on Dec 2
+  ([[2026-12-02 09-08 Auto Run]]). **Trigger:** the Dec 5-6 `/weekly-review` drift check.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
