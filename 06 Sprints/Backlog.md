@@ -288,11 +288,11 @@ groups are kept, because they show where future work will land.
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
   parallel executor shows one system node dominates a tick.
 
-- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Nov 19, 2026
-  ([[2026-11-19 14-10 Auto Run]]), and carried from Nov 4 ([[2026-11-04 14-12 Auto Run]]) and
-  Oct 20 ([[2026-10-20 15-09 Auto Run]]).
+- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 2, 2026
+  ([[2026-12-02 14-09 Auto Run]]), and carried from Nov 19 ([[2026-11-19 14-10 Auto Run]]),
+  Nov 4 ([[2026-11-04 14-12 Auto Run]]) and Oct 20 ([[2026-10-20 15-09 Auto Run]]).
   The `engine/app` sweep on Nov 6 added the built-in registration line ([[2026-11-06 14-07 Auto Run]]).
-  #149, #184 and #216 fixed what needed no decision (#216 also took the asset prologue and the
+  #149, #184, #216 and #249 fixed what needed no decision (#216 also took the asset prologue and the
   shared test source, by Miguel's call on Nov 19); these need a decision, a new header or a new
   public symbol, or cost about as much as they save. Only the `Scene.cpp` and `ResourceCache.cpp`
   line numbers were re-checked on Nov 19.
@@ -300,9 +300,6 @@ groups are kept, because they show where future work will land.
     (`engine/core/src/scene/ArchetypeStorage.hpp:56-90`) exist only for tests and repeat the
     type-erased path; `ComponentStorage<T>::set` (`ComponentStorage.hpp:101`) goes with them.
     About 30 lines, but the scene tests call them about 85 times.
-  - `ArchetypeStorage::component<T>`'s const and non-const bodies are identical
-    (`engine/core/src/scene/ArchetypeStorage.hpp:96-114`). The `std::as_const` forward that
-    #149 gave `componentRaw` removes about 8 lines.
   - `ArchetypeStorage::addEdge` and `removeEdge` (`engine/core/src/scene/ArchetypeStorage.cpp:203-225`)
     differ only in the transition map and the signature edit. About 8 lines.
   - `Scene::fromWorldToLocal` (`Scene.cpp:251-255`) and `setParent(…, ReparentMode)`
@@ -310,8 +307,8 @@ groups are kept, because they show where future work will land.
   - `ArchetypeStorage::eachEntity` (`ArchetypeStorage.hpp:129-141`) hand-writes what
     `Query`'s `IterationGuard` (`Query.hpp:66`) does. Sharing it puts a new `internal::` symbol
     in a public header. About 6 lines.
-  - `EntitySlots::destroy` (`engine/core/src/scene/EntitySlots.cpp:26`) repeats `contains()`'s
-    condition, and `clear()` (`:63`) repeats its retire-or-bump step. About 6 lines.
+  - `EntitySlots::clear()` (`engine/core/src/scene/EntitySlots.cpp:63`) repeats `destroy`'s
+    retire-or-bump step, but handles the free list differently. About 4 lines.
   - Three identical global-state guards: `SceneEventStateGuard` (`engine/core/tests/scene/SceneEventTests.cpp:63`),
     `InputDeliveryStateGuard` (`engine/core/tests/systems/InputDeliveryTests.cpp:50`) and
     `ExecutorStateGuard` (`engine/core/tests/systems/SerialExecutorTests.cpp:43`). One template
@@ -359,8 +356,8 @@ groups are kept, because they show where future work will land.
   - `ResourceCache::freeEntry` repeats the null and `acquires` check its only caller just made
     (`ResourceCache.cpp:455`). About 4 lines.
   - `Schedule::getEntryByType` returns its map by value (`Schedule.hpp:66`), and
-    `checkedEntry` bounds-checks twice (`Schedule.cpp:78-79`). `JobSystem`'s worker lambda names a
-    `stopToken` it never uses (`JobSystem.cpp:31`), which warns on every build. About 2 lines.
+    `checkedEntry` bounds-checks twice (`Schedule.cpp:79-80`); a test that captures the failed
+    `TE_CHECK` would reach the unchecked index if `.at` went. About 2 lines.
   - Test setup: each cache harness (`MeshTests`, `MaterialTests`, `TextureTests`, `SceneAssetTests`)
     still builds its own `JobSystem`, cache and loader registration around the shared
     `MemoryAssetSource` that #216 added, and `ResourceCacheTests.cpp:217`'s `CacheSource` stays its
@@ -382,10 +379,15 @@ groups are kept, because they show where future work will land.
     and `apps/editor/tests/project/ProjectTests.cpp:192` (also filed under *apps*). A
     `PackReader::readBootRecord(BootRecord&)` is a new public symbol, and the runtime keeps a log
     line per step. About 10 lines. Found by the `apps/` sweep on Nov 25.
-  - `sceneLoadLogNames` (`engine/core/tests/scene/SceneAssetTests.cpp:510`) and `logNames`
-    (`engine/core/tests/resources/ResourceCacheTests.cpp:197`) spell out `LogCaptureGuard::contains`.
-    Test-only, no decision. About 6 lines. Found by the `apps/` sweep on Nov 25, which fixed the
-    three copies in `apps/` (#237).
+  - Two cases search the log by hand for one message holding both the id and "no file holds"
+    (`engine/core/tests/material/MaterialTests.cpp:441`, `engine/core/tests/scene/SceneAssetTests.cpp:1014`).
+    `LogCaptureGuard::contains` of the contiguous text would be stricter than the test, which is a
+    choice. About 6 lines.
+  - The asset tests build their BadVersion and BadMagic bytes by hand, a header and an id per
+    `SECTION`, in six files: `ShaderTests.cpp:222-256`, `RendererSettingsTests.cpp:117-153`,
+    `MaterialTests.cpp`, `TextureTests.cpp`, `MeshTests.cpp` and `ModelTests.cpp`. One
+    `headerOnly(BlobKind, ResourceId)` in a shared test header is a new test symbol; a `static` per
+    file would make six copies of it. About 40 lines. Found Dec 2.
 
 - #prio/medium · **`Scene` has no tree-order walk, so every caller writes its own**: four walks
   call `getChildren`, which builds a new vector for each node. Two are depth-first and track the
