@@ -438,6 +438,15 @@ groups are kept, because they show where future work will land.
   pipelines, so the sort also has to settle how it meets the bucket split; choosing that is a
   Design card. **Trigger:** the first scene with overlapping blended surfaces, or the lit pass
   card.
+- #prio/low · **`beginRenderPass` does not check that its target's textures are alive**: a
+  target stores its color and depth handles (`engine/client/src/render/device/target/RenderTarget.hpp`),
+  but `RenderDevice::beginRenderPass` reads `depth` only to ask whether the target has depth, and
+  never reads `color`. If a texture is destroyed while its target lives, the pass draws into a
+  texture nobody can read, and nothing fires. Today `ViewTargets::destroyTarget` destroys the target
+  first, so no path does this. The fix is a `TE_CHECK` that both handles still resolve, refusing the
+  pass if one does not. Found on Dec 3, when the client sweep deleted `color` as dead and Miguel
+  stopped it (#250). **Trigger:** the next card that destroys a texture a render target uses, or a
+  pass that draws to a target with nothing visible.
 - #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 3, 2026
   ([[2026-12-03 14-09 Auto Run]]). The sweep's PR fixed what needed no decision. These need a new
   test header, a change to the device's surface, or a `[gpu]` case the lane cannot run.
