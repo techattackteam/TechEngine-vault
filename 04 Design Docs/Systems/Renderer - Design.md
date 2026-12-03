@@ -86,7 +86,7 @@ the render thread that draws packets through a small device.
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
 | How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | When render builds the forward programs | On upload, not at startup. Every shader or settings upload raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a build that fails, the pass only clears, so an editor with no settings draws nothing. *Reload shaders* (S12-T2) adds keeping the old programs when a rebuild fails. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
-| The renderer's settings asset | A project asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
+| The renderer's settings asset | An asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. The engine ships its own, `engine/assets/client/Renderer.terenderer`, which a project names unless it commits one of its own. At startup, after it creates the missing engine shaders, the editor rewrites the engine's settings asset so each shader field names the engine shader of the same name, keeping the file's id across a format version, so a new engine shader needs no hand-edited id. Unity's Graphics settings fill in its built-in shaders the same way. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); the engine's own and the startup rewrite, Miguel, 2026-12-03 (S12-T6 `/card-start`); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
 | Editing a material | Each edit is an undo step, and the file is written on Save. The asset edit path itself is not designed. | Miguel, 2026-11-09; [[Backlog]] § *editor & tooling* |
@@ -104,6 +104,7 @@ the render thread that draws packets through a small device.
 | The camera's axes and depth | As in v1: a camera looks down its local −Z, its view is the inverse of its world matrix, and its projection is `glm::perspective`, with GL's −1 to 1 depth range and `Less`. Reversed-Z waits for a float depth target. | Miguel, 2026-11-20 (S11-T9); v1's `Camera::updateViewMatrix` at `v1-reference` |
 | Visualizers | A visualizer is a shape that represents a component in the scene view: a camera's frustum, the sphere a point light reaches, a spot light's cone and the sun's direction. They are not debug lines. Every camera and light shows its visualizer, and the selected ones are drawn brighter, as in v1. The game view and the runtime never draw them. A settings panel may make them customizable later. | Miguel, 2026-11-24 (S11-D4) |
 | How visualizers reach render | The packet carries every light and every `Camera`, not only the main one. A view's record asks for visualizers, and only the scene view's record does. Render builds the shapes from the packet and draws them in one shape pass in `client`, from a buffer the CPU writes each frame (§ *Geometry buffers*). | Miguel, 2026-11-24 (S11-D4), as proposed |
+| The editor grid | Its own grid pass in `client`, from the engine shader `Grid`, which the renderer settings name like the others. The vertex shader places a square on y = 0 under the camera, as wide as the far plane, from `gl_VertexID` with no vertex buffer. The fragment shader draws a grey line every metre and a brighter one every 10 metres, anti-aliased per pixel, and fades them to nothing toward the horizon. It is depth-tested without writing depth, moved toward the camera by one pixel's depth slope so a floor on y = 0 does not make it flicker, blended, and drawn after the forward pass. A view's record asks for it, and only the scene view's does. Unity's, Unreal's and Blender's scene grids are drawn the same way, in a shader rather than as lines. It needs no `/triage`, Miguel's call as a small editor feature. | Miguel, 2026-12-03 (S12-T6) |
 | The light components | One component per type: a directional light for the sun, a point light and a spot light, in `core`, with values in ADR-029 §6's units. All three exist as data and visualizers before any of them lights the scene. | Miguel, 2026-11-24 (S11-D4), as proposed |
 | View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them and arrives with the light clusters. v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
 | Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose source changed, then `ResourceCache::reload` swaps them behind their handles, the path re-import already takes while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2) |
@@ -158,7 +159,7 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 
 ### The frame packet
 
-Built by S11-T4 (#210, `4d0b8e0`, Nov 16). A packet is everything render needs from the `Scene` for one frame, with
+Built by S11-T4 (#210, `4d0b8e0`, Nov 16); every camera and light added by S12-T4 (#251, `34195d20`, Dec 3). A packet is everything render needs from the `Scene` for one frame, with
 handles and values only, never a pointer into the `Scene`
 (`engine/client/include/TechEngine/client/render/FramePacket.hpp`).
 
@@ -169,7 +170,8 @@ handles and values only, never a pointer into the `Scene`
 | Input | The held input at the publish. |
 | Instances | One per `MeshRenderer`: its `Entity`, its world matrix, its mesh handle, and a range of slots in the packet's material list. |
 | Materials | One handle per slot, in slot order. A null handle is a slot with no material. |
-| Camera | Whether the scene has a main active camera, and if so its settings and world matrix. |
+| Cameras | Every `Camera`, each with its `Entity`, its settings and its world matrix. Whether the scene has a main active camera, and if so its index in the list, found by `Camera::findMainCamera` as before. |
+| Lights | One list per kind (directional, point, spot), each record holding its `Entity`, its world matrix and the component's values. |
 
 - **Why it moves instead of being copied.** The snapshot was copied about four times per frame.
   A packet holds 64 bytes of matrix per instance, which is about 64 MB in E2b's stress scene.
@@ -677,7 +679,7 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 
 Built by S12-T3 (#240, merged Nov 30 at `7bcd307b`), by the row *The light components*. The fields
 are the lane's calls, listed in #240, and Miguel merged them all as written. The components are plain data in
-`engine/core/include/TechEngine/core/light/`, and nothing reads them until S12-T4.
+`engine/core/include/TechEngine/core/light/`, and extraction copies them into the packet (§ *The frame packet*).
 
 | Component | Fields (units) |
 |---|---|
@@ -696,17 +698,25 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
 
 ### The renderer's settings asset as built
 
-Built by S12-T15 (#246, merged Dec 1 at `5d2fe8d7`), by the row *The renderer's settings asset*.
+Built by S12-T15 (#246, merged Dec 1 at `5d2fe8d7`), by the row *The renderer's settings asset*;
+the shape and grid shaders and the engine-owned default by S12-T6 (#252, `56511d33`, Dec 3).
 Miguel took the upload path over handing render the source text at the card's `/card-start`, so
 *Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
 
 - **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
-  the header (`TERS`, version 2), the id, then the forward pass's shader as an `AssetRef<Shader>`.
-  Version 1 named a vertex and a fragment shader and is refused since S12-T1. It has no import
-  block, because nothing imports it, and a null id is `Malformed`. S12-T8's view modes add fields
-  with a version bump.
-- **The shader may be unset.** The loader lists it only when it is set, and render takes it from
-  the upload's only dependency slot (`GpuCopies::uploadRendererSettings`).
+  the header (`TERS`, version 3), the id, then the forward, shape and grid shaders as
+  `AssetRef<Shader>`s, in that order. Versions 1 and 2 are refused. It has no import block,
+  because nothing imports it, and a null id is `Malformed`. A new engine shader adds a field and
+  bumps the version.
+- **A shader may be unset.** The loader lists each set shader in field order, and
+  `GpuCopies::uploadRendererSettings` reads the upload's dependency slots back in that order,
+  skipping the unset ones.
+- **The engine owns the default**, `engine/assets/client/Renderer.terenderer`. At startup,
+  `EditorApp::importEngineAssets` creates the missing engine shaders, then
+  `ShaderImporter::refreshRendererSettings` reads the file's id from its header whatever the
+  version, sets each field from the shader its row in `RENDERER_SHADER_FIELDS` names, and writes
+  only when the bytes change. A new shader is a `.glsl` pair, a field and a row; the editor's run
+  regenerates the files, and they are committed.
 - **A shader that fails to load fails only itself.** The cache marks the settings Ready before
   their shaders load, so the loading phase returns the shader's error while the settings entry
   stays Ready. `ClientApp::loadRendererSettings` releases the settings on any phase error.
@@ -715,6 +725,23 @@ Miguel took the upload path over handing render the source text at the card's `/
 - **The registration name** is `RENDERER_SETTINGS_SYSTEM` (`"renderer"`), beside the type. The
   renderer registers nothing, so an export target lists the systems it selects
   ([[Project - Design]] § *Settings in the manifest*).
+
+### The shape and grid passes as built
+
+Built by S12-T6 (#252, `56511d33`, Dec 3), by the rows *How visualizers reach render* and *The
+editor grid*.
+
+- **Both draw after the forward pass, in its render pass:** the grid, then the shape lines. Each
+  has one program and one pipeline from `FrameRenderer::buildPassProgram`, and a failure logs and
+  empties only that pass.
+- **The shape pass draws nothing until S12-T7:** `collectShapes` is empty, so no test has seen it
+  draw. S12-T7's first visualizer is its first test.
+- **A view asks per pass:** `ViewRequest::drawShapes` and `drawGrid`, carried into `ViewDraw`. Only
+  `SceneViewPanel::describeView` sets them.
+- **The frame uniforms carry the camera's position and far plane** (`ForwardCommon.glsl`), which
+  the grid reads. `linearToSrgb` is the include `ColorSpace.glsl`, shared by every fragment stage.
+- **The grid's depth nudge is `gl_FragDepth`** in `Grid.frag.glsl`, because the device has no depth
+  bias ([[Backlog]] § *client*). Nobody has seen it against a floor on y = 0 yet.
 
 ### Build notes
 
@@ -760,6 +787,10 @@ Mechanism sections land as the build cards are cut. Known build work:
   a mesh partway through a rotation. A slerp needs the packet to carry position, rotation and
   scale beside the matrix. The camera's field of view and planes follow the current packet, as
   shipped. Owner: the first card that shows something rotating, or E2b.
+- **Whether lights and the other cameras are interpolated.** Render interpolates instances and
+  the main camera (§ *Decided*), but the packet's other cameras and its lights reach render as
+  extracted, so a moving light's visualizer would step at the tick rate while the meshes glide.
+  Found at S12-T4 (Dec 3). Owner: S12-T7, the first card that draws them.
 - **Orbit around the selection** for the scene view's camera. The fly camera and its focus are
   decided (§ *Decided*). Owner: T3's viewport tools.
 - **The anti-aliasing method** for the brief's smooth edges. MSAA suits forward shading.

@@ -376,8 +376,9 @@ startup phase loads.
 
 **The project names it** (S12-D2, Nov 30): it is a project asset, and `project.toml`'s
 `[settings]` table maps the registration name to its id ([[Project - Design]] § *Settings in the
-manifest*). It references the engine assets it needs, such as the renderer's shaders, by id. The
-bake's roots grow from the startup scene to the startup scene plus these entries, which is
+manifest*). It references the engine assets it needs, such as the renderer's shaders, by id. Since
+Dec 3 (S12-T6) the renderer's default is an engine asset that the editor fills at startup
+([[Renderer - Design]] § *Decided*). The bake's roots grow from the startup scene to the startup scene plus these entries, which is
 ADR-025 §6 as written, so the ADR does not change.
 
 ### Engine assets in the index

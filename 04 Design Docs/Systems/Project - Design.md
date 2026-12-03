@@ -248,16 +248,18 @@ enter the editor's index is [[Resources - Design]] § *Engine assets in the inde
 ### Settings in the manifest
 
 **Decided 2026-11-30 (S12-D2).** `[settings]` maps a system's registration name to its
-settings asset's id, written like `startupScene`: `0x` and 16 hex digits. The settings asset is
-a **project** asset, as Unity's render pipeline asset, Unreal's `DefaultEngine.ini` and Godot's
-`project.godot` settings all are per project. It references the engine assets it needs by id.
+settings asset's id, written like `startupScene`: `0x` and 16 hex digits. A project may commit
+its own settings asset, as Unity's render pipeline asset, Unreal's `DefaultEngine.ini` and Godot's
+`project.godot` settings all are per project. By default it names the engine's own, which the
+editor keeps filled with the engine's shaders (Miguel, Dec 3, S12-T6; [[Renderer - Design]] §
+*Decided*). A settings asset references the engine assets it needs by id.
 
 - **The table and each key are optional to `load`.** A value that is not an id string is
   `SchemaInvalid`. A missing entry fails where a system needs it, not here (ADR-025 §7).
 - **The export copies the entries of the systems its target selects** into the boot record's
   system settings section. A selected system with no entry fails the export.
-- **No code names a default id** (ADR-024 §4). `projects/dev` commits its renderer settings
-  asset and its key; the launcher will write both when it creates a project.
+- **No code names a default id** (ADR-024 §4). `projects/dev`'s key names the engine's renderer
+  settings asset, and the launcher will write that key when it creates a project.
 
 **As built** (S12-T15, #246, Dec 1):
 

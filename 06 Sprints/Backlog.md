@@ -413,6 +413,11 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/low · **The pipeline has no depth bias**: `PipelineDescription` cannot offset depth, so
+  the editor grid moves itself toward the camera by writing `gl_FragDepth` (`Grid.frag.glsl`),
+  which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,
+  as `glPolygonOffset` gives, would replace it. Found at S12-T6 (#252, Dec 3). **Trigger:** the
+  first shadow pass (E3), which needs a bias anyway, or the grid flickering against a floor.
 - #prio/low · **No test can make the render thread fail**: `Client` has no way to fail on
   purpose, so `ClientApp`'s failure handling has no test. That covers the stop it requests from
   the render thread, the stop in `mainThreadUpdate()` when `failed()` is set, and the throw in
@@ -754,6 +759,12 @@ groups are kept, because they show where future work will land.
 
 ## etc: cross-cutting
 
+- #prio/medium · **No CI leg runs an `[lfs]` test**: checkout does not fetch Git LFS files, so
+  every leg excludes the tier (`.github/workflows/ci.yml`, the *Test tiers* comment), and such a
+  test runs only on Miguel's machine. *The dev project exports into a folder the runtime opens
+  beside itself* broke at S12-T1 (#247) and was found and fixed only at S12-T4 (#251, Dec 3).
+  The options are an LFS checkout on one Linux leg, or tests that stop reading LFS files.
+  **Trigger:** the next `[lfs]` test found broken locally, or the next edit to `ci.yml`.
 - #prio/low · **VS 18's MSVC 14.52 does not build Jolt**: a Windows SDK header raises C4865
   inside Jolt, which treats warnings as errors. Found on Nov 27 while building S11-T24 locally;
   VS 2022's 14.44 (`vcvars64.bat -vcvars_ver=14.44`) builds it, and CI's Windows legs are

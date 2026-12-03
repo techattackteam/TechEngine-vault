@@ -20,13 +20,11 @@ kanban-plugin: board
 
 ## Story C: Lights as data
 
-- [ ] **S12-T4** · Every light and camera in the packet · P1 · 🟠 Moderate · 2-3h · after S12-T3
 - [ ] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h · after S12-T3
 
 
 ## Story D: Seeing what the renderer does
 
-- [ ] **S12-T6** · The shape pass · P1 · 🟢 Deep · 4-6h · after S12-T4
 - [ ] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h · not before S12-D1 and S12-T6 are in Done
 - [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h · after S12-D1 and S12-T1
 
@@ -61,12 +59,24 @@ kanban-plugin: board
 ## 🔨 In Progress
 
 
+
 ## 👀 Review / Demo
 
 
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T6** · The shape pass · P1 · 🟢 Deep · 4-6h: #252 (`56511d33`), **Dec 3**. The shape pass draws CPU-written lines in each view that asks for it, and the scene view also gets an infinite shader grid ([[Renderer - Design]] § *The shape and grid passes as built*). Unblocks S12-T7; Story D goes on with S12-T7 and S12-T8.
+	- **The shape pass is met in code but unseen:** it has nothing to draw until S12-T7, and its build code changed after the only windowed check that drew through it. S12-T7's first visualizer is its first test.
+	- **The renderer's settings moved to the engine mid-card:** each new engine shader meant hand-writing its random id into a binary file, so the editor now fills the engine-owned settings at startup ([[Renderer - Design]] § *Decided*, *The renderer's settings asset*).
+	- **The grid was added at Miguel's call and rewritten once:** first as 202 CPU lines through the shape pass, deleted because they shimmered and ended at 50 m, then as its own shader pass (row *The editor grid*). Its depth nudge against a floor on y = 0 is not yet seen in a window.
+	- **Review and CI caught two things:** a copied `buildShapeProgram` leaked two forward programs per forward upload, replaced by one `buildPassProgram`, and diff coverage first failed at 81%, fixed with error-path tests.
+	- *Retro:* a scaffold stub that returned success crashed the editor on a null index id, and an unrelated `Startup.tescene` save rode along in the merge. The PR has no body or review conversation, so this entry and the design note are the only record of the calls.
+- [x] **S12-T4** · Every light and camera in the packet · P1 · 🟠 Moderate · 2-3h: #251 (`34195d20`), **Dec 3**. Extraction writes every camera and each kind of light, each record with its `Entity` and world matrix ([[Renderer - Design]] § *The frame packet*). Unblocks S12-T6; Story C goes on with S12-T5.
+	- **"Render receives them" needed no render code:** the frame view already points at the current packet. Only the main camera is interpolated, so the other cameras and the lights reach render as extracted, and S12-T7 has to settle that ([[Renderer - Design]] § *Open questions*).
+	- **The main camera moved into the camera list** as an index, so the packet keeps no second copy of it. Only the packet's flag was renamed, to `hasMainCamera`.
+	- **The PR also fixed a test that S12-T1 broke:** the dev project's settings name the engine's `Forward` shader, and *the dev project exports into a folder the runtime opens beside itself* never indexed the engine's assets. It stayed red from #247 to #251 unseen, because CI runs `[lfs]` tests on no leg, and it still does not run the fix ([[Backlog]] § *etc*).
+	- *Retro:* S12-T6 was started before S12-T4 had merged, and `/card-start`'s order gate caught it. The PR has no body or review conversation, so this entry and the design note are the only record of the calls.
 - [x] **S12-T1** · The forward shader leaves the code · P1 · 🟢 Deep · 4-6h: #247 (`43b51a3c`), **Dec 1**. The forward pass's GLSL is the engine asset `engine/assets/client/shaders/Forward`, `projects/dev`'s settings name it, and render builds its programs on upload ([[Renderer - Design]] § *Decided*, from *Where the engine's shaders live* to *When render builds the forward programs*). Unblocks S12-T2 and S12-T8; Story B ends with S12-T2. Nobody has confirmed a drawn frame in a window yet.
 	- **"Imported as shader assets" had no path:** S12-T14's importer had no caller, and the browser does not list the engine root. A *Tools* menu command was written and then deleted at Miguel's call, because nobody should click to get the engine's own shaders: the editor now creates them at startup.
 	- **The card reversed S12-T14's row "it stores no stage":** Miguel asked for one asset per shader, so `.teshader` and `.terenderer` both moved to version 2, a stage record per stage and one `forwardShader`, with the stages paired by their `.vert` and `.frag` suffix.

@@ -101,7 +101,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   done: the three light components in [[Renderer - Design]] § *Decided*, in `core`, with values in
   ADR-029 §6's units, registered in both apps and shown in the inspector. Their fields are the
   card's decisions, listed in the PR. Tests: each component round-trips through the scene file.
-- [ ] **S12-T4** · Every light and camera in the packet · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T4** · Every light and camera in the packet · P1 · 🟠 Moderate · 2-3h ·
   done: extraction writes every light with its world transform, and every `Camera`, into the
   packet, by the row *How visualizers reach render*. The main camera is found as it is today.
   Render receives them and draws nothing new. Tests: a packet holds each light and camera of its
@@ -115,7 +115,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story D: Seeing what the renderer does (Miguel)
 
-- [ ] **S12-T6** · The shape pass · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-T6** · The shape pass · P1 · 🟢 Deep · 4-6h ·
   done: a pass in `client` draws lines that the CPU writes each frame into their own buffer, over
   the frame, in each view whose record asks for it. The scene view's record asks. Miguel's windowed
   check. After S12-T4.
