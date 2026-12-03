@@ -438,24 +438,26 @@ groups are kept, because they show where future work will land.
   pipelines, so the sort also has to settle how it meets the bucket split; choosing that is a
   Design card. **Trigger:** the first scene with overlapping blended surfaces, or the lit pass
   card.
-- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Nov 20, 2026
-  ([[2026-11-20 14-10 Auto Run]]). #218 fixed what needed no decision. These need a new test
-  header, a change to the device's surface, or a `[gpu]` case the lane cannot run.
+- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 3, 2026
+  ([[2026-12-03 14-09 Auto Run]]). The sweep's PR fixed what needed no decision. These need a new
+  test header, a change to the device's surface, or a `[gpu]` case the lane cannot run.
   - Three test files stamp a packet's tick, time, fixed step and timeline by hand:
     `stamp` (`engine/client/tests/render/FramePacketPoolTests.cpp:25`) and two `packetAt`
-    (`PacketMailboxTests.cpp:23`, `PacketHistoryTests.cpp:27`). One test header, about 12 lines.
-  - `runOnContext` (`engine/client/tests/render/device/RenderDeviceTests.cpp:100`) is written
-    out inline twice more in `FrameRendererTests.cpp:83` and `:134`, and both files carry the
-    same link-failure shader pair (`RenderDeviceTests.cpp:321`, `FrameRendererTests.cpp:39`).
-    The *No test reads back what `GeometryBuffers::place` writes* entry above already moves it
-    to `tests/support`. About 20 lines.
-  - All nine `RenderDeviceTests` cases open the same window in four lines. A local fixture, as
-    `RenderThreadTests` has, saves about 25 lines. They are `[gpu]` cases, so the lane cannot run
+    (`PacketMailboxTests.cpp:23`, `PacketHistoryTests.cpp:28`). One test header, about 12 lines.
+  - `runOnContext` is copied in five test files: `engine/client/tests/render/device/RenderDeviceTests.cpp:101`,
+    `FrameRendererTests.cpp:115`, `GpuCopiesTests.cpp:90`, `MaterialBufferTests.cpp:28` and
+    `ViewTargetsTests.cpp:57`. `uploadOf` is copied in `GpuCopiesTests.cpp:77` and
+    `FrameRendererTests.cpp:168`. The *No test reads back what `GeometryBuffers::place` writes*
+    entry above already moves `runOnContext` to `tests/support`. About 70 lines.
+  - All twelve `RenderDeviceTests` cases open the same window in four lines. A local fixture, as
+    `RenderThreadTests` has, saves about 35 lines. They are `[gpu]` cases, so the lane cannot run
     the change.
-  - `FrameRenderer::shutdown` (`engine/client/src/render/FrameRenderer.cpp:78-93`) and
-    `GeometryBuffers::destroyBlockBuffers` repeat "destroy if valid, then reset the handle" for
-    each handle. A device call that takes the handle by reference and resets it would serve
-    both; it changes the device's surface. About 10 lines.
+  - Six places repeat "destroy if valid, then reset the handle": `FrameRenderer::destroyPrograms`
+    and `destroyStream` (`engine/client/src/render/FrameRenderer.cpp:172`, `:261`),
+    `GeometryBuffers::destroyBlockBuffers` (`GeometryBuffers.cpp:164`), `GpuCopies::destroyTexture`
+    (`GpuCopies.cpp:165`), `MaterialBuffer::shutdown` (`MaterialBuffer.cpp:73`) and
+    `ViewTargets::destroyTarget` (`ViewTargets.cpp:130`). A device call that takes the handle by
+    reference and resets it would serve all of them; it changes the device's surface. About 25 lines.
 
 ## app
 
