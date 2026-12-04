@@ -743,6 +743,25 @@ editor grid*.
 - **The grid's depth nudge is `gl_FragDepth`** in `Grid.frag.glsl`, because the device has no depth
   bias ([[Backlog]] § *client*). Nobody has seen it against a floor on y = 0 yet.
 
+### The visualizers as built
+
+Built by S12-T7 (#253, in review), by the rows *Visualizers* and *How visualizers reach render*. The
+calls below are the lane's, listed in #253 for Miguel to accept or reverse.
+
+- **The selection reaches render in the scene view's request** (`ViewRequest::selection`), not in
+  the packet. `SceneViewPanel::describeView` copies the snapshot's selection every ImGui frame, so a
+  click shows at once, even while Stopped, and the packet holds no editor state.
+- **The lines are built per view, in `FrameRenderer::draw`**, by `Visualizers`
+  (`engine/client/src/render/Visualizers.cpp`), because the selection belongs to the request.
+- **The shapes:** a camera's frustum runs to its far plane at a fixed 16:9 aspect, because a camera
+  has no aspect of its own. A point light is three world-axis circles of its range. A spot light's
+  cone edges are as long as its range, with its angles clamped to 0-90 degrees, and its inner cone
+  gets a circle only when it is narrower. A sun is a 0.5 m circle and a 2 m arrow along local -Z.
+- **The colours** are constants in `Visualizers.hpp`: grey and white for cameras, dim and bright
+  amber for lights.
+- **Cameras and lights are drawn as extracted.** This answers the open question for the visualizers
+  only (§ *Open questions*).
+
 ### Build notes
 
 Mechanism sections land as the build cards are cut. Known build work:
@@ -789,8 +808,9 @@ Mechanism sections land as the build cards are cut. Known build work:
   shipped. Owner: the first card that shows something rotating, or E2b.
 - **Whether lights and the other cameras are interpolated.** Render interpolates instances and
   the main camera (§ *Decided*), but the packet's other cameras and its lights reach render as
-  extracted, so a moving light's visualizer would step at the tick rate while the meshes glide.
-  Found at S12-T4 (Dec 3). Owner: S12-T7, the first card that draws them.
+  extracted, so a moving light's visualizer steps at the tick rate while the meshes glide.
+  Found at S12-T4 (Dec 3). S12-T7 (#253) draws the visualizers as extracted, because the lighting
+  needs the same answer. Owner: the lit pass card.
 - **Orbit around the selection** for the scene view's camera. The fly camera and its focus are
   decided (§ *Decided*). Owner: T3's viewport tools.
 - **The anti-aliasing method** for the brief's smooth edges. MSAA suits forward shading.

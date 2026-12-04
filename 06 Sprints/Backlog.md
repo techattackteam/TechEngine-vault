@@ -413,6 +413,12 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/low · **The committed `Shape.teshader` is older than its source**: its fragment stage
+  still has an `#ifdef TE_ALPHA_BLENDED` branch that `engine/assets/client/shaders/Shape.frag.glsl`
+  no longer has. It draws the same, because the shape pass defines nothing, but the editor's
+  startup import rewrites the file, so the change rides along into whatever Miguel commits next,
+  as `Startup.tescene` did in #252. Found by the lane on Dec 4, at S12-T7. **Trigger:** the next
+  commit that touches `engine/assets/`; commit the regenerated file on its own.
 - #prio/low · **The pipeline has no depth bias**: `PipelineDescription` cannot offset depth, so
   the editor grid moves itself toward the camera by writing `gl_FragDepth` (`Grid.frag.glsl`),
   which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,

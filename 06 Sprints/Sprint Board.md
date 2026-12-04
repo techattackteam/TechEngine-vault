@@ -25,7 +25,6 @@ kanban-plugin: board
 
 ## Story D: Seeing what the renderer does
 
-- [ ] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h · not before S12-D1 and S12-T6 are in Done
 - [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h · after S12-D1 and S12-T1
 
 
@@ -62,6 +61,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h · PR #253, branch `S12-T7/visualizers`, opened by the lane on Dec 4. **Needs Miguel:** accept or reverse the nine *Decisions I took* in #253, and do the visual check in a running editor. Its `[gpu]` case first runs on CI.
 
 
 ## ✅ Done: Sprint 12
