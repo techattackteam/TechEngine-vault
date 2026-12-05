@@ -85,7 +85,7 @@ the render thread that draws packets through a small device.
 | The shader asset | A `.teshader` is `SHADER_KIND` version 2: the id, the import block (its source is the vertex stage's), then one record per stage in stage order, each with the stage, its source path, the include paths it read and its flattened text. Read refuses no stage, an unknown or repeated stage, and stages out of order; version 1, which held one source and no stage, is refused. It has no dependencies. Only client sources are imported. A create takes the first free name; a re-import reads each stage from its own source, rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14); one asset for both stages, Miguel, 2026-12-01 (S12-T1), replacing "it stores no stage" |
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
 | How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
-| When render builds the forward programs | On upload, not at startup. Every shader or settings upload raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a build that fails, the pass only clears, so an editor with no settings draws nothing. *Reload shaders* (S12-T2) adds keeping the old programs when a rebuild fails. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
+| When render builds the forward programs | On upload, not at startup. Every shader or settings upload raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a first build that fails, the pass only clears, so an editor with no settings draws nothing. A rebuild that fails keeps the previous programs (S12-T2). | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | The renderer's settings asset | An asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. The engine ships its own, `engine/assets/client/Renderer.terenderer`, which a project names unless it commits one of its own. At startup, after it creates the missing engine shaders, the editor rewrites the engine's settings asset so each shader field names the engine shader of the same name, keeping the file's id across a format version, so a new engine shader needs no hand-edited id. Unity's Graphics settings fill in its built-in shaders the same way. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); the engine's own and the startup rewrite, Miguel, 2026-12-03 (S12-T6 `/card-start`); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
@@ -107,7 +107,7 @@ the render thread that draws packets through a small device.
 | The editor grid | Its own grid pass in `client`, from the engine shader `Grid`, which the renderer settings name like the others. The vertex shader places a square on y = 0 under the camera, as wide as the far plane, from `gl_VertexID` with no vertex buffer. The fragment shader draws a grey line every metre and a brighter one every 10 metres, anti-aliased per pixel, and fades them to nothing toward the horizon. It is depth-tested without writing depth, moved toward the camera by one pixel's depth slope so a floor on y = 0 does not make it flicker, blended, and drawn after the forward pass. A view's record asks for it, and only the scene view's does. Unity's, Unreal's and Blender's scene grids are drawn the same way, in a shader rather than as lines. It needs no `/triage`, Miguel's call as a small editor feature. | Miguel, 2026-12-03 (S12-T6) |
 | The light components | One component per type: a directional light for the sun, a point light and a spot light, in `core`, with values in ADR-029 §6's units. All three exist as data and visualizers before any of them lights the scene. | Miguel, 2026-11-24 (S11-D4), as proposed |
 | View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them and arrives with the light clusters. v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
-| Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose source changed, then `ResourceCache::reload` swaps them behind their handles, the path re-import already takes while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2) |
+| Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose sources changed, then `ResourceCache::reload` swaps them behind their handles, only while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2); built by S12-T2 (#254), § *Shader reload as built* |
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass (§ *Open questions*); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups wait in the [[Backlog]]. | Miguel, 2026-11-27 (S12-D1) |
 
@@ -348,9 +348,9 @@ flowchart LR
   holder's release before its dependencies' releases, in the same drain.
 - **`GpuCopies` takes frame numbers and never touches the fence**, so the rules are tested
   headless; only the fence itself needs a `[gpu]` case.
-- **Reached today only at shutdown.** No app releases an asset before it (the scene's entry holds
-  every asset it named), and nothing calls `ResourceCache::reload` since S11-T17. Streaming (E6)
-  is the first heavy user.
+- **A release is reached today only at shutdown.** No app releases an asset before it (the scene's
+  entry holds every asset it named). A reload's old copy is retired each time *Reload shaders*
+  reloads a shader (S12-T2). Streaming (E6) is the first heavy user.
 
 ### Geometry buffers
 
@@ -690,7 +690,8 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
 - **Direction comes from the transform.** A directional or spot light shines along its entity's
   local -Z, the axis a `Camera` looks down, so no light has a direction field.
 - **A colour is three named floats** (`color.r`, `color.g`, `color.b`), as `Transform` names its
-  axes. The inspector shows three drags until S12-T5's field hints.
+  axes. The inspector shows three drags until S12-T5's field hints, which draw it as one ImGui
+  colour picker (Miguel, Dec 4).
 - **The range bounds a local light** for its visualizer and the light clusters. How the light
   fades to zero at the range is the lit pass's call.
 - **Open for the lit pass:** whether a spot light's lumens spread over its cone or over the full
@@ -733,9 +734,9 @@ editor grid*.
 
 - **Both draw after the forward pass, in its render pass:** the grid, then the shape lines. Each
   has one program and one pipeline from `FrameRenderer::buildPassProgram`, and a failure logs and
-  empties only that pass.
-- **The shape pass draws nothing until S12-T7:** `collectShapes` is empty, so no test has seen it
-  draw. S12-T7's first visualizer is its first test.
+  touches only that pass, which keeps its previous program or, on a first build, draws nothing.
+- **Its lines are the visualizers** (§ *The visualizers as built*). S12-T7's `[gpu]` case in
+  `FrameRendererTests` is the first test that sees it draw.
 - **A view asks per pass:** `ViewRequest::drawShapes` and `drawGrid`, carried into `ViewDraw`. Only
   `SceneViewPanel::describeView` sets them.
 - **The frame uniforms carry the camera's position and far plane** (`ForwardCommon.glsl`), which
@@ -745,8 +746,9 @@ editor grid*.
 
 ### The visualizers as built
 
-Built by S12-T7 (#253, in review), by the rows *Visualizers* and *How visualizers reach render*. The
-calls below are the lane's, listed in #253 for Miguel to accept or reverse.
+Built by S12-T7 (#253, merged Dec 4 at `4209d0af`), by the rows *Visualizers* and *How visualizers
+reach render*. The calls below are the lane's, listed in #253, and Miguel merged them all as
+written.
 
 - **The selection reaches render in the scene view's request** (`ViewRequest::selection`), not in
   the packet. `SceneViewPanel::describeView` copies the snapshot's selection every ImGui frame, so a
@@ -761,6 +763,27 @@ calls below are the lane's, listed in #253 for Miguel to accept or reverse.
   amber for lights.
 - **Cameras and lights are drawn as extracted.** This answers the open question for the visualizers
   only (§ *Open questions*).
+
+### Shader reload as built
+
+Built by S12-T2 (#254, merged Dec 4 at `db62a8a3`), by the rows *Reloading shaders* and *When render
+builds the forward programs*.
+
+- **The command** is *Tools → Reload shaders*, `ReloadShadersCommand` in `apps/editor/src/edit/assets/`.
+  Outside Stopped it logs a warning and changes nothing. It re-imports every shader in the index, the
+  engine's and the project's, and reloads the rewritten ones in one `ResourceCache::reload`. The
+  publish that follows the command sends their uploads.
+- **A shader counts as changed** when `ShaderImporter::reimport` re-flattens its stages and they
+  differ from the stored ones, so an edit to an include counts. An unchanged shader is not written.
+- **A re-import that fails**, such as one with a missing include, is logged, and that shader keeps
+  its file and its loaded version. The other shaders still reload.
+- **A rebuild that fails keeps the previous programs.** `FrameRenderer::buildPrograms` builds a whole
+  `ForwardPrograms` set beside the live one and swaps it in only once every program and pipeline
+  exists, and `buildPassProgram` does the same for the shape and grid passes. One shader's upload
+  raises the shader generation, so it rebuilds every pass, not only its own.
+- **Only a reload fixes a stale engine asset.** The startup import creates missing engine shaders but
+  never compares an existing one with its sources, so a `.glsl` edited without a reload leaves the
+  committed `.teshader` behind ([[Backlog]] § *editor & tooling*).
 
 ### Build notes
 

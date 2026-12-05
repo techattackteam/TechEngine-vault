@@ -842,9 +842,9 @@ Miguel's list from 2026-11-21, not scheduled. Each line says what it needs first
 ## The reload
 
 `ResourceCache::reload` replaces each loaded payload behind its handle, acquires the new
-dependencies before it releases the old ones, and sends render a new upload. Nothing in the editor
-calls it since S11-T17 (#224) removed re-import; it stays for the asset edit path
-(§ *Decided*, "No re-import").
+dependencies before it releases the old ones, and sends render a new upload. Since S11-T17 (#224)
+removed re-import, its one editor caller is *Reload shaders* (S12-T2, [[Renderer - Design]] §
+*Shader reload as built*), and it stays for the asset edit path (§ *Decided*, "No re-import").
 
 ### The reload as built
 

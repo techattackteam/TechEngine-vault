@@ -419,6 +419,11 @@ groups are kept, because they show where future work will land.
   startup import rewrites the file, so the change rides along into whatever Miguel commits next,
   as `Startup.tescene` did in #252. Found by the lane on Dec 4, at S12-T7. **Trigger:** the next
   commit that touches `engine/assets/`; commit the regenerated file on its own.
+- #prio/low · **`FrameRendererTests` builds `ViewDraw` positionally**, so every field that a
+  `ViewDraw{...}` call leaves out warns with `-Wmissing-field-initializers`. S12-T6's
+  `drawShapes` and `drawGrid` started it, and S12-T7's `selection` added more (#253's
+  *Verification*). Designated initializers would silence it. **Trigger:** the next card that
+  adds a `ViewDraw` field, such as S12-T8's view mode.
 - #prio/low · **The pipeline has no depth bias**: `PipelineDescription` cannot offset depth, so
   the editor grid moves itself toward the camera by writing `gl_FragDepth` (`Grid.frag.glsl`),
   which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,
@@ -518,6 +523,13 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/low · **A stale engine shader asset is noticed only by a reload**: the startup import creates
+  missing engine shaders but never compares an existing `.teshader` with its `.glsl` sources. A
+  source edited without *Reload shaders* leaves the committed asset behind, and the bake packs the
+  old text. S12-T2's first run (Dec 4) found `Shape.teshader` stale since #252. The startup import
+  could re-import every engine shader the way *Reload shaders* does, writing only what changed
+  ([[Renderer - Design]] § *Shader reload as built*). **Trigger:** the next card that edits or adds
+  an engine shader, such as S12-T8's view modes or the lit pass.
 - #prio/med · **Export refuses a reference that no file holds**: since S11-T23 (#231), a scene
   that names a deleted asset opens with that reference missing, but `Project::exportTo` still
   returns `UnknownReference` when a reached asset names an unindexed id, so the project no longer

@@ -89,7 +89,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   resources, and no GLSL is left in `client`'s sources. How much of ADR-029 §5's assembly lands
   now is settled at `/card-start`. The unused `projects/dev/assets/client/shaders/GeometryShader.vert`
   and `.frag` are deleted. After S12-T13 and S12-T15.
-- [ ] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h ·
   done: the editor's *Reload shaders* command re-imports each shader whose source changed, and
   `ResourceCache::reload` swaps them behind their handles, while the editor is Stopped
   ([[Renderer - Design]] § *Decided*). Render rebuilds the programs that use them. A program that
@@ -111,7 +111,8 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   the inspector reads them, and a drawer registry replaces `drawComponent`'s `if` chain. The
   lights' fields get their ranges. After S12-T3. *From the Backlog: a generic field has no range,
   speed or display name, and hints are an optional argument to `visit`'s `field` that the other
-  archives ignore.*
+  archives ignore.* A light's colour draws as one ImGui colour picker, not three drags (added Dec 4
+  at S12-T7's close, from Miguel's visual check).
 
 ### Story D: Seeing what the renderer does (Miguel)
 
@@ -119,7 +120,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   done: a pass in `client` draws lines that the CPU writes each frame into their own buffer, over
   the frame, in each view whose record asks for it. The scene view's record asks. Miguel's windowed
   check. After S12-T4.
-- [ ] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h ·
+- [x] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h ·
   done: every camera's frustum, every point light's reach, every spot light's cone and the sun's
   direction, drawn through S12-T6's pass, with the selection brighter. How render learns the
   selection is the card's decision. The PR ends with "needs Miguel's visual check". **Not before
@@ -225,7 +226,8 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 - [ ] The runtime and the editor draw with programs built from engine shader files, and no GLSL is
   left in `client`'s sources (S12-T1).
 - [ ] The scene view draws every camera's and light's visualizer and moves the selection with the
-  gizmo, with Miguel's windowed check (S12-T7, S12-T9).
+  gizmo, with Miguel's windowed check (S12-T7, S12-T9). The visualizers half is met: S12-T7, #253
+  (`4209d0af`), Dec 4, with Miguel's visual check the same day. The gizmo half waits on S12-T9.
 - [ ] Each view switches to at least unlit, wireframe and normals (S12-T8).
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.

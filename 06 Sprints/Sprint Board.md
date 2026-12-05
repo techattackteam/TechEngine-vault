@@ -15,7 +15,6 @@ kanban-plugin: board
 
 ## Story B: The engine's shaders are files
 
-- [ ] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h · after S12-T1
 
 
 ## Story C: Lights as data
@@ -61,10 +60,21 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
-- [ ] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h · PR #253, branch `S12-T7/visualizers`, opened by the lane on Dec 4. **Needs Miguel:** accept or reverse the nine *Decisions I took* in #253, and do the visual check in a running editor. Its `[gpu]` case first runs on CI.
 
 
 ## ✅ Done: Sprint 12
+
+- [x] **S12-T2** · Reload shaders · P2 · 🟠 Moderate · 2-3h: #254 (`db62a8a3`), **Dec 4**. *Tools → Reload shaders* re-imports each shader whose sources changed and reloads it behind its handle, and a rebuild that fails keeps the previous programs ([[Renderer - Design]] § *Shader reload as built*). Miguel's windowed check passed the same day. Story B ends here, and no card waits on it.
+	- **Two clauses had no referent:** "the path re-import already takes" did not exist, because S11-T17 removed the editor's re-import and nothing called `ResourceCache::reload`, so this card is its first caller. "Whose source changed" had none either: `reimport` rewrote every time, and now it writes only when the re-flattened stages differ, so an edit to an include counts.
+	- **Two calls were not in the card:** a shader whose re-import fails is logged and keeps its previous version while the others still reload, and the command sits in a new *Tools* menu, moved from *File* at Miguel's call.
+	- **The first run fixed a stale engine asset:** the committed `Shape.teshader` still held a `TE_ALPHA_BLENDED` branch that `Shape.frag.glsl` lost in #252. The startup import only creates missing shaders, so nothing had noticed ([[Backlog]] § *editor & tooling*).
+	- *Retro:* the branch was first cut from S12-T7's branch, which `/card-start` caught, and a merge of `origin/master` fixed it. Claude filled in the card's logic at Miguel's request. Diff coverage first came in at 80%, and tests were added for five of its sixteen missing lines; `FrameRenderer`'s cut-out, blended and pipeline failure branches stay untested. `Startup.tescene` rode along again, as in S12-T6, and the PR has no body or review conversation.
+
+- [x] **S12-T7** · Camera and light visualizers · P1 · 🤖 Claude · 2-3h: #253 (`4209d0af`), **Dec 4**, the day the lane opened it. Every camera and light draws its visualizer in the scene view, brighter when selected ([[Renderer - Design]] § *The visualizers as built*). It gave the shape pass its first lines. Story D goes on with S12-T8.
+	- **All nine *Decisions I took* stand, with zero reversals for the retro.** Miguel merged without a review conversation, so nothing records a decision he weighed and kept.
+	- **"How render learns the selection" landed outside the packet:** the scene view's request carries it, so the packet stays free of editor state. The lines are now built per view in `draw`, and S12-T6's `collectShapes` stub is gone.
+	- **The interpolation question was answered for the visualizers only:** they draw as extracted, and the lit pass still owns the answer for the lighting ([[Renderer - Design]] § *Open questions*).
+	- **Miguel's visual check (Dec 4) found a fault outside the card:** a light's colour shows as three drags, not an ImGui colour picker. That is S12-T3's inspector, and S12-T5's clause now carries the fix.
 
 - [x] **S12-T6** · The shape pass · P1 · 🟢 Deep · 4-6h: #252 (`56511d33`), **Dec 3**. The shape pass draws CPU-written lines in each view that asks for it, and the scene view also gets an infinite shader grid ([[Renderer - Design]] § *The shape and grid passes as built*). Unblocks S12-T7; Story D goes on with S12-T7 and S12-T8.
 	- **The shape pass is met in code but unseen:** it has nothing to draw until S12-T7, and its build code changed after the only windowed check that drew through it. S12-T7's first visualizer is its first test.
