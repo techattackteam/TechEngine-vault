@@ -689,9 +689,9 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
 
 - **Direction comes from the transform.** A directional or spot light shines along its entity's
   local -Z, the axis a `Camera` looks down, so no light has a direction field.
-- **A colour is three named floats** (`color.r`, `color.g`, `color.b`), as `Transform` names its
-  axes. The inspector shows three drags until S12-T5's field hints, which draw it as one ImGui
-  colour picker (Miguel, Dec 4).
+- **A colour is one `Vec3` field**, `color`, drawn as one ImGui colour picker by its colour label
+  since S12-T5. It writes the three floats that `color.r`, `color.g` and `color.b` wrote before,
+  so older scenes still load ([[Serialization - Design]] § *Field labels*).
 - **The range bounds a local light** for its visualizer and the light clusters. How the light
   fades to zero at the range is the lit pass's call.
 - **Open for the lit pass:** whether a spot light's lumens spread over its cone or over the full

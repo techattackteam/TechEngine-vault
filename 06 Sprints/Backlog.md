@@ -190,6 +190,25 @@ groups are kept, because they show where future work will land.
 
 ## core
 
+- #prio/medium · **Rules across two fields of a component**: a field label bounds one field, so
+  nothing keeps a camera's far plane beyond its near plane, or a spot light's inner cone inside its
+  outer cone. Far below near flips the projection's depth and the view draws nothing; far equal to
+  near divides by zero in `glm::perspective`. The inspector, a scene file and code can all write
+  either. Whether the component owns the rule (something the set command calls) or the set command
+  does is the design's call; Unity's camera editor keeps far a little above near. Found at S12-T5
+  (Dec 6), whose labels cover the single-field bounds ([[Serialization - Design]] § *Field labels*).
+  **Trigger:** the lit pass, whose spot falloff divides by the outer angle minus the inner one.
+- #prio/medium · **Move every core component into `core/components/`**: the eight component
+  types live in four folders, so a folder does not tell a reader what is a component. `Transform`,
+  `Name` and `Hierarchy` (`scene/components/`), `Camera` (`camera/`), the three lights (`light/`)
+  and `MeshRenderer` (`mesh/`, beside the `Mesh` resource) all move to
+  `include/TechEngine/core/components/`, and their `.cpp` files to `src/components/`. The
+  emptied `scene/components/`, `camera/` and `light/` folders go. [[Editor - Design]] names
+  `core/scene/components/` for `Name`, so that line changes with the move. A mechanical move for
+  a 🤖 Auto refactor: about 157 include lines in 69 files, plus the CMake source lists. Miguel,
+  Dec 6, at S12-T5's `/card-start`. **Trigger:** S12-T5 merged, because it edits the three light
+  headers.
+
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
   format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:44`,

@@ -20,6 +20,8 @@ bring the document schemas · consumers registered, none built for (ADR-016 §6)
 | One `visit` function per non-POD type; `Writer` and `Reader` are visitors over it. | ADR-016 §2 |
 | The visit function is the reflection seam: P2996 would generate it, nothing downstream moves. | ADR-016 §2, ADR-005 |
 | Every field has a name, passed first: `archive.field("mesh", value.mesh)`. `Writer`, `Reader` and `ReferenceVisitor` ignore it, so no byte changes; the editor's field visitor uses it. Decided 2026-10-26 for the inspector, built by S9-T14 (#164). The nameless `field(value)` stays as the root entry. | ADR-016 §2; [[Editor - Design]] § *Fields* |
+| A field may carry labels, passed third: `archive.field("range", value.range, {.min = 0.0f, .max = 100.0f})`. `FieldLabels` holds a display name, a tooltip, a range, a drag speed and a colour flag. `Writer`, `Reader` and `ReferenceVisitor` ignore them, so no byte changes; the field visitor passes them to every `visit*` function. | Miguel, 2026-12-06 (S12-T5 `/card-start`); § *Field labels* |
+| A `Vec3` is one field. `Writer` and `Reader` write its x, y and z as three floats, the bytes three named float fields wrote before, so a scene saved with `color.r`, `color.g` and `color.b` still loads. The field visitor gives it its own kind. | Miguel, 2026-12-06 (S12-T5 `/card-start`); § *Field labels* |
 | Little-endian on disk and wire, no swap code, compile-time check documents it. | ADR-016 §3 |
 | Blob header is `{magic, u16 formatVersion, flags}`; strings length-prefixed; `StringId` as raw `u64`. | ADR-016 §3 |
 | Encoding adds no nondeterminism: same input bytes, identical output bytes. | ADR-016 §3 |
@@ -112,6 +114,46 @@ nothing at the call site and is the shape a P2996 generator would emit (ADR-016 
 `Visitable<T, Archive>` sits in `Visit.hpp`, and `field` falls through to `visit` behind a
 `static_assert` on it, so an undescribed type is named rather than dumped as overload
 resolution noise.
+
+### Field labels (decided at S12-T5, 2026-12-06)
+
+The inspector needs more than a name to draw a field well: a range to clamp a drag, a speed, a
+display name, and whether three floats are a colour. Those facts live where the field is
+declared, in its `visit`, as an optional third argument to `field`.
+
+```cpp
+archive.field("color", value.color, {.color = true});
+archive.field("range", value.range, {.min = 0.0f, .max = 1000.0f, .speed = 0.1f});
+```
+
+- **The baseline.** Godot passes a property hint when a property is registered
+  (`PROPERTY_HINT_RANGE`, `PROPERTY_HINT_COLOR_NO_ALPHA`). Unreal writes
+  `meta=(ClampMin, UIMin, DisplayName)` on the `UPROPERTY`. Unity writes `[Range]` on the field.
+  In all three the label sits beside the declaration, and in all three a colour is a value with
+  its own widget. Ours does both. The rejected option kept labels in the editor's drawer registry
+  by field index, which is the index coupling the registry replaces, and gives E11's script
+  types no way to declare one.
+- **`FieldLabels`** is an aggregate in `core/serialization`: `displayName`, `tooltip`, `min`, `max`,
+  `speed` and `color`. Every member defaults to "no label". A range applies only when `min < max`, the
+  test ImGui itself uses, and a speed of 0 means the inspector's default.
+- **The archives.** Each named `field` takes `const FieldLabels&` with a default, so every
+  existing `visit` compiles unchanged. `Writer`, `Reader` and `ReferenceVisitor` drop it.
+  The field visitor passes it to each `visit*` function, read-only kinds included, because a
+  display name applies to every kind.
+- **A range clamps the inspector only.** The drag and a typed value are clamped. The set
+  command does not check a range, as Unity's `[Range]` does not. A rule across two fields, such
+  as a spot light's inner angle staying below its outer one, is not a label.
+- **The display name.** With no `displayName`, the editor derives one from the field's name: words split
+  at each capital letter, a dot becomes a space, and the first letter is capitalised, so
+  `luminousPower` reads "Luminous Power". That is Unity's rule. `displayName` points at the
+  `visit`'s string literal, so the editor copies it into its own row.
+- **The tooltip** shows while the field's label is hovered, as Unity's `[Tooltip]` and Unreal's
+  `meta=(ToolTip)` do. It says what a person editing the value needs, such as its unit. Like
+  `displayName`, it points into the `visit`, and the editor copies it into its row. Added at
+  S12-T5 on Dec 6, by Miguel.
+- **`Vec3`.** `Writer::write` and `Reader::read` gain a `Vec3` overload that writes three floats,
+  and the field visitor a `Vec3` kind. With `color` set the inspector draws one colour picker;
+  without it, three axis drags.
 
 ### `field` is the unifying member
 

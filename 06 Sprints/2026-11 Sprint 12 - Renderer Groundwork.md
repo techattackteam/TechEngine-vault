@@ -106,7 +106,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   packet, by the row *How visualizers reach render*. The main camera is found as it is today.
   Render receives them and draws nothing new. Tests: a packet holds each light and camera of its
   scene. After S12-T3.
-- [ ] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h ·
   done: [[Serialization - Design]] decides how a field carries a range, a speed and a display name,
   the inspector reads them, and a drawer registry replaces `drawComponent`'s `if` chain. The
   lights' fields get their ranges. After S12-T3. *From the Backlog: a generic field has no range,

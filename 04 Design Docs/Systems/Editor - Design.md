@@ -60,6 +60,7 @@ message. This note says how those messages are shaped.
 | An `AssetRef` is set through a picker, and loads before it is written | The picker offers the asset index's ids of the field's type. The set command refuses an unknown id, a server asset, an id of another type and a scene with no cache entry, and the picker leaves server assets out. It adds the id as a dependency of the scene entry, runs the loading phase itself, and writes the fields only when the new entry is Ready. A failed load therefore changes nothing and only warns, and the failed entry stays held until the scene is released. | 2026-11-06 (S10-T8 `/card-start`; server assets at its `/card-review`), § *Commands and the idle simulation* |
 | A created startup scene is loaded back | After the editor writes `Startup.tescene`, it loads the file through `SceneAsset::load`, so a scene the startup load created has a cache entry, and its triangle's handle is filled. An adopted `Startup.tescene` or a failed load has no entry, and an asset set on it is refused. | 2026-11-06 (S10-T8 `/card-start`) |
 | The name is the inspector's header | It is drawn above the components and sent through `EditorCommands::rename`. `Name` is never listed as a component, and a set-field command refuses it, so a rename always leaves a `RenameRecord`. | 2026-10-30 (S9-T17), § *The inspector* |
+| The inspector draws by a drawer table | Each entry names a component type, its drawer and its Add Component menu path, such as `Light/Point Light`. A type with no entry draws one row per field, by kind and labels, and sits at the menu's top level under its tag's last segment. Field labels are [[Serialization - Design]]'s. | Miguel, 2026-12-06 (S12-T5 `/card-start`), § *The inspector panel* |
 | Transform is drawn as v1 drew it | Translation, Rotation and Scale, each as X, Y and Z drags behind red, green and blue letters that reset the axis when clicked. Rotation is shown in Euler degrees. | 2026-10-30 (S9-T17), § *The inspector panel* |
 | The theme | v1's colors, set right after the context is created, with four changes: readable disabled text, gray grabs, tabs lighter than their bar with an accent overline on the focused panel, and a selection stronger than hover. Hover is a neutral gray, so a panel that marks a selected item with `Header` pushes `HeaderHovered` as `Header` around it, as the hierarchy does. `Header` also colors the inspector's component headers. | 2026-10-31 (S9-T20) |
 | Main asks for a frame for an active item only while a mouse button is down | A focused text field keeps an item active with no input, so without the button test main builds frames back to back. Each key is input, so typing still gets its frames. | 2026-10-30 (S9-T17), § *The ImGui frame on main* |
@@ -305,7 +306,8 @@ subtree (`engine/core/src/scene/Transform.cpp:8`). Neither walk refuses a zero s
 
 | Kind | Inspector widget |
 |---|---|
-| `bool`, signed and unsigned integers, `float`, `double` | Checkbox or drag field. |
+| `bool`, signed and unsigned integers, `float`, `double` | Checkbox or drag field, clamped to the field's range label and moving at its speed label. |
+| `Vec3` | One colour picker with the colour label, otherwise X, Y and Z drags (since S12-T5). |
 | `std::string` | Text field. The entity's name is the inspector's header instead (§ *The inspector*). |
 | `StringId` | Read-only, shown as its hash. |
 | `AssetRef<T>` | A picker over the client and common assets of the field's type, shown by path. It has no None entry, so a reference cannot be cleared yet. Set through `SetAssetFieldCommand` (§ *Commands and the idle simulation*); built by S10-T8 (#190 `6764a8a`). |
@@ -315,15 +317,16 @@ subtree (`engine/core/src/scene/Transform.cpp:8`). Neither walk refuses a zero s
 ## The inspector
 
 The inspector draws the selected entity from the snapshot: its name as a header, then each
-listed component with its fields, then an Add Component menu. Every edit goes through
-`EditorCommands`. Decided at S9-T17's `/card-start` on 2026-10-30.
+listed component with its fields, then an Add Component menu, which a right click on the empty
+space below its button also opens (S12-T5). Every edit goes through `EditorCommands`. Decided
+at S9-T17's `/card-start` on 2026-10-30.
 
 - **Rows.** The editor implements the field visitor twice, both on the simulation thread: a
-  collector that turns a component into rows `{field index, name, kind, value}` under their
-  component, and a setter that writes one value at one field index. A row's `FieldValue` is a
-  variant of the exact C++ types. A read-only kind holds what is shown: a hash, an id or a count
-  as `std::uint64_t`, or a target's name as a string. The field index is the field's position in
-  `visit`, counting every field, so it is stable within one build.
+  collector that turns a component into rows `{field index, name, label, tooltip, kind, value,
+  labels}` under their component, and a setter that writes one value at one field index. A
+  row's `FieldValue` is a variant of the exact C++ types. A read-only kind holds what is shown:
+  a hash, an id or a count as `std::uint64_t`, or a target's name as a string. The field index is
+  the field's position in `visit`, counting every field, so it is stable within one build.
 - **Set field.** The command carries the entity, the component type, the field index and the
   value, and edits through `editFields`. It refuses a value whose type differs from the field's,
   and any read-only field. An equal value changes nothing, so it keeps the edit revision.
@@ -347,8 +350,10 @@ As built (S9-T17). The panel draws only from the snapshot and sends every edit t
 `EditorCommands`. Each component body is a two-column property table that shares one label width
 across the panel, so labels line up between components. Shared widgets live in `ui/widgets/`.
 
-- **Per-component drawing.** `Transform` and `MeshRenderer` have their own drawers; every other
-  component falls back to one row per field, by kind.
+- **Per-component drawing.** A table in the panel maps a component type to its drawer and its
+  Add Component menu path (S12-T5, replacing an `if` chain). `Transform` and `MeshRenderer` have
+  their own drawers; every other component falls back to one row per field, by kind, labelled by
+  its display name. The lights sit under *Light*, and `MeshRenderer` under *Mesh*.
 - **Rotation.** The panel keeps its own Euler angles and ignores older snapshots until the
   rotation it sent comes back, because decomposing the quaternion each frame can flip the angles
   in the middle of a drag. An edit sends one set-rotation-axis command per changed axis, so it

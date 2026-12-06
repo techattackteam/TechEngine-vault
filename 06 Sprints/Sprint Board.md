@@ -19,7 +19,6 @@ kanban-plugin: board
 
 ## Story C: Lights as data
 
-- [ ] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h · after S12-T3
 
 
 ## Story D: Seeing what the renderer does
@@ -56,13 +55,18 @@ kanban-plugin: board
 ## 🔨 In Progress
 
 
-
 ## 👀 Review / Demo
 
 
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h: #256 (`b932722e`), **Dec 6**. A field's `visit` passes optional labels (display name, tooltip, range, speed, colour flag), the inspector labels and clamps by them, a drawer table replaces the `if` chain, and a light's colour is one `Vec3` drawn as one colour picker ([[Serialization - Design]] § *Field labels*, [[Editor - Design]] § *The inspector panel*). Story C ends here, and no card waits on it.
+	- **The hints were renamed labels before the merge,** at Miguel's call: `FieldLabels`, `FieldRow::labels` and the design note's section. The card's title keeps "hints", because the board links it by that title.
+	- **Four calls went past the card, at Miguel's request:** Add Component submenus (*Light*, *Mesh*), a right click below the button that opens the same menu, a tooltip on each field's label, and ranges and tooltips on `Camera`. Mesh primitives and a Play / Pause / Stop toolbar were asked for too, and were sent to `/triage` instead, which has not run yet.
+	- **A colour became one field without a format change:** a `Vec3` writes the three floats that `color.r`, `color.g` and `color.b` wrote, so saved scenes still load. A rule across two fields, such as a far plane beyond the near one, is not a label, so it went to the [[Backlog]] (*Rules across two fields of a component*).
+	- **Two faults were caught before the merge:** the first drawer table was keyed by `componentTypeId`, which is still empty when the panel is built, so `Transform` drew as ten raw rows until the table moved to tags. CI then failed on every leg on four signature `STATIC_REQUIRE`s that the local build never compiled.
+	- *Retro:* Claude wrote most of the code at Miguel's request, including rewrites of his `drawField` and `drawVec3Field`. Miguel's screenshot shows the `Transform` drawer and the Camera's labels; the colour picker, clamping, tooltips and the right click are not recorded as checked in a window. The PR has no body or review conversation.
 - [x] **S12-T9** · ImGuizmo moves the selection · P1 · 🟢 Deep · 4-6h: #255 (`45930db8`), **Dec 6**. The scene view draws ImGuizmo on the active entity to move, rotate and scale the selection, in local or world space, with snapping ([[Editor - Design]] § *The gizmo as built*). Unblocks S12-T10, which ends Story E.
 	- **The undo clause was settled at `/card-start`:** a drag is one gesture, and the session keeps one record per entity per gesture, holding its value from before the drag. Every topmost selected entity follows the active one's change ([[Editor - Design]] § *Decided*).
 	- **Two calls went past the card, at Miguel's request:** the inspector lost its own Local/World row, so one transform space set by the scene view's toolbar now drives both the inspector and the gizmo, replacing S10-T6's per-panel mode; and the toolbar gained Snap, built without a `/triage` by Miguel's call. W, E and R landed as plain key reads, which S12-T10 moves onto its shortcut system.
