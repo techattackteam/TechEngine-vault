@@ -774,6 +774,17 @@ groups are kept, because they show where future work will land.
     - The stall loop and the one-line probe accessors are repeated across the editor and runtime
       test executables (`EditorAppTests.cpp:1056`, `apps/runtime/tests/RuntimeAppTests.cpp:937`;
       `EditorAppTests.cpp:94`, `RuntimeAppTests.cpp:259`). Sharing them needs a test header. About 25 lines.
+- #prio/med · **The gizmo sits on the pivot, never on the geometry**: Miguel, Dec 6, during S12-T9.
+  The scene view's gizmo is drawn at the active entity's Transform origin
+  (`SceneViewPanel::drawGizmo`). Sponza's sub-meshes keep their vertices in model space, so every
+  pivot lies near the model's origin, and the gizmo for a vase appears in the middle of the floor.
+  Unity's toolbar has a *Pivot / Center* toggle for this, and Center puts the handle at the
+  middle of the selection's bounds. It needs bounds that nothing has today: `Mesh` holds no AABB
+  (`engine/core/include/TechEngine/core/mesh/Mesh.hpp`), and the snapshot carries no world bounds
+  for the selection. `GizmoEditCommand` already moves the other selected entities by the change
+  made to the active one; Center would move the active one the same way, so the command side
+  changes little. **Trigger:** the first card that gives a mesh its bounds, such as picking or
+  frustum culling.
 
 ## etc: cross-cutting
 

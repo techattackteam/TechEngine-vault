@@ -17,7 +17,8 @@ close prompt (S9-T18, #174 `0fdbcc1`), and the placeholder views with the rememb
 #177 `4ba9f60`). Multi-select is built, in the hierarchy (S10-T1, #178 `9afda8d`) and in the
 inspector (S10-T2, #182 `a6c832f`), and so are the inspector's Local and World modes (S10-T6,
 #188 `1ac607d`), and its asset picker (S10-T8, #190 `6764a8a`). File → Export is built (S10-T3, #179 `0dcbc1f`), and so is the console, its
-sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`).
+sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`). The scene view's gizmo is
+built (S12-T9, #255 `45930db8`), and its toolbar now sets Local or World for the inspector too.
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -96,6 +97,9 @@ message. This note says how those messages are shaped.
 | The Profiler panel shows recorded Play sessions | Each Play session is recorded, from Play to Stop, and saved as one file in the project. While Stopped the panel graphs the run the user selects. It is built with Play (E11), not in E1. | 2026-11-03 (S10-D3); ADR-013 §3 amended; § *The Profiler panel* |
 | The scene view's camera reads ImGui on main | The scene view panel moves its camera from ImGui's mouse and keys, so "No game input while Stopped" stands and nothing re-attaches the `InputBuffer`. A drag locks the window's cursor through GLFW (`EditorApp::setCursorLocked`, S11-T11). The game view draws through the scene's main active camera. Both cameras are decided in [[Renderer - Design]] § *Decided*. | Miguel, 2026-11-14 (S10-D6) |
 | The gizmo is ImGuizmo | The scene view moves, rotates and scales the selection with ImGuizmo (`github.com/CedricGuillemet/ImGuizmo`), as v1 did. The scene view panel draws it on main, over the view's image, and its edits go through the edit commands. It is T3's; picking comes later, so the selection comes from the hierarchy. Camera and light visualizers are the renderer's ([[Renderer - Design]] § *Decided*). | Miguel, 2026-11-24 (S11-D4) |
+| A gizmo drag is one undo step | Main numbers each drag, and every per-frame command of that drag carries the number. `EditSession::record` keeps only an entity's first record in a gesture, so a drag leaves one `LocalTransformRecord` per entity, holding its value from before the drag. Gesture 0 keeps every record, as the inspector's drags still do. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
+| The gizmo moves the topmost selection | The gizmo sits on the active entity. Its change is applied in world space to every topmost selected entity, the rule that hierarchy moves and deletes follow. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
+| One transform space for the editor | The scene view's toolbar sets Local or World, and the gizmo and the inspector's `Transform` both follow it. The inspector has no switch of its own, so S10-T6's *Mode* row is gone. | Miguel, 2026-12-06 (S12-T9), § *The gizmo as built* |
 
 ## Threads and channels
 
@@ -355,8 +359,8 @@ across the panel, so labels line up between components. Shared widgets live in `
 - **Text.** `TextEditField` holds the edit and reports it once, when it ends; Escape restores
   the old text. The hierarchy's rename uses the same widget.
 - **Local and World** (S10-T6), as [[Scene - Design]] § *Editor Local / World editing* agreed.
-  A *Mode* row heads `Transform`; it is panel state, not saved, and applies to the whole
-  selection. The snapshot carries the active entity's world values with per-axis mixed flags.
+  Since S12-T9 the mode is the editor's one `TransformSpace`, set by the scene view's toolbar; it
+  is not saved, and it applies to the whole selection. The snapshot carries the active entity's world values with per-axis mixed flags.
   A World edit sends `SetWorldAxisCommand`, which replaces one axis of each entity's current
   world TRS and calls `setWorld` on the simulation thread, and leaves one
   `LocalTransformRecord` per entity, because `setWorld` can change all three parts. An edit that
@@ -617,6 +621,35 @@ sets `WantSaveIniSettings`, and once more at shutdown. `projects/dev/.gitignore`
   scene view looks through the fly camera (S11-T11, #222), and the game view through the
   scene's main active camera. Both share `ViewPanel`; the mechanism is
   [[Renderer - Design]] § *The editor's views as built*.
+
+## The gizmo as built
+
+Built by S12-T9 (#255 `45930db8`, Dec 6), ported from v1's `Guizmo`
+(`runtime/editor/src/UIUtils/Guizmo.cpp` at `v1-reference`). ImGuizmo is pinned to a master commit
+in `cmake/deps.cmake`, because its last tag (1.83) predates our ImGui.
+
+- **Where it draws.** `ViewPanel::drawOverImage` runs after `updateCamera`, so the gizmo uses the
+  camera that this frame's request carries. Its projection comes from `Camera::getProjection`,
+  the one `FrameRenderer` uses, so the handle cannot drift from the image.
+- **Main keeps its own matrix during a drag.** ImGuizmo adds each frame's rotation onto the matrix
+  it is given, and the snapshot lags the commands main sent. So while a drag lasts, the panel edits
+  its own copy of the snapshot's world matrix (`TransformRow::matrix`, which keeps shear).
+- **The write.** `GizmoEditCommand` puts the active entity on the sent world matrix and moves each
+  other listed entity by the same world-space change, read before any write so that an ancestor's
+  move is not counted twice. `Transform::setWorld(const Mat4&)` converts on the simulation thread
+  through `Scene::fromWorldToLocal`, so a child's drag writes its local transform.
+- **The toolbar.** Move, Rotate, Scale, the Local/World toggle and Snap, over the image's top-left
+  corner. W, E and R switch the operation while no text is being typed and Ctrl and Alt are up;
+  S12-T10 moves them onto its shortcut system. ImGuizmo always scales in local space.
+- **Snapping.** 1 m, 15 degrees and 0.1 for a scale, doubled with Shift and halved with Ctrl.
+  ImGuizmo snaps the distance from where the drag started, not to a world grid.
+- **Two ImGuizmo gotchas.** `ImGuizmo::BeginFrame()` runs right after `ImGui::NewFrame()`, because
+  only it resets the hover flag, and without it the gizmo stops reacting after the first hover.
+  `io.ConfigWindowsMoveFromTitleBarOnly` is on, or a drag on a floating scene view also moves the
+  window.
+- **The handle sits on the pivot.** Sponza's meshes keep their vertices in model space, so their
+  pivots are near the model's origin. A *Pivot / Center* toggle waits for mesh bounds ([[Backlog]]
+  § *editor & tooling*).
 
 ## Open questions
 

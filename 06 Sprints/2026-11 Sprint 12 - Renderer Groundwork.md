@@ -132,7 +132,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story E: The gizmo (Miguel, T3)
 
-- [ ] **S12-T9** · ImGuizmo moves the selection · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-T9** · ImGuizmo moves the selection · P1 · 🟢 Deep · 4-6h ·
   done: ImGuizmo is pinned in `cmake/deps.cmake`, and the scene view draws it over the selected
   entity to move, rotate and scale it, in local or world space, by [[Editor - Design]] § *Decided*.
   A child's drag writes its local transform. How a drag becomes undo steps is settled at
@@ -225,9 +225,10 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 
 - [ ] The runtime and the editor draw with programs built from engine shader files, and no GLSL is
   left in `client`'s sources (S12-T1).
-- [ ] The scene view draws every camera's and light's visualizer and moves the selection with the
+- [x] The scene view draws every camera's and light's visualizer and moves the selection with the
   gizmo, with Miguel's windowed check (S12-T7, S12-T9). The visualizers half is met: S12-T7, #253
-  (`4209d0af`), Dec 4, with Miguel's visual check the same day. The gizmo half waits on S12-T9.
+  (`4209d0af`), Dec 4, with Miguel's visual check the same day. The gizmo half is met: S12-T9, #255
+  (`45930db8`), Dec 6; Miguel's windowed check covered hovering and a move drag.
 - [ ] Each view switches to at least unlit, wireframe and normals (S12-T8).
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.
