@@ -125,7 +125,7 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   direction, drawn through S12-T6's pass, with the selection brighter. How render learns the
   selection is the card's decision. The PR ends with "needs Miguel's visual check". **Not before
   S12-D1 and S12-T6 are in Done**: a fire before that leaves it in To Do.
-- [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h ·
   done: each view's record names a view mode. Render draws at least lit (base color until the lit
   pass), unlit, wireframe and normals. The scene view picks one from the editor's *Renderer* panel (moved off its toolbar at
   Miguel's call, Dec 7), and the runtime gets none, by S12-D1 (Nov 27). After S12-D1 and S12-T1.
@@ -263,7 +263,9 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
   gizmo, with Miguel's windowed check (S12-T7, S12-T9). The visualizers half is met: S12-T7, #253
   (`4209d0af`), Dec 4, with Miguel's visual check the same day. The gizmo half is met: S12-T9, #255
   (`45930db8`), Dec 6; Miguel's windowed check covered hovering and a move drag.
-- [ ] Each view switches to at least unlit, wireframe and normals (S12-T8).
+- [x] Each view switches to at least unlit, wireframe and normals (S12-T8). Met by S12-T8, #258
+  (`eda496d0`), Dec 7: the scene view switches from the editor's *Renderer* panel, and the game view
+  and the runtime stay Lit by S12-D1. Miguel's windowed check saw Wireframe and Normals.
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.
 - [ ] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it.
@@ -279,11 +281,12 @@ S12-T14 and S12-T15 (Nov 30); before it, the count was 4 🟢 and about 9 slots.
   holds the weekly review. The evenings are Thu Dec 3, Mon Dec 7 and Thu Dec 10, and the Fridays
   Dec 4 and Dec 11 take a 🟠 each. Working from home four days a week still holds (Nov 27), so
   these slots are a floor.
-- **Drop order:** S12-T11, then S12-T10, then S12-D5, then S12-T8.
+- **Drop order:** S12-T10, then S12-D5, then S12-T11, then S12-T8. S12-T11 moved from first to
+  third on Dec 7, at Miguel's call: the editor's scaling is important and should land soon.
 - **Story B grew at S12-D2's cut**, by two 🟢 and one lane card, so the sprint is about one slot
-  over. Miguel keeps S12-T11 and S12-T10 for now (Nov 30). If the sprint gets tight, they are
-  the cards that move to Sprint 13, S12-T11 first. S12-T11's typeface needs S12-T13's
-  `engine/editor` folder in any case.
+  over. Miguel keeps S12-T11 and S12-T10 for now (Nov 30). If the sprint gets tight, S12-T10
+  moves to Sprint 13 first (Dec 7). S12-T11's typeface needs S12-T13's `engine/editor` folder
+  in any case.
 - **The lane's S12-T3 should merge by Thu Dec 3**, because S12-T4 follows it. The Monday Nov 30
   fire takes it, so review it on Tue Dec 1.
 - **Suggested order** (redone Nov 30 at S12-D2's cut, which ran ahead of plan): Dec 1, the review

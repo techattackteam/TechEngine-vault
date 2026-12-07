@@ -27,12 +27,12 @@ kanban-plugin: board
 
 ## Story E: The gizmo
 
-- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h · after S12-T9 · moves to Sprint 13 if the sprint gets tight, after S12-T11
+- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h · after S12-T9 · first to move to Sprint 13 if the sprint gets tight
 
 
 ## Story F: Editor refinement
 
-- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h · first to move to Sprint 13 if the sprint gets tight
+- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h · important, kept this sprint (Dec 7); moves only after S12-T10 and S12-D5
 
 
 ## Story G: Two designs from the Backlog
@@ -52,7 +52,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h · after S12-D1 and S12-T1
 
 
 ## 👀 Review / Demo
@@ -60,6 +59,12 @@ kanban-plugin: board
 
 
 ## ✅ Done: Sprint 12
+
+- [x] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h: #258 (`eda496d0`), **Dec 7**. Each view's record names a `ViewMode`, render writes it into the frame uniforms, the forward fragment stage branches on it, and Wireframe draws through a second set of the nine pipelines with a Line fill mode ([[Renderer - Design]] § *The view modes as built*). Story D ends here, and with it the sprint goal's last card.
+	- **The pick moved off the toolbar after the first windowed check,** at Miguel's call, into the *Debug* section of a new editor *Renderer* panel, and the card's clause was rewritten the same day. The renderer's settings asset was turned down as its home, because it ships to the runtime and applies to every view. The renderer's stats will show in the same panel ([[Backlog]]), so the Profiler panel no longer shows a live FPS ([[Editor - Design]] § *The Profiler panel*).
+	- **No artifact said how a mode reaches the shader:** `/card-start` chose one uniform over a define per mode, and the device gained a fill mode that every bind applies ([[Renderer - Design]] § *Decided*).
+	- **Two shader faults were caught in a window before the merge:** every mode first drew Lit, because the trailing `#ifdef TE_ALPHA_BLENDED` block overwrote the branch's colour, and Normals then drew in hard bands, because its branch skipped `normalize` and Sponza's scale inflates an inverse-transposed normal. `/card-review` then removed the dead Lit, Unlit and Wireframe branches; the Lit one wrote the normal.
+	- *Retro:* the first `.glsl` edit showed no compile error, because only *Reload shaders* updates a committed `.teshader` ([[Backlog]] § *editor & tooling*). `Startup.tescene` rode along for the third card running, and the dev project's empty `assets/client/shaders/.gitkeep` was deleted; `/card-review` flagged both and they merged anyway. The PR has no body or review conversation and was opened during a GitHub Actions outage. Unlit is covered only by its `[gpu]` test, and the Renderer panel is not recorded as checked in a window.
 
 - [x] **S12-D4** · The null render device · P2 · 🟠 Moderate · 2-3h: vault `8b4366b`, **Dec 7**. The device becomes an interface with a GL and a null implementation, the GL device takes over the context from the render thread, and a null client opens its window on GLFW 3.4's null platform ([[Renderer - Design]] § *The null device*). ADR-028 §6 is amended in place. The card cut three cards for Sprint 13 into the Sprint 12 note, which S12-D3 carries into the cut; Story G goes on with S12-D5.
 	- **The clause's 47 cases had moved on:** `[gpu]` held 111 cases at `b932722e`, not 62. Reading the bodies, the null device takes 52 out (42 app, 6 render thread, 4 client), and 31 cases that build their own GL device stay ([[B3 - Build & Testing Notes]] § *The interim*).

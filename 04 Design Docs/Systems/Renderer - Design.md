@@ -840,6 +840,27 @@ builds the forward programs*.
   never compares an existing one with its sources, so a `.glsl` edited without a reload leaves the
   committed `.teshader` behind ([[Backlog]] § *editor & tooling*).
 
+### The view modes as built
+
+Built by S12-T8 (#258, merged Dec 7 at `eda496d0`), by the rows *View modes* and *How a view mode
+reaches the shader*.
+
+- **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`) is in `RenderView.hpp`, on
+  `ViewRequest` and `ViewDraw`. Its values are repeated as constants in `ForwardCommon.glsl`, and
+  nothing checks that the two match.
+- **The uniforms.** `viewMode` follows `farPlane` in `FrameUniforms`, and the C++ struct pads it to
+  96 bytes, the std140 block's size.
+- **Wireframe** is `FillMode::Line` on a second set of the nine forward pipelines
+  (`ForwardPrograms::wireframePipelines`), built and destroyed with the first. `bindPipeline` calls
+  `glPolygonMode` on every bind, so the grid and shape passes still fill.
+- **Normals** writes the normalized world normal as `n * 0.5 + 0.5`, without the sRGB encode, after
+  the cut-out discard. The vertex stage takes the inverse transpose of the world's 3x3 for every
+  vertex in every mode, a cost the lit pass needs anyway. A blended material draws opaque in it.
+- **Lit and Unlit** both draw the base colour until the lit pass.
+- **The editor.** `PanelsManager` owns the scene view's mode, as it owns `TransformSpace`.
+  `RendererPanel` edits it in its *Debug* section, and `SceneViewPanel::describeView` copies it into
+  the request.
+
 ### Build notes
 
 Mechanism sections land as the build cards are cut. Known build work:

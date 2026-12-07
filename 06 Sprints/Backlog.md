@@ -651,9 +651,13 @@ groups are kept, because they show where future work will land.
   renderer to inspect (R2). **Kept 2026-11-24.**
 - #prio/medium · **The renderer's stats panel and GL debug groups**: the shared debug tooling in
   [[Renderer - Design]] § *Decided*. Render fills a stats record each frame (draw commands,
-  instances, triangles, lights) and an editor panel shows it; each pass and buffer gets a GL
+  instances, triangles, lights) and the editor's *Renderer* panel shows it, beside the view mode
+  in its *Debug* section (S12-T8, Dec 7). FPS and frame time already reach main through
+  `Client::renderTiming`, so only the counts need the new record. Each pass and buffer gets a GL
   debug group or object label, so an Nsight capture names them. Each later renderer feature adds
-  its own rows. Decided at S12-D1 on Nov 27, 2026. **Trigger:** Sprint 13's lit pass.
+  its own rows. Decided at S12-D1 on Nov 27, 2026. **Trigger:** Sprint 13's lit pass; Miguel wants it cut into
+  Sprint 13 (Dec 7), and its card settles whether the counts are per frame or per view and whether
+  they ride on `core`'s `RenderTiming`.
 - #prio/medium · **The Profiler panel's build**: recording each Play session's tick, render and
   main-frame samples, a file per run under `editorSettings/profiler/`, and the panel that lists
   the runs and graphs the selected one. Designed by S10-D3 on Nov 3, 2026, in [[Editor -

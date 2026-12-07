@@ -546,8 +546,12 @@ every build, with or without `TE_PROFILE`.
   ([[ADR-016 - Serialization (binary primitives & describe-once seam)]]) with a format version.
   Every run is kept until the user deletes it from the panel. A ten-minute run at 60 ticks and
   144 frames a second is about 4 MB.
-- **During Play** the panel shows that it is recording, the elapsed time, and the current FPS
-  and TPS. The graphs appear after Stop.
+- **During Play** the panel shows that it is recording, the elapsed time, and the current TPS.
+  The graphs appear after Stop.
+- **Live render numbers are the Renderer panel's.** The renderer's FPS, frame time and counts
+  show at any time, not only during Play, in the editor's *Renderer* panel ([[Renderer - Design]]
+  § *Decided*, row *The shared debug tooling*). The Profiler panel records runs and compares them
+  after Stop, and shows no live render number. Miguel, 2026-12-07 (S12-T8).
 - **After Stop** the panel lists the runs, newest first, and graphs the selected one: frame
   time, tick work and main's build time over the run, with the average and the worst 1% of
   each. Hovering a point shows its tick, which matches the `[t N]` of the console's records.
