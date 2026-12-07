@@ -207,7 +207,8 @@ groups are kept, because they show where future work will land.
   `core/scene/components/` for `Name`, so that line changes with the move. A mechanical move for
   a 🤖 Auto refactor: about 157 include lines in 69 files, plus the CMake source lists. Miguel,
   Dec 6, at S12-T5's `/card-start`. **Trigger:** S12-T5 merged, because it edits the three light
-  headers.
+  headers. **Fired Dec 6:** S12-T5 merged as #256 (`b932722`), which edits `DirectionalLight.hpp`,
+  `PointLight.hpp` and `SpotLight.hpp`.
 
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
@@ -432,12 +433,6 @@ groups are kept, because they show where future work will land.
 
 ## client
 
-- #prio/low · **The committed `Shape.teshader` is older than its source**: its fragment stage
-  still has an `#ifdef TE_ALPHA_BLENDED` branch that `engine/assets/client/shaders/Shape.frag.glsl`
-  no longer has. It draws the same, because the shape pass defines nothing, but the editor's
-  startup import rewrites the file, so the change rides along into whatever Miguel commits next,
-  as `Startup.tescene` did in #252. Found by the lane on Dec 4, at S12-T7. **Trigger:** the next
-  commit that touches `engine/assets/`; commit the regenerated file on its own.
 - #prio/low · **`FrameRendererTests` builds `ViewDraw` positionally**, so every field that a
   `ViewDraw{...}` call leaves out warns with `-Wmissing-field-initializers`. S12-T6's
   `drawShapes` and `drawGrid` started it, and S12-T7's `selection` added more (#253's
@@ -561,12 +556,6 @@ groups are kept, because they show where future work will land.
   scene (T8), so it would sit unused. A creator class is all the browser side needs
   ([[Content Pipeline - Design]] § *Creators*). **Trigger:** T8's card, or `/triage` if wanted
   sooner.
-- #prio/med · **A new project's default renderer settings**: S12-T1, Dec 1. The editor imports
-  the engine's own shaders at startup, but each project still names them in its own
-  `.terenderer`, which `projects/dev` writes by hand. A user's new project would need one too.
-  Two ways out: the engine ships a default settings asset in `engine/assets/client` that a project
-  with no `[settings]` entry uses, or project creation writes one. **Trigger:** the first card
-  that creates a project, or a second project.
 - #prio/low · **Every published snapshot copies the whole asset listing**: `EditorApp::publishEdits`
   copies the index's records and, since S11-T19 (#225, Nov 21), its listing, a few hundred strings
   on Sponza. An inspector drag publishes every frame, so this adds allocations to each of those
@@ -598,13 +587,18 @@ groups are kept, because they show where future work will land.
   too, not only a manifest with no scene. The fix is to load the adopted file, as a created one is
   ([[Editor - Design]] § *Decided*, "A created startup scene is loaded back"). Found at S10-B4's
   build, Nov 14. **Trigger:** the next card on the startup load, or a missing startup scene seen
-  in use.
+  in use. **Fired Dec 1:** S12-T15 (#246) added the renderer settings load to
+  `EditorApp::simulationStartupLoad`. The adopting branch of `EditorApp::createStartupScene` still
+  sets the id without loading the scene or naming its file (`apps/editor/src/EditorApp.cpp:505-507`
+  at `b932722`).
 - #prio/low · **An unindexed `Startup.tescene` stops the editor at startup**: when the startup
   load must create `Startup.tescene` and a file of that name exists but the asset index skipped
   it, `EditorApp::requireNewAssetPath` stops the editor through `TE_CHECK` instead of logging.
   Since S10-B4 (#204, Nov 14) a manifest that names a scene no file holds reaches this as well;
   only the no-scene case has a test. Found at S10-B4's build, Nov 14. **Trigger:** the next card
-  on the startup load.
+  on the startup load. **Fired Dec 1:** S12-T15 (#246) changed `EditorApp::simulationStartupLoad`,
+  and `requireNewAssetPath` still stops through `TE_CHECK` (`apps/editor/src/EditorApp.cpp:580-584`
+  at `b932722`).
 - #prio/low · **The hierarchy panel cannot reorder roots**: a drop between two roots draws no
   highlight, and a drop to the root always lands last. Since S10-B2 (#197, Nov 10) `Scene` can do
   both: `reorderChild` accepts a root, and `unparent(child, position, mode)` puts a child at a
@@ -888,14 +882,13 @@ groups are kept, because they show where future work will land.
   morning fire of Dec 2 compared each cited range's text at the stamp `f89e866` with
   `origin/master` (`725176b`), and #243 to #247 moved about 25 unanchored citations in design
   notes and [[Known Issues]], plus about 35 in this Backlog. Some were already wrong at the stamp.
-  The ones whose code is no longer at the cited lines:
+  The ones whose code is no longer at the cited lines, re-resolved at `b932722` on Dec 7:
   - [[Renderer - Design]] § *Build notes*: `RenderThread.cpp:94-99` → the GL check is at `:125`.
   - [[Editor - Design]] § *References*: `RenderThread.cpp:97-155` → `threadMain` starts at
-    `:107`; `EditorApp.cpp:115-145` → `mainThreadUpdate` is at `:198` and `shutdown` at `:289`.
+    `:107`; `EditorApp.cpp:115-145` → `mainThreadUpdate` is at `:212` and `shutdown` at `:303`.
   - [[Content Pipeline - Design]]: `AssetIndex.cpp:78` → `build` is at `:94`;
     `AssetIndex.cpp:100-108` → the duplicate-id drop is at `:145-165`;
-    `FrameRenderer.cpp:253-272` → the mesh skip is at `:199-203`.
-  - [[Known Issues]]: `EditorApp.cpp:100` → the runtime path is set at `:98`.
+    `FrameRenderer.cpp:253-272` → the mesh skip is at `:242-244`.
   - Shifted by a few lines only: [[Project - Design]] (`Project.cpp:79`, `Project.hpp:31`,
     `EditorApp.cpp:26-34`), [[Renderer - Design]] (`ClientApp.cpp:56`, `:77`),
     [[Content Pipeline - Design]] (`EditorApp.cpp:506`, `EditorSnapshot.cpp:200`, `:201`) and
@@ -914,14 +907,16 @@ groups are kept, because they show where future work will land.
     `Reader.hpp:137` and `ReferenceVisitor.hpp:34`.
   - [[Profiler - Design]] (twice): `deps.cmake:110-120` → the Tracy fetch is at `:231-241`.
     [[Window - Design]]: `deps.cmake:246` → the glad comment is at `:256`.
-  - [[Known Issues]]: `EditorApp.cpp:100` moved again, and the runtime path is now set at `:101`.
+  - [[Known Issues]]: `EditorApp.cpp:100` → the runtime path is set at `:101`.
   - [[Scene - Design]] § *Editor Local / World editing* still says the transform inspector offers
     the modes. Since #255 the scene view's toolbar sets them, as [[Editor - Design]] says.
   Fixing them is a line edit each; the lasting fix is for the drift check to compare text, not
   ranges, or for notes to cite a symbol instead of a line. Found by the lane on Dec 2
   ([[2026-12-02 09-08 Auto Run]]) and Dec 7 ([[2026-12-07 09-08 Auto Run]]). **Trigger:** the
   drift check of the Sprint 12 boundary's `/sprint-plan` (Dec 12-13). The Dec 5-6
-  `/weekly-review` it was first armed for left no journal note.
+  `/weekly-review` it was first armed for left no journal note. **Fired Dec 7:** that review ran
+  on its weekday fallback, and its drift check confirmed both lists at `b932722`
+  ([[2026-12-07 Weekly Review]]).
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
@@ -976,7 +971,7 @@ groups are kept, because they show where future work will land.
   kept every name, commas included: `engine/client/tests/render/RenderThreadTests.cpp:92` and
   `engine/app/tests/AppTests.cpp:243`, `:721` and `:1026` at `e59d77c`. At `a4c65ce` the same two
   files hold six comma names: `RenderThreadTests.cpp:96`, `:186` and `AppTests.cpp:243`, `:726`,
-  `:1035`, `:1292` (`:1292` at `f89e866`).
+  `:1035`, `:1292`, all six unchanged at `b932722`.
 ## Ideas (unsorted)
 
 - _drop raw ideas here; untagged until triage gives them a `#prio/…` and, when useful, a `Trigger:`_

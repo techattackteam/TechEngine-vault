@@ -10,8 +10,8 @@
 | **Quarter** | 2026 Q4 (Oct-Dec): [[2026-Q4]] |
 | **Sprint** | [[2026-11 Sprint 12 - Renderer Groundwork]] *(Nov 28 - Dec 11)*, planned Nov 27. Sprint 11 closed 33 of 33 cards ([[2026-11-27 Sprint 11 Retrospective]]). |
 | **Sprint goal** | Renderer groundwork: the engine's shaders load from engine asset files and reload on command, the light components exist, the scene view draws a visualizer for every camera and light and moves the selection with a gizmo, and each view can switch to a debug view mode. Nothing is lit yet. |
-| **Current focus** | Story C ended on Dec 6 with S12-T5's field labels, so the light components now draw with ranges, tooltips and one colour picker (#256). Of the sprint goal only S12-T8's view modes are left, with S12-D3's Sprint 13 prep planned for Tue Dec 8; S12-D4, S12-D5, S12-T10 and S12-T11 follow if the sprint has room, and S12-T11 then S12-T10 move to Sprint 13 first. Hubs: [[Renderer - Design]], [[Editor - Design]]. |
-| **Top blocker** | None. The sprint is about one slot over capacity, so S12-T11 and then S12-T10 move to Sprint 13 if it gets tight. |
+| **Current focus** | Four of the sprint goal's five parts are met ([[2026-12-07 Weekly Review]]). S12-D3's Sprint 13 prep runs on Tue Dec 8, and S12-T8's view modes, the last goal card, by Fri Dec 11. S12-D4 and S12-D5 follow if there is room; S12-T11 and S12-T10 are the first to move to Sprint 13. Hubs: [[Renderer - Design]], [[Editor - Design]]. |
+| **Top blocker** | None for the goal. The lane's routine still owes its paste ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*), so S12-P3 waits for S12-D3 by its own text. |
 | **Next milestone** | **E2 · First renderer**, over about four sprints, of which Sprint 12 is the second, plus T9's camera paths, which no sprint has cut yet ([[Roadmap]]). No showcase outline exists yet; `/showcase E2` is owed before the sprint that ends it. |
 | **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), most goals ending in a showcase; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31. |
 | **Reconciled against** | engine `f89e866` (2026-11-27) |
@@ -28,6 +28,11 @@ git log --oneline f89e866..origin/master
 **Anything it lists is unreviewed against the vault** → treat design notes as *suspect* and say
 so when grounding an answer (`CLAUDE.md` § *How to work here*, rule 2). Distance is a signal, not
 proof: it cannot tell you *which* note drifted, only that nobody has looked.
+
+**Dec 7, 2026: a check ran and the stamp stayed.** It read #240 to #256 against fetched
+`origin/master` at `b932722` and found no hub drift, but two prose drifts and about 25 moved
+citations wait for Miguel's go ([[2026-12-07 Weekly Review]] § *Artifact drift*). The stamp moves
+to `b932722` when they are fixed.
 
 **Latest check: Nov 27, 2026**, against fetched `origin/master` at `f89e866`, covering the 17
 engine commits since `a4c65ce` (#223 to #239). `tools/check-vault-citations.py` ran at both commits
@@ -79,9 +84,10 @@ Thursday**, and drafts the next sprint. **Since 2026-11-27 the 🤖 Auto card ru
 before: it checks the cut for what the prep missed, so a weekday fire must follow the prep. The
 boundary's `/sprint-plan` then only runs the retro and fits the draft.
 
-→ **Next ceremony:** `/weekly-review` on the **Dec 5-6** weekend. Then `/sprint-prep` (S12-D3) on
-**Tue Dec 8**, a holiday, with S12-P3's check on the next fire, and `/sprint-plan` for the Sprint
-12 boundary on **Dec 12-13**. *(The Sprint 11 boundary ran Fri Nov 27, a day early, because
+→ **Next ceremony:** `/sprint-prep` (S12-D3) on **Tue Dec 8**, a holiday, with S12-P3's check on
+the next fire after it, then `/sprint-plan` for the Sprint 12 boundary on **Dec 12-13**. The
+Dec 5-6 review ran on Mon Dec 7, by the weekday fallback ([[2026-12-07 Weekly Review]]). Q1 2027
+opens inside Sprint 14, so `/product-review` runs before the Dec 26-27 `/sprint-plan`. *(The Sprint 11 boundary ran Fri Nov 27, a day early, because
 Miguel was away Nov 28-29: [[2026-11-27 Sprint 11 Retrospective]].)*
 *(Sprint 09's boundary ran Sat Oct 31, a week ahead of its published Nov 7-8, to line up with
 Miguel's day-job sprints. See [[2026-10-31 Sprint 09 Retrospective]].)*
@@ -215,14 +221,15 @@ Recently locked. Full set in [[ADR Index]]:
   [[ADR Index]] § *Amending an Accepted ADR*. The gate is how much argument the change needs,
   not whether a decision moved; the headline decision in a title is never amendable.
 
-## Health check (2026-11-27)
+## Health check (2026-12-07)
 
-- **Delivery:** Sprint 11 closed 33 of 33 cards, 12 of them added mid-sprint, and met its goal on
-  day 7. Sprint 12 sizes to about 10 slots and plans about 9.
-- **Evidence:** `/card-review` and Miguel's windowed checks caught real defects before most
-  merges. Most attended PRs had no description, so their Done entries came from the sessions.
-- **Sustainability:** Miguel reports the sprint went well, and that it started too empty. He still
-  works from home four days a week. Nov 28-30 are away and karting, and two holiday Tuesdays
-  give him full days.
-- **Artifact health:** reconciled against `f89e866` on Nov 27, with no new citation break and no
-  hub drift. The last full reconciliation was Oct 10.
+- **Delivery:** Sprint 12 closed fifteen cards in ten days, and four of its goal's five parts are
+  met. Only S12-T8's view modes are left for the goal.
+- **Evidence:** Miguel's windowed checks covered the shaders, the visualizers and the gizmo's move
+  drag. The colour picker, clamping and the gizmo's rotate and scale are not recorded as checked.
+  Attended PRs still have no description.
+- **Sustainability:** engine work ran every day but Wed Dec 2, with no rest day on Dec 5-6 and
+  three sessions past midnight. The extra capacity holds, but it is being spent, not banked.
+- **Artifact health:** the Dec 7 check found no hub drift and left two prose drifts and about 25
+  moved citations unreconciled, so the stamp stays at `f89e866`. The last full reconciliation was
+  Oct 10.
