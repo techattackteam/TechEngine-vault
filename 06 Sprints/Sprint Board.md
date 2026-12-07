@@ -23,7 +23,6 @@ kanban-plugin: board
 
 ## Story D: Seeing what the renderer does
 
-- [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h · after S12-D1 and S12-T1
 
 
 ## Story E: The gizmo
@@ -38,7 +37,6 @@ kanban-plugin: board
 
 ## Story G: Two designs from the Backlog
 
-- [ ] **S12-D4** · The null render device · P2 · 🟠 Moderate · 2-3h
 - [ ] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h
 
 
@@ -54,12 +52,20 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h · after S12-D1 and S12-T1
+
 
 ## 👀 Review / Demo
 
 
 
 ## ✅ Done: Sprint 12
+
+- [x] **S12-D4** · The null render device · P2 · 🟠 Moderate · 2-3h: vault `8b4366b`, **Dec 7**. The device becomes an interface with a GL and a null implementation, the GL device takes over the context from the render thread, and a null client opens its window on GLFW 3.4's null platform ([[Renderer - Design]] § *The null device*). ADR-028 §6 is amended in place. The card cut three cards for Sprint 13 into the Sprint 12 note, which S12-D3 carries into the cut; Story G goes on with S12-D5.
+	- **The clause's 47 cases had moved on:** `[gpu]` held 111 cases at `b932722e`, not 62. Reading the bodies, the null device takes 52 out (42 app, 6 render thread, 4 client), and 31 cases that build their own GL device stay ([[B3 - Build & Testing Notes]] § *The interim*).
+	- **"A device that needs no GL context" was not enough:** the window creates the context, the render thread loads GL and swaps, and the editor's ImGui bridge draws through ImGui's OpenGL backend. So the design also covers the window and ImGui.
+	- **The Godot baseline was misnamed:** its tests mock the display server over a dummy rasterizer, not the rendering server. B3's Godot row was corrected.
+	- *Retro:* Claude first estimated up to 71 cases leaving `[gpu]`, from test names. Reading the bodies before writing cut it to 52.
 
 - [x] **S12-T5** · Inspector field hints · P2 · 🟠 Moderate · 2-3h: #256 (`b932722e`), **Dec 6**. A field's `visit` passes optional labels (display name, tooltip, range, speed, colour flag), the inspector labels and clamps by them, a drawer table replaces the `if` chain, and a light's colour is one `Vec3` drawn as one colour picker ([[Serialization - Design]] § *Field labels*, [[Editor - Design]] § *The inspector panel*). Story C ends here, and no card waits on it.
 	- **The hints were renamed labels before the merge,** at Miguel's call: `FieldLabels`, `FieldRow::labels` and the design note's section. The card's title keeps "hints", because the board links it by that title.

@@ -127,8 +127,8 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   S12-D1 and S12-T6 are in Done**: a fire before that leaves it in To Do.
 - [ ] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h ·
   done: each view's record names a view mode. Render draws at least lit (base color until the lit
-  pass), unlit, wireframe and normals. The scene view picks one from its toolbar, and the runtime
-  gets none, by S12-D1 (Nov 27). After S12-D1 and S12-T1.
+  pass), unlit, wireframe and normals. The scene view picks one from the editor's *Renderer* panel (moved off its toolbar at
+  Miguel's call, Dec 7), and the runtime gets none, by S12-D1 (Nov 27). After S12-D1 and S12-T1.
 
 ### Story E: The gizmo (Miguel, T3)
 
@@ -153,12 +153,14 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story G: Two designs from the Backlog (added at the fit, Miguel's call)
 
-- [ ] **S12-D4** · The null render device · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-D4** · The null render device · P2 · 🟠 Moderate · 2-3h ·
   done: [[Renderer - Design]] decides the shape of a device that needs no GL context, with Godot's
   mock rendering server and Unreal's NullRHI as the baseline, and says whether ADR-028 needs an
   amendment. It lists which of the 47 `[gpu]` cases that open a window only because the client
   needs a context (39 app lifecycle cases, 8 render thread and client cases, [[B3 - Build & Testing
-  Notes]] § *Test tiers*) leave `[gpu]`, and cuts the build cards for Sprint 13.
+  Notes]] § *Test tiers*) leave `[gpu]`, and cuts the build cards for Sprint 13. Closed Dec 7
+  (vault `8b4366b`): [[Renderer - Design]] § *The null device*, ADR-028 §6 amended, 52 of 111
+  `[gpu]` cases leave, and three cards below.
 - [ ] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h ·
   done: [[Content Pipeline - Design]] decides how a model or mesh create reports what it reads and
   writes to main (the channel, the steps, one window for several creates), and cuts the build
