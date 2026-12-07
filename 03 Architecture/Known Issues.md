@@ -68,7 +68,7 @@ which is when a clobbered log costs the most.
 **Fix:** not decided. A per-process or per-role file name is one option.
 
 **Not reached by *File, Run* today** (checked Nov 14): it starts the exported runtime in
-`<editor executable folder>/<project name>/` (`apps/editor/src/EditorApp.cpp:100`, `:400`,
+`<editor executable folder>/<project name>/` (`apps/editor/src/EditorApp.cpp:101`, `:461`,
 `apps/editor/src/main.cpp`), which is not the editor's working directory in any normal launch,
 and it stays disabled until that runtime exits. Two editors launched from one folder do reach it.
 

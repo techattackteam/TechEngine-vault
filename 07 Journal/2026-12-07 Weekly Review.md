@@ -49,16 +49,17 @@ line by line.
 - **Hub drift:** none found. The *Decided* rows of [[Renderer - Design]], [[Editor - Design]],
   [[Serialization - Design]], [[Project - Design]] and [[Content Pipeline - Design]] agree with
   ADR-016, ADR-025 §7, ADR-027 and ADR-029 and with the code they name.
-- **Prose drift, confirmed from this morning's lane run:** [[Renderer - Design]] § *The scene
-  view's fly camera as built* names `describeCamera`, which #252 renamed `describeView`. [[Scene -
-  Design]] § *Editor Local / World editing* says the transform inspector offers the modes, which
-  #255 moved to the scene view's toolbar.
-- **Citations whose code moved:** about 25 in the design notes and [[Known Issues]], listed in the
-  [[Backlog]] entry *Design-note citations point at the wrong lines*. That entry's Dec 2 lines
-  were re-resolved at `b932722` today.
+- **Prose drift, reconciled at Miguel's go:** [[Renderer - Design]] § *The scene view's fly
+  camera as built* now names `describeView`, which #252 renamed from `describeCamera`. [[Scene -
+  Design]] § *Editor Local / World editing* now says the scene view's toolbar sets the mode (#255).
+- **Moved citations, reconciled:** about 25 in [[Renderer - Design]], [[Editor - Design]],
+  [[Content Pipeline - Design]], [[Events - Design]], [[Project - Design]], [[Profiler - Design]],
+  [[Window - Design]] and [[Known Issues]], each opened at `b932722`. The v1 and commit-anchored
+  citations in [[Project - Design]] and [[Resources - Design]] were not drift and stay.
+  `tools/check-vault-citations.py` reports 96 of 546 breaks both before and after.
 - **Backlog, fired:** *Move every core component into `core/components/`* (S12-T5 merged, #256),
   the two `Startup.tescene` entries (S12-T15 changed the startup load, #246), and the citation
-  entry (this review's drift check).
+  entry, now narrowed to the checker's gap, because its lists are fixed.
 - **Backlog, deleted:** *The committed `Shape.teshader` is older than its source*, because #254
   re-imported it and the file no longer holds `TE_ALPHA_BLENDED`. *A new project's default
   renderer settings*, because [[Project - Design]] § *Settings in the manifest* decided it on
@@ -67,8 +68,7 @@ line by line.
 - **Backlog, re-resolved and unchanged:** `Window.cpp:59-60`, the three `const` `FileAccess`
   calls, `ComponentRegistry.hpp:51`, `SceneAssetRowWriter.cpp:14`, the `ci.yml` gate patterns and
   the six comma test names.
-- **The stamp stays at `f89e866`.** The drift above is listed, not reconciled. It moves to
-  `b932722` once the two prose fixes and the citations land, at Miguel's go.
+- **The stamp moves to `b932722`.**
 
 ## Objective for next week
 

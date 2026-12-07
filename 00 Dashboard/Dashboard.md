@@ -14,7 +14,7 @@
 | **Top blocker** | None for the goal. The lane's routine still owes its paste ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*), so S12-P3 waits for S12-D3 by its own text. |
 | **Next milestone** | **E2 · First renderer**, over about four sprints, of which Sprint 12 is the second, plus T9's camera paths, which no sprint has cut yet ([[Roadmap]]). No showcase outline exists yet; `/showcase E2` is owed before the sprint that ends it. |
 | **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), most goals ending in a showcase; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31. |
-| **Reconciled against** | engine `f89e866` (2026-11-27) |
+| **Reconciled against** | engine `b932722` (2026-12-07) |
 
 **Reading that stamp** ([[ADR-012 - Vault repository split]] §6): the vault is its own repo,
 so its HEAD and the engine's move independently and a design note can describe code that has
@@ -22,25 +22,19 @@ moved on. The stamp is the last engine commit a drift check **actually ran again
 by `/weekly-review` or `/sprint-plan` only as that check's output, never as a formality.
 
 ```bash
-git log --oneline f89e866..origin/master
+git log --oneline b932722..origin/master
 ```
 
 **Anything it lists is unreviewed against the vault** → treat design notes as *suspect* and say
 so when grounding an answer (`CLAUDE.md` § *How to work here*, rule 2). Distance is a signal, not
 proof: it cannot tell you *which* note drifted, only that nobody has looked.
 
-**Dec 7, 2026: a check ran and the stamp stayed.** It read #240 to #256 against fetched
-`origin/master` at `b932722` and found no hub drift, but two prose drifts and about 25 moved
-citations wait for Miguel's go ([[2026-12-07 Weekly Review]] § *Artifact drift*). The stamp moves
-to `b932722` when they are fixed.
-
-**Latest check: Nov 27, 2026**, against fetched `origin/master` at `f89e866`, covering the 17
-engine commits since `a4c65ce` (#223 to #239). `tools/check-vault-citations.py` ran at both commits
-with the Nov 21 excludes and found no new break (112 in all). [[Content Pipeline - Design]] lost
-three dead symbols and a decided open question, and [[Renderer - Design]]'s cursor lock now
-matches #226. No hub drift was found in the touched systems. The *as built* sections from #225 to
-#239 were not read line by line. No build or test was run. Details in
-[[2026-11-27 Sprint 11 Retrospective]].
+**Latest check: Dec 7, 2026**, against fetched `origin/master` at `b932722`, covering the 16
+engine commits since `f89e866` (#240 to #256). No hub drift was found. Two prose drifts and about
+25 moved citations in the design notes and [[Known Issues]] were fixed, each opened in the code,
+and `tools/check-vault-citations.py` reports the same 96 breaks before and after. The *as built*
+sections were not read line by line. No build or test was run. Details in
+[[2026-12-07 Weekly Review]].
 
 **Latest full reconciliation: Oct 10, 2026**, against fetched `origin/master` at `82d7a11c`,
 covering the 63 engine commits since `01ed7a30`. Every Systems design note was read against
@@ -230,6 +224,5 @@ Recently locked. Full set in [[ADR Index]]:
   Attended PRs still have no description.
 - **Sustainability:** engine work ran every day but Wed Dec 2, with no rest day on Dec 5-6 and
   three sessions past midnight. The extra capacity holds, but it is being spent, not banked.
-- **Artifact health:** the Dec 7 check found no hub drift and left two prose drifts and about 25
-  moved citations unreconciled, so the stamp stays at `f89e866`. The last full reconciliation was
-  Oct 10.
+- **Artifact health:** reconciled against `b932722` on Dec 7, with no hub drift; two prose drifts
+  and about 25 moved citations were fixed. The last full reconciliation was Oct 10.

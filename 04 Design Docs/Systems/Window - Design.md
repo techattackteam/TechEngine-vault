@@ -142,7 +142,7 @@ Generated with the `glad2` **2.0.8** Python package and shipped **2026-09-06** a
 command are recorded above the target in `cmake/deps.cmake`.
 
 S11-T2 (#206, Nov 14) regenerated it for 4.6 with bindless textures. The header and the comment
-in `cmake/deps.cmake:246` both record that command line (#223, Nov 21):
+in `cmake/deps.cmake:256` both record that command line (#223, Nov 21):
 
 ```bash
 glad --api gl:core=4.6 --extensions=GL_ARB_bindless_texture --out-path external/glad --reproducible c

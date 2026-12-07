@@ -668,9 +668,9 @@ in `cmake/deps.cmake`, because its last tag (1.83) predates our ImGui.
   `apps/clientapp/src/ClientApp.cpp`; the loop that idles: `engine/app/src/SimulationThread.cpp:201-230`.
 - The command admission: `engine/app/src/CommandQueue.cpp`, and `App::submitCommand`,
   `applyCommands` and `cancelCommands` in `engine/app/src/App.cpp`.
-- The render frame the ImGui hook joins: `engine/client/src/render/RenderThread.cpp:97-155`.
+- The render frame the ImGui hook joins: `RenderThread::threadMain`, `engine/client/src/render/RenderThread.cpp:107`.
 - The bridge: `apps/editor/src/ui/ImGuiBridge.cpp`; the frame on main and the shutdown order:
-  `apps/editor/src/EditorApp.cpp:115-145`.
+  `EditorApp::mainThreadUpdate` and `EditorApp::shutdown`, `apps/editor/src/EditorApp.cpp:212`, `:303`.
 - Save and close: `apps/editor/src/edit/project/SaveSceneCommand.cpp`, `apps/editor/src/ui/ClosePrompt.cpp`,
   and `EditorApp::handleCloseRequest` and `drawClosePrompt`.
 - The snapshot, the session, the commands and the sender: `apps/editor/src/edit/`, one subfolder per subject; the
@@ -678,6 +678,6 @@ in `cmake/deps.cmake`, because its last tag (1.83) predates our ImGui.
   the shared widgets: `apps/editor/src/ui/widgets/`.
 - The sink the console builds on: `engine/base/src/diagnostics/Log.cpp`, `deliverRecord` and
   the sink table ([[Logger - Design]] § *Sink registration and delivery*).
-- The named `field` of each archive: `engine/core/include/TechEngine/core/serialization/Writer.hpp:101`,
-  `Reader.hpp:114`, `ReferenceVisitor.hpp:32`; the field visitor: `FieldVisitor.hpp`, and its two
+- The named `field` of each archive: `engine/core/include/TechEngine/core/serialization/Writer.hpp:116`,
+  `Reader.hpp:137`, `ReferenceVisitor.hpp:34`; the field visitor: `FieldVisitor.hpp`, and its two
   walks in `ComponentRegistry.hpp`.

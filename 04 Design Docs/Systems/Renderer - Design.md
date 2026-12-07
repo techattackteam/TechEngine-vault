@@ -292,7 +292,7 @@ flowchart LR
   queued already. Draining first leaves a gap in which a packet arrives naming a handle that
   render has not seen.
 - **No upload waits on a packet.** The publish point sends the outbox before it acquires a
-  packet, so an empty pool (`apps/clientapp/src/ClientApp.cpp:56`) never holds an upload back.
+  packet, so an empty pool (`apps/clientapp/src/ClientApp.cpp:78-80`) never holds an upload back.
 - **An id is a label, never a key.** A payload names its dependencies by `ResourceId`
   (`MeshSlot::defaultMaterial`, and a `Material`'s `AssetRef<Texture>` fields, whose handles
   nothing fills in a cached payload). Render keys its copies by handle and finds a dependency
@@ -306,7 +306,7 @@ flowchart LR
 - **Finished uploads are collected before the scene is released.** An app that publishes only
   after an edit, as the editor does, has not taken what render finished since its last publish.
   `ClientApp::simulationShutdown` takes it before `App::simulationShutdown` releases the scene
-  and drains (`apps/clientapp/src/ClientApp.cpp:77`), or the drain keeps every entry still
+  and drains (`apps/clientapp/src/ClientApp.cpp:98`), or the drain keeps every entry still
   pinned and leaves everything it holds acquired. Fixed in S11-T16 (#236).
 - **Only `shutdown()` reports leaks.** `~ResourceCache` waits for loads still in flight, because
   a load task points into the cache, but it does not report, so each leak is logged once
@@ -332,7 +332,7 @@ flowchart LR
 
 | Part | How it works |
 |---|---|
-| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/RenderDevice.cpp:664`); so does a retire at frame 0, which stamps 0. |
+| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/RenderDevice.cpp:669`); so does a retire at frame 0, which stamps 0. |
 | Reachable | Each frame, after `prepareFrame`, a copy is reachable when either packet in the history names its slot (an instance's mesh or a slot material), when it is not released, or when it is a dependency slot of a reachable copy. A released copy that is not reachable is retired. |
 | A reload | `apply` swaps the new copy in after its handler ran, and retires the old one at once. A material reload keeps its record, so the old copy is retired without it. |
 | The stamp | The frame before the one being drawn: the last frame that could have drawn the copy. |
@@ -647,7 +647,7 @@ flowchart LR
 
 Built by S11-T11 (#222, `a4c65ce`, Nov 21), by the row *How the scene view's camera is driven*.
 `FlyCamera` (`apps/editor/src/edit/camera/FlyCamera.hpp`) takes a plain input record and never touches
-ImGui. `SceneViewPanel::updateCamera` fills that record on main, and `describeCamera` sends the
+ImGui. `SceneViewPanel::updateCamera` fills that record on main, and `describeView` sends the
 pose through the view slot. The numbers are the lane's calls; the controls are Miguel's.
 
 - **Drags.** A right or middle press on the view starts a drag that lasts until the button is
@@ -793,7 +793,7 @@ Mechanism sections land as the build cards are cut. Known build work:
   `GL_ARB_bindless_texture` (`external/glad/include/glad/gl.h` records the command), and the
   window requests a 4.6 core context (`engine/platform/src/window/Window.cpp:59-60`). The render
   thread starts only if `meetsGlRequirements` passes
-  (`engine/client/src/render/RenderThread.cpp:94-99`). It takes what glad loaded as a
+  (`engine/client/src/render/RenderThread.cpp:119-125`). It takes what glad loaded as a
   `GlSupport` value and logs one error per missing requirement, so it is tested headless
   (`engine/client/tests/render/GlRequirementsTests.cpp`).
 - **CI's software GL cannot meet the floor**, and only zink over lavapipe on Linux does,

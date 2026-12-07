@@ -236,8 +236,9 @@ next Tick. Snapshot extraction reads completed values, never live Scene on rende
 
 ## Editor Local / World editing: agreed Sep 12
 
-The transform inspector offers Local and World modes. Local displays values relative to
-the parent; World displays computed scene-space values. For root entities they coincide.
+The editor has Local and World modes. The scene view's toolbar sets the mode, and the transform
+inspector and the gizmo both follow that setting (#255, [[Editor - Design]] § *Decided*). Local
+displays values relative to the parent; World displays computed scene-space values. For root entities they coincide.
 The inspector reads copied simulation state, never live component references.
 
 Local edits request local-transform changes. World edits request a world-space target;

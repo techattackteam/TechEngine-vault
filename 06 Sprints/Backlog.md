@@ -877,46 +877,14 @@ groups are kept, because they show where future work will land.
   those four excludes are not enough to make it a gate yet. **Re-armed Oct 24:** not picked for
   Sprint 09; the trigger is now an exclude for historical card text, or the next full
   reconciliation.
-- #prio/low · **Design-note citations point at the wrong lines**: the checker above passes a
-  citation whose range is still inside the file, so a line that moved is never reported. The
-  morning fire of Dec 2 compared each cited range's text at the stamp `f89e866` with
-  `origin/master` (`725176b`), and #243 to #247 moved about 25 unanchored citations in design
-  notes and [[Known Issues]], plus about 35 in this Backlog. Some were already wrong at the stamp.
-  The ones whose code is no longer at the cited lines, re-resolved at `b932722` on Dec 7:
-  - [[Renderer - Design]] § *Build notes*: `RenderThread.cpp:94-99` → the GL check is at `:125`.
-  - [[Editor - Design]] § *References*: `RenderThread.cpp:97-155` → `threadMain` starts at
-    `:107`; `EditorApp.cpp:115-145` → `mainThreadUpdate` is at `:212` and `shutdown` at `:303`.
-  - [[Content Pipeline - Design]]: `AssetIndex.cpp:78` → `build` is at `:94`;
-    `AssetIndex.cpp:100-108` → the duplicate-id drop is at `:145-165`;
-    `FrameRenderer.cpp:253-272` → the mesh skip is at `:242-244`.
-  - Shifted by a few lines only: [[Project - Design]] (`Project.cpp:79`, `Project.hpp:31`,
-    `EditorApp.cpp:26-34`), [[Renderer - Design]] (`ClientApp.cpp:56`, `:77`),
-    [[Content Pipeline - Design]] (`EditorApp.cpp:506`, `EditorSnapshot.cpp:200`, `:201`) and
-    [[Resources - Design]] (`RuntimeApp.cpp:27-34`).
-  The morning fire of Dec 7 compared `725176b` with `origin/master` (`b932722`, #249 to #256)
-  and found these as well. Some were already wrong on Dec 2 and were missed then:
-  - [[Renderer - Design]] § *The scene view's fly camera as built* names `describeCamera`, which
-    #252 renamed `describeView`. That is the only prose drift found, and the only one that is not
-    a line number. § *Frames*: `RenderDevice.cpp:664` → the fence check is at `:669`.
-  - [[Events - Design]]: `Scene.cpp:528` → the publish check is at `:602`; `Scene.cpp:536` → the
-    barrier check is at `:610`.
-  - [[Content Pipeline - Design]]: the vector walks are at `Writer.hpp:99`, `Reader.hpp:113`,
-    `ReferenceVisitor.hpp:39` and `FieldVisitor.hpp:128`; `InspectorPanel.cpp:239` → the slot
-    rows are at `:265-277`.
-  - [[Editor - Design]] § *References*: the named `field` is at `Writer.hpp:116`,
-    `Reader.hpp:137` and `ReferenceVisitor.hpp:34`.
-  - [[Profiler - Design]] (twice): `deps.cmake:110-120` → the Tracy fetch is at `:231-241`.
-    [[Window - Design]]: `deps.cmake:246` → the glad comment is at `:256`.
-  - [[Known Issues]]: `EditorApp.cpp:100` → the runtime path is set at `:101`.
-  - [[Scene - Design]] § *Editor Local / World editing* still says the transform inspector offers
-    the modes. Since #255 the scene view's toolbar sets them, as [[Editor - Design]] says.
-  Fixing them is a line edit each; the lasting fix is for the drift check to compare text, not
-  ranges, or for notes to cite a symbol instead of a line. Found by the lane on Dec 2
-  ([[2026-12-02 09-08 Auto Run]]) and Dec 7 ([[2026-12-07 09-08 Auto Run]]). **Trigger:** the
-  drift check of the Sprint 12 boundary's `/sprint-plan` (Dec 12-13). The Dec 5-6
-  `/weekly-review` it was first armed for left no journal note. **Fired Dec 7:** that review ran
-  on its weekday fallback, and its drift check confirmed both lists at `b932722`
-  ([[2026-12-07 Weekly Review]]).
+- #prio/low · **The checker passes a citation whose line moved**: it reports a range only when it
+  falls outside the file, so a line that moved inside the file is never reported. The lane found
+  about 25 such citations in design notes and [[Known Issues]] on Dec 2 and Dec 7
+  ([[2026-12-02 09-08 Auto Run]], [[2026-12-07 09-08 Auto Run]]), and all of them were fixed at
+  `b932722` on Dec 7 ([[2026-12-07 Weekly Review]]). About 35 in this Backlog were not re-read.
+  The lasting fix is for the drift check to compare the cited text, not the range, or for notes to
+  cite a symbol instead of a line. **Trigger:** the next drift check that finds a moved citation
+  by hand.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two

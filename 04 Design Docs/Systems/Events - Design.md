@@ -111,8 +111,8 @@ S7-T6 made these calls; no artifact had decided them.
 | Call | Shape |
 |---|---|
 | **When streams are built** | `Scene` keeps its constructor and holds an optional `EventStreamManager`. `App::finalizeSimulation()` calls `buildEventStreams(m_eventRegistry)` after `configureSimulation()`, because `App` constructs its Scene before any registration runs (`engine/app/src/App.cpp:113`). A second build is a `TE_VERIFY` reject that keeps the existing streams and their events. |
-| **Simulation-only** | `publish<T>` works only while a system of **that** Scene is executing. Outside one, a `TE_CHECK` fires and the event is dropped (`engine/core/src/scene/Scene.cpp:528`). `Scene` has no public read since S7-T7 (*Scheduled Tick delivery*). |
-| **Barrier calls** | `makeEventsVisible(tick)` and `retireEvents()` are the inverse: a `TE_CHECK` rejects them while a system is executing (`engine/core/src/scene/Scene.cpp:536`). |
+| **Simulation-only** | `publish<T>` works only while a system of **that** Scene is executing. Outside one, a `TE_CHECK` fires and the event is dropped (`engine/core/src/scene/Scene.cpp:602`). `Scene` has no public read since S7-T7 (*Scheduled Tick delivery*). |
+| **Barrier calls** | `makeEventsVisible(tick)` and `retireEvents()` are the inverse: a `TE_CHECK` rejects them while a system is executing (`engine/core/src/scene/Scene.cpp:610`). |
 | **A Scene without streams** | `publish` inside a system and each handler's batch read fire a `TE_VERIFY`, because an event would be lost. The barrier calls are a silent no-op, because nothing can be lost; every Scene in the executor tests is in this state. |
 
 ### Handler declaration: shipped Sep 27

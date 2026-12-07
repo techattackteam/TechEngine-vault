@@ -277,8 +277,8 @@ Built by S10-T17 (#198), in `engine/core/src/mesh/Mesh.cpp`. These calls came fr
 
 As built (S10-T18, #199): `Writer`, `Reader`, `ReferenceVisitor` and `FieldVisitor` walk a vector
 of a visited type element by element, and a bare vector of `Entity` or `AssetRef` still fails to
-compile (`engine/core/include/TechEngine/core/serialization/Writer.hpp:95`, `Reader.hpp:109`,
-`ReferenceVisitor.hpp:38`, `FieldVisitor.hpp:120`). The rebuild is `MeshRenderer::rebuildSlots`
+compile (`engine/core/include/TechEngine/core/serialization/Writer.hpp:99`, `Reader.hpp:113`,
+`ReferenceVisitor.hpp:39`, `FieldVisitor.hpp:128`). The rebuild is `MeshRenderer::rebuildSlots`
 (`engine/core/src/mesh/MeshRenderer.cpp`), and the editor acquires each new default in
 `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp`.
 
@@ -557,14 +557,14 @@ re-import, which this design drops (§ *Creating from a source*).
 
 ### What the browser lists as built
 
-Built by S11-T19 (#225), in `apps/editor/src/assets/index/AssetIndex.cpp:78`. The implementation took
+Built by S11-T19 (#225), in `apps/editor/src/assets/index/AssetIndex.cpp:94`. The implementation took
 these calls:
 
 - **`ListedEntry` is the listing's row** (`AssetIndex.hpp:37`): a path, a side, a `ListedKind`
   (Folder, Asset, ModelSource, SkySource, Other), and an id and type tag only on an Asset entry.
   It is not an `AssetRecord`, because a record promises a valid, unique id. The listing is sorted
   by path. The three side folders are not entries.
-- **A source is never read.** It takes its kind from its extension without case (`:103`), and a
+- **A source is never read.** It takes its kind from its extension without case (`:319`), and a
   file the index drops (a duplicate or a null id) is listed as Other.
 - **A failed build keeps the last good one.** Records, listing and revision are replaced together
   only when every side was listed, so a refresh after a side folder is deleted changes nothing
@@ -572,7 +572,7 @@ these calls:
 - **A create ends with `RefreshAssetsCommand`**, which replaced `RegisterImportedAssetsCommand`.
   An imported id that is already taken is now dropped with the old file as a duplicate, instead
   of the old file being kept. The startup's `EditorApp::createAsset` rebuilds too
-  (`EditorApp.cpp:506`), so `AssetIndex::add` has no caller outside tests.
+  (`EditorApp.cpp:572`), so `AssetIndex::add` has no caller outside tests.
 - **`FileAccess::list` leaves out `.tewrite` temporaries** (`FileAccess.cpp:27`), so a refresh
   during another create never indexes a half-written file.
 - **Every publish copies the whole listing**, as it copies the index. It is unmeasured
@@ -615,7 +615,7 @@ these calls:
 ### The browser panel as built
 
 Built by S11-T20 (#227), in `apps/editor/src/ui/panels/AssetBrowserPanel.cpp`, with the folder
-queries on the snapshot (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:201`, `:241`, `:265`). The
+queries on the snapshot (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:231`, `:268`, `:292`). The
 implementation took these calls:
 
 - **The layout and the look are v1's `ContentBrowserPanel`** (tag `v1-reference`), at Miguel's
@@ -753,7 +753,7 @@ Built by S11-T22 (#234, #235). The implementation took these calls:
 - **The payload is the paths in grid order**, not in the order they were clicked, each followed
   by a NUL (`apps/editor/src/edit/assets/AssetDragPayload.hpp`). The panels read it through
   `ui/widgets/AssetDragDrop`, and the snapshot decides what a drop takes
-  (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:200`, `:212`).
+  (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:201`, `:213`).
 - **Several models dropped on a row are sent last first**, because each lands as the first child,
   so they end in the order they were dragged (`HierarchyPanel.cpp:423`). A drop at the root sends
   them in order.
@@ -788,7 +788,7 @@ Miguel's behaviour from Oct 26, with his answers of Nov 21.
   ([[Resources - Design]] § *Decided*), built by S11-T23 (#231) as a `Missing` entry
   ([[Resources - Design]] § *The cache as built*). That holds for a scene, a material's textures and a
   model's meshes (§ *Decided*). Render already draws the default material when a material has no
-  copy, and skips a mesh with none (`engine/client/src/render/FrameRenderer.cpp:253-272`), so no
+  copy, and skips a mesh with none (`engine/client/src/render/FrameRenderer.cpp:242-244`), so no
   default asset files are needed.
 
 ### Deleting an asset as built
@@ -820,7 +820,7 @@ Miguel's list from 2026-11-21, not scheduled. Each line says what it needs first
 - **Rename.** Safe since re-import is gone: references are ids, and an import block's source
   path is only a record now.
 - **Copy.** It must write a new id into the copy, because two files with one id are both dropped
-  from the index (`apps/editor/src/assets/index/AssetIndex.cpp:100-108`).
+  from the index (`apps/editor/src/assets/index/AssetIndex.cpp:145-165`).
 - **Dropping files from Explorer** into the open folder, which copies them in; creating stays a
   menu entry. GLFW's drop callback needs a new window event in `platform` that reaches main. It
   cannot travel with input, because the editor detaches the `InputBuffer` while Stopped.
@@ -888,5 +888,5 @@ rejects, and it wrote zero UVs where TEMesh v2 writes no stream. The last fix ow
 - v1's merge baked every material into one atlas and never worked; the per-slot merge avoids it.
 - `engine/core/include/TechEngine/core/mesh/MeshRenderer.hpp:13-40`: the renderer holds its mesh
   and one `MaterialSlot` per mesh slot.
-- `apps/editor/src/ui/panels/InspectorPanel.cpp:239`: the inspector draws the slot list's walked
+- `apps/editor/src/ui/panels/InspectorPanel.cpp:265-277`: the inspector draws the slot list's walked
   fields as one row per slot.

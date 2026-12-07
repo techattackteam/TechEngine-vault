@@ -212,7 +212,7 @@ Landed at S3-T3. `TE_PROFILE=OFF` is the default, and it fetches nothing.
 | Piece | Where |
 |---|---|
 | `option(TE_PROFILE … OFF)` | `CMakeLists.txt:16` |
-| Tracy `v0.14.1` (ADR-013 §1, amended 2026-10-09), with the fetch guarded by `if(TE_PROFILE)` | `cmake/deps.cmake:110-120` |
+| Tracy `v0.14.1` (ADR-013 §1, amended 2026-10-09), with the fetch guarded by `if(TE_PROFILE)` | `cmake/deps.cmake:231-241` |
 | `Tracy::TracyClient` PUBLIC, plus `TE_PROFILE_ENABLED`, on `TechEngineBase` | `engine/base/CMakeLists.txt:39-42` |
 | The `windows-profile` and `linux-profile` presets (RelWithDebInfo) | `CMakePresets.json` |
 
@@ -319,5 +319,5 @@ thousands of small tasks is a measurement, and Story D takes it against §6's bu
   `engine/platform/src/window/Window.cpp` (GLFW's allocator) ·
   `.github/workflows/ci.yml` (the Tracy-spelling grep) ·
   `engine/base/tests/diagnostics/ProfileTests.cpp` (the OFF-path case) ·
-  `cmake/deps.cmake:110-120` · `engine/base/CMakeLists.txt:39-42` · `CMakeLists.txt:16` ·
+  `cmake/deps.cmake:231-241` · `engine/base/CMakeLists.txt:39-42` · `CMakeLists.txt:16` ·
   `CMakePresets.json` (build wiring)
