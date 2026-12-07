@@ -173,6 +173,11 @@ groups are kept, because they show where future work will land.
   - `InputState::capturedAt` is written by `apply` (`engine/platform/src/input/InputState.cpp:6`)
     and read nowhere, tests included. `InputEvent::capturedAt` is the one that is read. Deleting
     the field drops the age of the presentation copy, which a renderer may want. About 2 lines.
+  - Added by the `apps` sweep on Dec 7 ([[2026-12-07 14-09 Auto Run]]). A virtual path is built
+    from an alias and a relative path by hand, `alias + "://" + relative`, five times in
+    `apps/editor/src/assets/import/ShaderImporter.cpp` (`:185`, `:310`, `:348`, `:428`, `:438`) and
+    once in `engine/platform/src/files/FileAccess.cpp:222`. `VirtualPath.hpp` offers only
+    `splitVirtualPath`; its inverse beside it would serve all six. A new public symbol. About 6 lines.
   - New, cross-module: the start-racers-from-one-latch scaffold. #238 shares it inside
     `FileAccessTests.cpp` as `raceCalls` (`engine/platform/tests/files/FileAccessTests.cpp:83`); the
     same latch, thread list and join loop is written again in
@@ -408,6 +413,11 @@ groups are kept, because they show where future work will land.
     `MaterialTests.cpp`, `TextureTests.cpp`, `MeshTests.cpp` and `ModelTests.cpp`. One
     `headerOnly(BlobKind, ResourceId)` in a shared test header is a new test symbol; a `static` per
     file would make six copies of it. About 40 lines. Found Dec 2.
+  - Added by the `apps` sweep on Dec 7 ([[2026-12-07 14-09 Auto Run]]). Finding a system's settings
+    id by name in a `SystemSettingsEntry` list is written by hand twice: `Project::getSystemSettings`
+    (`apps/editor/src/project/Project.cpp:310`) and the runtime's startup load
+    (`apps/runtime/src/RuntimeApp.cpp:96`, over `BootRecord::systemSettings`). A lookup on
+    `BootRecord` or beside `SystemSettingsEntry` is a new public symbol. About 6 lines.
 
 - #prio/medium · **`Scene` has no tree-order walk, so every caller writes its own**: four walks
   call `getChildren`, which builds a new vector for each node. Two are depth-first and track the
@@ -703,37 +713,39 @@ groups are kept, because they show where future work will land.
   `base` would serve both. Found at S10-T12 (#189) on Nov 6, 2026. **Trigger:** a third place
   that formats a record's time, or the next change to the console's row format.
 
-- #prio/medium · **Code sweep leftovers: apps**: Found by the code sweep on Nov 25, 2026
-  ([[2026-11-25 14-09 Auto Run]]), and carried from Nov 10 ([[2026-11-10 14-12 Auto Run]]).
-  #195 and #237 fixed what needed no decision. Lines are at engine `092a297`, before #237.
-  - Eight commands open their entity loop with the same two guards, an `!entity.valid()` warning and
-    a `!scene.contains(entity)` warning (`apps/editor/src/edit/scene/HierarchyCommands.cpp:36`, `:66`,
-    `:171`; `apps/editor/src/edit/scene/InspectorCommands.cpp:70`, `:219`, `:300`, `:358`, `:420`;
-    `applyMainCamera` at `:112` has a partial ninth). `contains` already refuses an invalid entity, so
-    one check would do, but the two warnings would become one. About 30 lines.
+- #prio/medium · **Code sweep leftovers: apps**: Found by the code sweep on Dec 7, 2026
+  ([[2026-12-07 14-09 Auto Run]]), and carried from Nov 25 ([[2026-11-25 14-09 Auto Run]]) and
+  Nov 10 ([[2026-11-10 14-12 Auto Run]]). #195, #237 and the Dec 7 sweep PR fixed what needed no
+  decision. The source items' lines were re-checked at engine `b932722` on Dec 7; the older test
+  items' lines were not.
+  - Nine commands open their entity loop with the same two guards, an `!entity.valid()` warning and
+    a `!scene.contains(entity)` warning (`apps/editor/src/edit/scene/HierarchyCommands.cpp:36`,
+    `:171`, and `ReparentEntityCommand` at `:66` with `child`; `apps/editor/src/edit/scene/InspectorCommands.cpp:70`,
+    `:218`, `:299`, `:357`, `:419`; `apps/editor/src/edit/scene/GizmoEditCommand.cpp:25`, new with
+    S12-T9; `applyMainCamera` at `:112` has a partial tenth). `contains` already refuses an invalid
+    entity, so one check would do, but the two warnings would become one. About 33 lines.
   - `SetFieldCommand::apply` and `SetAssetFieldCommand::apply` share their per-entity loop, from
     the guard to the `FieldEditRecord` (`apps/editor/src/edit/scene/InspectorCommands.cpp:69-98`,
     `:218-247`). Their logging and their slot differ, so a shared helper needs choosing. About 25
     lines.
-  - The single-entity `EditorSnapshot::resolveDrop` (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:96`)
+  - The single-entity `EditorSnapshot::resolveDrop` (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:97`)
     gives the same answer as the span overload for one entity, except when the parent is not in
-    the snapshot. Dropping it also drops `HierarchyPanel::resolveDraggedDrop` (`HierarchyPanel.cpp:178`)
+    the snapshot. Dropping it also drops `HierarchyPanel::resolveDraggedDrop` (`HierarchyPanel.cpp:176`)
     and changes the tests that call it. About 25 lines.
   - `EditorApp::configureSimulation` and `RuntimeApp::configureSimulation` make the same
-    registrations (`apps/editor/src/EditorApp.cpp:101`, `apps/runtime/src/RuntimeApp.cpp:42`).
-    `ClientApp` could make them once, but that is a new override in its public header. S12-T3
-    (#240, merged Nov 30) added the three lights to both lists, so this is now about 18 lines.
-  - `EULER_MIXED_EPSILON` (`apps/editor/src/edit/session/EditSession.cpp:20`) must equal the inspector's
-    `EULER_DISPLAY_EPSILON` (`apps/editor/src/ui/panels/InspectorPanel.cpp:36`). One shared
+    registrations (`apps/editor/src/EditorApp.cpp:146`, `apps/runtime/src/RuntimeApp.cpp:47`).
+    `ClientApp` could make them once, but that is a new override in its public header. S12-T3 added
+    the three lights to both lists, and #247 and #254 the shader and renderer-settings loaders, so
+    this is now about 16 lines.
+  - `EULER_MIXED_EPSILON` (`apps/editor/src/edit/session/EditSession.cpp:21`) must equal the inspector's
+    `EULER_DISPLAY_EPSILON` (`apps/editor/src/ui/panels/InspectorPanel.cpp:40`). One shared
     constant would remove the "must match" comment. About 2 lines.
   - A little-endian `std::uint32_t` read at an offset is written twice: `ImageDecoder::readU32`
     (`apps/editor/src/assets/import/ImageDecoder.cpp:354`) and `ModelImporter::readLittleEndianU32`
-    (`ModelImporter.cpp:636`). `core`'s `Reader` reads only in sequence. About 7 lines.
-  - Deleting the topmost selection is written twice in `HierarchyPanel` (`apps/editor/src/ui/panels/HierarchyPanel.cpp:91`,
-    `:441`). A private `destroySelection` fixes it with no decision. About 3 lines.
+    (`ModelImporter.cpp:622`). `core`'s `Reader` reads only in sequence. About 7 lines.
   - Bolt-on: `AssetPaths::sideOf` (`apps/editor/src/assets/index/AssetPaths.cpp`, moved there by
     S12-T14) works out an imported source's side from its own copy of `INDEXED_SIDES`
-    (`AssetIndex.cpp:59`), while `SkyCreator::submit`
+    (`AssetIndex.cpp:70`), while `SkyCreator::submit`
     (`apps/editor/src/ui/creators/AssetCreators.cpp:80`) drops the `context.side` that the model
     creator passes on (`:57`). `isHdr` likewise re-checks the classification the index already made.
     The vault documents `SourceNotInAssets` as a design call ([[Content Pipeline - Design]]), and a
@@ -787,6 +799,31 @@ groups are kept, because they show where future work will land.
     - The stall loop and the one-line probe accessors are repeated across the editor and runtime
       test executables (`EditorAppTests.cpp:1056`, `apps/runtime/tests/RuntimeAppTests.cpp:937`;
       `EditorAppTests.cpp:94`, `RuntimeAppTests.cpp:259`). Sharing them needs a test header. About 25 lines.
+    - Added Dec 7. Both delete test files rebuild `DeleteTestProject::addRenderer`, which is private
+      (`apps/editor/tests/edit/assets/DeleteAssetsCommandTests.cpp:128`, `PreviewDeleteCommandTests.cpp:115`;
+      `DeleteTestProject.hpp:206`), and `DeleteTestProject::writeMesh` (`:226`) rebuilds
+      `AssetEditHarness::meshBytes` (`AssetEditHarness.hpp:148`). Both change a shared fixture's
+      interface. About 15 lines.
+    - Added Dec 7. `RendererSettings` is serialized by hand five times, in both test executables
+      (`ProjectTests.cpp:124`, `RuntimeAppTests.cpp:418`, `EditorAppTests.cpp:182`,
+      `DeleteTestProject.hpp:190`, `ShaderImporterTests.cpp:835`), and a two-stage `Shader` twice
+      (`ProjectTests.cpp:133`, `RuntimeAppTests.cpp:890`). A shared header in `tests/support`, or
+      an editor-only half in `AssetTestFiles.hpp`, is a choice. About 25 lines.
+    - Added Dec 7. Draining and finishing uploads is written in both test executables
+      (`RuntimeAppTests.cpp:299`, `ReloadShadersCommandTests.cpp:115`). A `tests/support` header. About 10 lines.
+    - Added Dec 7. `GizmoEditCommandTests.cpp:34` and `:51` copy `setLocal` and `checkVec3` from
+      `InspectorCommandsTests.cpp:723` and `:727`; `EditTestScene.hpp:182`'s `setEuler` is a special
+      case of `setLocal`. Moving them into `EditTestScene.hpp` changes the shared fixture. About 8 lines.
+    - Added Dec 7. `DeleteAssetsCommandTests.cpp:47`'s `warned` is the any-Warn check also written
+      in `RefreshAssetsCommandTests.cpp:129`; a `LogCaptureGuard::hasLevel` in the engine's test
+      support would serve both. About 6 lines.
+    - Added Dec 7, small repeats of 2 to 6 lines each: `importFile(FORWARD_SOURCE)` seven times and a
+      24-hour file ageing twice in `ShaderImporterTests.cpp` (from `:451`, `:483`); the Holder sample
+      selection four times in `EditSessionTests.cpp` (from `:525`); a side lookup four times and a
+      renderer-settings check three times in `ProjectTests.cpp` (`:558`, `:551`); the
+      `findRefusal(...)` argument tail 13 times in `DeleteAssetsCommandTests.cpp` (from `:229`);
+      and the Pending-to-Ready check seven times across `EditorAppTests.cpp` and `RuntimeAppTests.cpp`.
+      About 30 lines together. Line numbers are from before the Dec 7 sweep PR.
 - #prio/med · **The gizmo sits on the pivot, never on the geometry**: Miguel, Dec 6, during S12-T9.
   The scene view's gizmo is drawn at the active entity's Transform origin
   (`SceneViewPanel::drawGizmo`). Sponza's sub-meshes keep their vertices in model space, so every
