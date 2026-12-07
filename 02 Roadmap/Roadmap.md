@@ -26,7 +26,7 @@ must exist before the goal's first ADR.
 |---|---|---|---|---|
 | **E1 · Editor and export** ✅ Nov 14 | (internal demo, no video, 2026-10-25) Build a scene of named entities in the editor (hierarchy, inspector, a simple scene view), export it, and run it in the runtime | T1 · T2 | The renderer brief and ADR | Editor |
 | **E2 · First renderer** 🔨 since Nov 14 | Imported glTF reference models with physically based materials, lit by a sun and a sky image, with a finished image, in the runtime and the editor's scene view | R1, after the **two renderer ADRs** · T4 import · T9 camera paths (2026-11-27) | T3 viewport tools | Renderer, content pipeline, cinematics |
-| **E2b · Many lights, many objects** | Hundreds of local lights at night, and a stress scene of hundreds of thousands of copies of the reference models. Split from E2 on 2026-10-31 | R1's local lights and instanced drawing | The million cubes, a Should ([[Renderer - Brief]]) | Renderer |
+| **E2b · Many lights, many objects** | Hundreds of local lights at night, and a stress scene of hundreds of thousands of copies of the reference models. Split from E2 on 2026-10-31 | R1's local lights and instanced drawing | The million cubes, a Should ([[Renderer - Brief]]) · built-in primitive meshes (2026-12-07, `/triage`) | Renderer, editor |
 | **E3 · Sky and light** | A physically based sky, a moving sun, day and night, dynamic sun shadows | R2 · R3 | T8 editor workflow | Renderer |
 | **E4 · Fog and god rays** | Volumetric fog and light shafts | R4 | The terrain brief and ADR | Renderer |
 | **E5 · Voxel terrain** | Editable voxel terrain, dig and place, smooth or blocky, voxel size per world | W1, after the **terrain ADR** | P1 parallel executor | World and terrain |
