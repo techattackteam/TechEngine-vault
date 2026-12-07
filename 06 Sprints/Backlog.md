@@ -463,7 +463,8 @@ groups are kept, because they show where future work will land.
   `done:` asked for one, but no clientapp test exe exists, so only the call order in
   `ClientApp::publishFrame` holds it (`exchangeUploads()` runs before `acquirePacket()`, #213).
   A headless `ClientApp` case needs a client that starts without a GL context. **Trigger:** the
-  null render device (S12-D4) is built, or the next change to `publishFrame`'s order.
+  null render device is built, or the next change to `publishFrame`'s order. Card 3 of S12-D4's
+  cut for Sprint 13 takes this test ([[2026-11 Sprint 12 - Renderer Groundwork]]).
 - #prio/low · **No test reads back what `GeometryBuffers::place` writes**: S11-T7's tests are
   headless, so none checks the three `updateBuffer` writes, their offsets or the interleaved
   record on the GPU (#217). A `[gpu]` case would need `runOnContext`, which is `static` in

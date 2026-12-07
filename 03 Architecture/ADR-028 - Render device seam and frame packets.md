@@ -19,6 +19,14 @@
   surfaces and lobes]]'s *Context* quotes the old wording as history. The mechanism is
   [[Renderer - Design]] § *The forward pass as built*. Miguel, at S11-T9's `/card-start`; built
   in #220.
+- **Amended 2026-12-07, decision:** §6's first sentence. Old: "There is one backend and no
+  backend interface." New: there is one GPU backend, GL, and the device is an interface with two
+  implementations, the GL device and a null device that needs no GL context and draws nothing,
+  which tests use. Why: 52 test cases open a window only because the client needs a context, so
+  no Windows leg, no TSan run and no lane run reaches them ([[B3 - Build & Testing Notes]] §
+  *Test tiers*). A null device adds no Vulkan-shaped call, which is what §6 guards against, and
+  Unreal's NullRHI sits at the same seam. The mechanism is [[Renderer - Design]] § *The null
+  device*. Miguel, at S12-D4.
 - **Amends:** [[ADR-005 - v2 tech stack & toolchain]] § *Graphics*, "Target **4.5 core with
   DSA**" (§2 below), recorded in its header.
 - **Partially supersedes:** [[ADR-006 - v2 core architecture & module layout]] §5's Renderer
@@ -155,6 +163,9 @@ and grouped bindings are each a direct match for Vulkan's and D3D12's objects, a
 matches their descriptor indexing. Per-resource barriers and manual memory stay out of the API,
 because a seam shaped by them is what kept GL out of Godot's. A pass that writes in compute
 issues GL's coarse memory barrier through the device. ADR-005's promotion trigger is unchanged.
+
+> **Amended 2026-12-07:** the device is an interface with a GL and a null implementation; GL
+> stays the only GPU backend. See the header.
 
 ## Consequences
 

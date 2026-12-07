@@ -165,6 +165,38 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   cards. The fired Backlog entry *Cancel an import* uses the same assimp `ProgressHandler`; the
   card says whether it joins the build.
 
+#### S12-D4's cut for Sprint 13
+
+Drafts for S12-D3's `/sprint-prep`, which carries them into Sprint 13's cut, and for
+`/sprint-plan`, which gives them IDs and fits them. S12-D4 cut them on Dec 7 with Miguel, from
+[[Renderer - Design]] § *The null device*. They are test plumbing inside a decided design, so no
+`/brief` or `/triage` is owed. Cards 1 and 2 can run in parallel, and card 3 follows both. Cards 1
+and 2 are candidates for the lane, which `/sprint-plan` decides.
+
+- **Card 1** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h ·
+  done: `Window::initialize` takes a choice between the OS platform with a GL 4.6 context, as
+  today, and GLFW's null platform (`GLFW_PLATFORM_NULL`) with `GLFW_NO_API`. Tests: on the null
+  platform a window opens, reports its framebuffer size, feeds its input buffer, takes a title and
+  closes, with no display, and those cases carry no `[gpu]`. The existing window cases do not
+  change.
+- **Card 2** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h ·
+  done: `RenderDevice` is an interface, and today's device is its GL implementation, whose class
+  name is the card's call. Making the context current, loading glad, `meetsGlRequirements`, vsync,
+  the swap and releasing the context move from `RenderThread::threadMain` into the GL device, by
+  the row *The device owns the context*. `RenderThread` holds the device through the interface
+  and includes no glad. Behaviour does not change, so the existing tests prove it.
+- **Card 3** · The null device · P2 · 🟢 Deep · 4-6h ·
+  done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
+  and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
+  exes pass GL. A null client opens its window by card 1 and loads no GL. `ImGuiBridge` skips
+  ImGui's OpenGL backend on a null client. `RecordingImGuiHook` stops querying GL, and its
+  context check moves into the contract case `RenderThreadTests.cpp:37`. The 52 cases in
+  [[B3 - Build & Testing Notes]] § *The interim* run on the null device and lose `[gpu]`, and
+  that table records it. Tests: the null device's handles, misuse checks and 60 Hz frames, and
+  the [[Backlog]]'s *No test shows that an empty packet pool holds no upload back*. The 52 cases
+  will run on Windows and under TSan for the first time, so expect failures nobody has seen; each
+  one is fixed or logged, never tagged `[gpu]` again to hide it. After cards 1 and 2.
+
 ### Story H: The lane's cards · 🤖 Auto
 
 - [x] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only ·

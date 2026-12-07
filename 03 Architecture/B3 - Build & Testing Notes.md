@@ -649,7 +649,7 @@ decision; this section holds the baseline, the audit and the mechanism.
 
 | Engine | Tiers | How a test says what it needs | Real rendering in CI |
 |---|---|---|---|
-| Godot | One doctest suite. Tags such as `[SceneTree]`, `[Editor]` and `[Audio]` pick a mock environment, and `[Stress]` marks long cases. | The tag. `[SceneTree]` gets a mock rendering server. | One project test, on one Linux sanitizer job, with `mesa-vulkan-drivers` installed. None on Windows. |
+| Godot | One doctest suite. Tags such as `[SceneTree]`, `[Editor]` and `[Audio]` pick a mock environment, and `[Stress]` marks long cases. | The tag. `[SceneTree]` gets a mock display server, `DisplayServerMock`, whose rendering driver is a dummy rasterizer (S12-D4, Dec 7). | One project test, on one Linux sanitizer job, with `mesa-vulkan-drivers` installed. None on Windows. |
 | Unreal | Low-Level Tests (Catch2, per module, no engine needed), Automation tests (Smoke, Unit, Feature, Content Stress, Screenshot Comparison), and Gauntlet for whole sessions. | Flags on the test. A Smoke test should finish within about one second. | Screenshot comparison against a ground-truth image, bucketed by platform, RHI and shader model. |
 | Unity | EditMode, PlayMode and Player tests, with NUnit categories. Graphics and performance tests are separate packages. | `[UnityPlatform]` on the test, and `-testCategory` with `!` to exclude. | Reference images per colour space, platform and graphics API. |
 
@@ -777,21 +777,23 @@ is the work that overlaps best.
 
 ### The interim, and how `[gpu]` shrinks
 
-`[gpu]` is meant to hold only the cases that draw or load GL. At the merge it holds all 62 cases
-that open a window, because nothing lets the client start without one. Two pieces of work shrink it: the null render
-device (S12-D4 designs it, [[2026-11 Sprint 12 - Renderer Groundwork]]) and a [[Backlog]] entry:
+`[gpu]` is meant to hold only the cases that draw or load GL. It also holds every case that
+opens a window, because nothing lets the client start without a GL context. S11-D5's merge
+counted 62; on Dec 7, at engine `b932722e`, it holds **111**. S12-D4 re-audited them by reading
+their bodies ([[Renderer - Design]] § *The null device*):
 
 | Group | Cases | Leaves `[gpu]` through |
 |---|---|---|
-| App lifecycle: `EditorAppTests.cpp` (37) and `RuntimeAppTests.cpp` (2) | 39 | A null render device (S12-D4) |
-| Render thread lifecycle and ImGui hook order: `RenderThreadTests.cpp:64`, `:78`, `:92`, `:120`, `:141` | 5 | The same null device |
-| Client lifecycle: `ClientTests.cpp:42`, `:58`, `:82` | 3 | The same null device |
-| Window only, no GL: `WindowTests.cpp:36`, `:51`, `:162`, `:236`, `:291`, `:328`, `:357`, `:398` | 8 | The window asking for the renderer's GL version (*platform*) |
-| Driver contract: `RenderThreadTests.cpp:34`, `ClientTests.cpp:25`, `WindowTests.cpp:19`, `:109`, `:129`, `FrameRendererTests.cpp:48`, `:93` | 7 | Nothing, because these really need a driver |
+| App lifecycle: `EditorAppTests.cpp` (40 of 41) and `RuntimeAppTests.cpp:547`, `:1130` | 42 | The null device |
+| Render thread lifecycle and ImGui hook: `RenderThreadTests.cpp:68`, `:82`, `:96`, `:124`, `:145`, `:186` | 6 | The null device, once the test hook stops querying GL (`RecordingImGuiHook.hpp:68-70`) |
+| Client lifecycle: `ClientTests.cpp:45`, `:61`, `:85`, `:105` | 4 | The null device |
+| Window only, no GL: `WindowTests.cpp:36`, `:51`, `:162`, `:236`, `:291`, `:328`, `:357`, `:398` | 8 | The window asking for the renderer's GL version (*platform*, [[Backlog]]) |
+| Driver contract: `RenderThreadTests.cpp:37`, `ClientTests.cpp:28`, `EditorAppTests.cpp:998` (ImGui's OpenGL backend), `WindowTests.cpp:19`, `:109`, `:129`, and `FrameRendererTests.cpp` (14) | 20 | Nothing, because these really need a driver |
+| The GL device and its users: `RenderDeviceTests.cpp` (13), `GpuCopiesTests.cpp` (12), `ViewTargetsTests.cpp` (5), `MaterialBufferTests.cpp` (1) | 31 | Nothing as written: each builds a GL device on a context and checks GL state (`glGetError`, texture residency, a patched glad pointer). Their bookkeeping halves could move to the null device later. |
 
-The grouping reads the case names, not their bodies, so the seam's own card checks it. Until
-the null device lands, no Windows leg, no TSan run and no lane run reaches any of the 62. That
-includes every editor case that bootstraps, which matters for [[Known Issues]] D9.
+So the null device takes 52 cases out of `[gpu]` and leaves 59. Until it lands, no Windows leg,
+no TSan run and no lane run reaches any of the 111. That includes every editor case that
+bootstraps, which matters for [[Known Issues]] D9.
 
 ### Shapes for the tiers that are not wired
 

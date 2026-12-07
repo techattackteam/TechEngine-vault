@@ -113,8 +113,10 @@ new entry point. Outside TSan it is undefined behaviour with no symptom.
 editor's imports could be owned by a member destroyed before the app's virtual calls end.
 
 **TSan is the only detector, and it is off for editor tests for now.** From S11-D5's merge until
-the null render device lands (designed by S12-D4), a test that bootstraps an editor is `[gpu]`,
-and TSan does not run `[gpu]`. A new test that reaches this race would go unreported.
+the null render device lands (designed by S12-D4 on Dec 7, card 3 of its cut for Sprint 13), a
+test that bootstraps an editor is `[gpu]`, and TSan does not run `[gpu]`. A new test that
+reaches this race would go unreported. That card brings 42 app cases back under TSan, so it may
+be the first run to report this race.
 
 **Trigger:** the next change to how `EditorApp` starts or stops imports (the asset browser's
 import, or cancelling an import in the [[Backlog]]), or any test that destroys an editor

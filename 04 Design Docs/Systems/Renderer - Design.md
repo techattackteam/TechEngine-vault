@@ -74,7 +74,11 @@ the render thread that draws packets through a small device.
 | Who owns the mesh | This note owns the GPU streams and attributes; `Content Pipeline - Design` (S10-D9) owns the file. | ADR-028 §5 |
 | The vertex attributes | A normal (`float3`), a tangent (`float4`, `w` the bitangent's sign) and UV0 (`float2`), unpacked until measured. A stream a mesh lacks is filled with defaults at upload. Indices are 32-bit only. | S10-D10, 2026-11-09; ADR-028 §5; [[Content Pipeline - Design]] § *The mesh file* |
 | A slot with no material entry | It draws with the mesh's default material. | S10-D10, 2026-11-09; [[Content Pipeline - Design]] § *Materials per slot* |
-| One backend | No backend interface; Vulkan or D3D12 later replaces the device, not the passes. | ADR-028 §6 |
+| One GPU backend | GL is the only one. Vulkan or D3D12 later replaces the GL device, not the passes. | ADR-028 §6, amended 2026-12-07 |
+| A null device | The device is an interface with two implementations: the GL device and a null device that needs no GL context and draws nothing. It lets a client start where no GPU or display is reachable, such as Windows CI, TSan and the lane. Unreal's NullRHI sits at the same seam. | Miguel, 2026-12-07 (S12-D4); ADR-028 §6, amended 2026-12-07; § *The null device* |
+| The device owns the context | Making the context current, loading GL, checking the floor, setting vsync, presenting and releasing the context move from the render thread into the GL device. The render thread then never touches GL or the window's context, as a Vulkan device owns its swapchain. | Miguel, 2026-12-07 (S12-D4) |
+| Who chooses the null device | The app, through its constructor, down to `Client::start`, the way `EditorApp` takes its engine root. Tests pass null and both exes pass GL. There is no command-line switch until something needs one. A null client opens its window on GLFW 3.4's null platform with no client API, and the editor's ImGui bridge skips ImGui's OpenGL backend but still swaps view tokens. | Miguel, 2026-12-07 (S12-D4); § *The null device* |
+| What the null device does | It keeps its own slot tables, so handles, generations and the live-object count behave as in GL, and it fires the same misuse checks. Every program builds, because it cannot read GLSL. Its frames run at a fixed 60 a second, whatever vsync says. | Miguel, 2026-12-07 (S12-D4); § *The null device* |
 | A material is a surface and values | A surface is shader code that only fills inputs. A material is an asset in `core` that names one surface and stores its values. The standard material is the engine's own surface, and the only one in E2. | ADR-029 §1 |
 | Surface, lobe, light loop | The engine owns the light loop and calls lobes. Its diffuse and specular are lobes from E2. Developers cannot add a lobe until a `/triage` opens the seam. | ADR-029 §2 |
 | One lit model | Layers are always in the program and switched by values. A shading model value selects lit or unlit. | ADR-029 §3 |
@@ -156,6 +160,56 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
   refused today as `InvalidRenderDescription`.
 - **The window's depth clear** runs whether or not the window has a depth buffer; without one,
   GL ignores it.
+
+### The null device
+
+Designed by S12-D4 on Dec 7, by the rows from *A null device* to *What the null device does*.
+Not built yet: its cards are in [[2026-11 Sprint 12 - Renderer Groundwork]] § *S12-D4's cut for
+Sprint 13*.
+
+```mermaid
+flowchart LR
+    A["App constructor<br/>GL or null"] --> C["Client::start"]
+    C --> W["Window<br/>the OS platform with a GL context,<br/>or GLFW's null platform with none"]
+    C --> R["RenderThread"]
+    R --> D["RenderDevice, an interface"]
+    D --> G["GL device<br/>context, GL calls, present"]
+    D --> N["Null device<br/>slot tables, misuse checks, 60 Hz present"]
+```
+
+| Part | On a null client |
+|---|---|
+| Window | `glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_NULL)` before `glfwInit`, and `GLFW_NO_API`, so no context exists. Size, input, title and close behave as on a real platform, with no display. |
+| Startup | The null device refuses a window that is not open, as the GL device fails to claim its context, and otherwise starts at once. No GL is loaded and no floor is checked. |
+| Handles | Its own `RenderSlots` tables, so generations, stale handles and `getLiveObjectCount` behave as in GL. Every description the GL device would accept is accepted. |
+| Misuse | The GL device's checks: a stale handle, a draw outside a pass, a pass larger than its target, a draw with no pipeline bound. |
+| Programs | Every program builds. The null device never reads GLSL. |
+| Native names | Texture names and bindless handles are nonzero and unique per texture, so view tokens and material records still tell textures apart. `readTexture` fills zeros. |
+| Frames | Every signalled frame is complete at once. Present waits out the rest of a 1/60 s frame whatever vsync says, so a null render thread does not spin a core. |
+| ImGui | `ImGuiBridge` skips ImGui's OpenGL backend, its texture updates included, and still swaps view tokens. ImGui's GLFW backend runs on main unchanged. |
+
+- **On GLFW's null platform `waitEvents` returns at once and `postEmptyEvent` does nothing**
+  (`null_window.c` at GLFW 3.4), so a null client's main loop never sleeps. Tests drive
+  `update` themselves, so nothing waits on it today.
+- **What stays GL-only:** a program that fails to compile, pixels, texture residency and the
+  context being current. The cases that check them stay `[gpu]`
+  ([[B3 - Build & Testing Notes]] § *The interim, and how `[gpu]` shrinks*).
+- **Not in it:** a device that fails on request. The [[Backlog]]'s *No test can make the render
+  thread fail* keeps its own trigger.
+
+### The null device: the baseline
+
+Read on Dec 7: Epic's API reference for `FNullDynamicRHI`, Godot's `tests/display_server_mock.cpp`
+(through a mirror) and unit testing page, Unity's 2021.1 command-line page, and GLFW 3.4's
+`null_window.c` and `platform.c`.
+
+| Engine | How it runs with no GPU | Where the swap sits |
+|---|---|---|
+| Unreal | `-nullrhi` selects `FNullDynamicRHI`, the NullDrv module's null implementation of the dynamic RHI. | The RHI, its device. Everything above it runs. |
+| Godot | Unit tests use `DisplayServerMock`, built on `DisplayServerHeadless`, whose only rendering driver is the dummy rasterizer. | The display server and the rasterizer. Its real `RenderingServer` runs above them. |
+| Unity | `-nographics` in batch mode does not initialize the graphics device, so automation runs without a GPU, and GI cannot bake. | The graphics device. |
+
+TechEngine takes Unreal's seam for the device and Godot's for the window.
 
 ### The frame packet
 
