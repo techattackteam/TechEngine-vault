@@ -54,7 +54,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h · cuts Sprint 13's lighting story
 
 
 ## 👀 Review / Demo
@@ -63,6 +62,12 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h: vault `f54a25b` and `a81c859`, **Dec 8**. [[Lighting - Design]] decides the lit model, the light units, the HDR image and the `SkyLight`, with every formula checked against its source, and ADR-013 §8 is amended so GPU zones land with the lit pass. The card cut Sprint 13's lighting story, L1 to L8, into S12-D3's cut. Story I goes on with S12-P3, which can now fire.
+	- **The diffuse is Chan 2018, not the note's Lambert lean,** at Miguel's call after EON, Unity's source and Unreal's Substrate default were read. No source lights Chan from a sky, so its DFG channel is the design's own, and L8's furnace test is its only check.
+	- **Two leans were reversed by Miguel:** spot lumens spread over the cone, as Unreal does, not Frostbite's Φ / π; and local lights land in E2 through a plain loop that the clusters change later, the bolt-on he had turned down at S12-D3.
+	- **The first cut had no card that reads the material's inputs:** `Forward.frag.glsl` samples only the base colour. Miguel's doubt about lighting without materials found it, and L3, the surface, now runs before the lit model, tested on Khronos's MetalRoughSpheres.
+	- **Whether the first showcase moves from E2 to E3** is parked in [[Channel]]'s open questions for the next `/product-review`.
+	- *Retro:* Claude argued against Burley because it does not fit SH lighting, which HDRP's and Frostbite's DFG channel answers. Six checked formulas and glTF's surface formulas reached the note only when Miguel asked whether everything was written. Karis's and Frostbite's notes are over the fetch tool's 10 MB and were downloaded with his permission; Chan 2024 is unpublished, and Unreal's source is private.
 - [x] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h: vault `72bc4f3`, **Dec 8**. Sprint 13's goal is E2's lit frame, and its cut holds fourteen drafts beside the lighting story that S12-D6 cuts (the Sprint 12 note, § *Sprint 13's cut*). Story I goes on with S12-D6, then S12-P3.
 	- **The lighting left the prep, at Miguel's call:** he wanted it planned properly in its own design note, so S12-D6 now owns the lit model, the light units, HDR, the sky image and this card's GPU zones clause.
 	- **"A Design card for T9" had no brief to stand on:** Cinematics has none, so the cut orders `/brief cinematics` before the camera paths design. The inputs check also found live material editing undesigned, so the asset edit path is designed in Sprint 13; anti-aliasing still has no owner.

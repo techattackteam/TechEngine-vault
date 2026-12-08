@@ -272,7 +272,7 @@ run in order: card 1, card 2, then card 3. Card 1 is a candidate for the lane, w
   entities ([[Capability Map]] § *Cinematics*). When GPU zones land moved to S12-D6 on Dec 8, with
   the rest of the lighting questions. It runs in week 2, Tuesday to Thursday, so a weekday
   fire follows it: planned for **Tue Dec 8**, a holiday.
-- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h ·
+- [x] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h ·
   done: a new `Lighting - Design` note in `04 Design Docs/Systems/` decides the lit model's terms
   (the specular and diffuse terms, the parameters, energy compensation and which card builds the
   DFG table), the light units and falloffs for the sun, point and spot lights, the image (the HDR
@@ -532,8 +532,8 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.
 - [ ] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it. The cut
-  is in: S12-D3, vault `72bc4f3`, Dec 8. S12-D6 still adds the lighting story, and S12-P3 has not
-  run.
+  is in: S12-D3, vault `72bc4f3`, Dec 8, and its lighting story: S12-D6, vault `f54a25b`, Dec 8.
+  S12-P3 has not run.
 
 ## Capacity note
 
