@@ -21,6 +21,8 @@ views (S11-T10, #221).
 [[ADR-019 - Fixed simulation ticks, render interpolation and shared clock]] §3 ·
 [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §6 ·
 [[ADR-027 - Editor threads, edit commands and play sessions]] §1
+**Lighting:** [[Lighting - Design]] holds the lit model, the light units, the HDR image and the
+sky (S12-D6, Dec 8).
 **Product:** [[Renderer - Brief]] · **Research:** [[Renderer - Research Brief]],
 [[Renderer - Seam Paper Report]], [[Renderer - Materials Paper Report]] ·
 **Backlog:** [[Backlog]]
@@ -91,7 +93,7 @@ the render thread that draws packets through a small device.
 | How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | When render builds the forward programs | On upload, not at startup. Every shader or settings upload raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a first build that fails, the pass only clears, so an editor with no settings draws nothing. A rebuild that fails keeps the previous programs (S12-T2). | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | The renderer's settings asset | An asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. The engine ships its own, `engine/assets/client/Renderer.terenderer`, which a project names unless it commits one of its own. At startup, after it creates the missing engine shaders, the editor rewrites the engine's settings asset so each shader field names the engine shader of the same name, keeping the file's id across a format version, so a new engine shader needs no hand-edited id. Unity's Graphics settings fill in its built-in shaders the same way. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); the engine's own and the startup rewrite, Miguel, 2026-12-03 (S12-T6 `/card-start`); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
-| Units | Photometric light values, and a fixed exposure on the camera until R2. | ADR-029 §6 |
+| Units | Photometric light values, and a fixed exposure on the camera until R2. Each light's conversion and falloff are [[Lighting - Design]] § *Decided: lights, the image and the sky*. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
 | Editing a material | Each edit is an undo step, and the file is written on Save. The asset edit path itself is not designed. | Miguel, 2026-11-09; [[Backlog]] § *editor & tooling* |
 | The material file | A `.tematerial` is `MATERIAL_KIND` version 1: the id, the import block, the surface, the shading model, the alpha state, then each factor beside its texture, in glTF's terms. | S10-T23 (#203), 2026-11-13; § *The material file* |
@@ -103,7 +105,7 @@ the render thread that draws packets through a small device.
 | How a draw finds its data | Each drawn instance has an 8-byte record: the index of its world and its material record. A command's `baseInstance` points at its first record, so the shader reads `gl_BaseInstance + gl_InstanceID`. Worlds upload once per instance, and no buffer is rebound between multi-draws. v1 did the same (`engine/client/src/renderer/Renderer.cpp:278` at `v1-reference`). | Miguel, 2026-11-20 (S11-T9); ADR-028 §2, amended 2026-11-20 |
 | What one draw command holds | One mesh slot in one geometry block and one bucket, with one material, and its instances. The material stays in the key because a bindless handle must be the same for every instance of a command, or GL leaves the sample undefined. v1 grouped by mesh only and relied on NVIDIA tolerating it. | Miguel, 2026-11-20 (S11-T9); § *Materials* |
 | A mirrored instance | A world with a negative determinant draws in its bucket's twin, a pipeline whose front face is clockwise. A double-sided bucket has no twin, because it culls nothing. E2 therefore has nine pipelines: each of the three alpha modes as single-sided, mirrored and double-sided. | Miguel, 2026-11-20 (S11-T9) |
-| Where linear becomes sRGB | The forward pass's fragment shader encodes its output, until E2's final image pass takes the encode over. The window's framebuffer stays linear, so `platform` does not change. Until then, blending happens on encoded values. | Miguel, 2026-11-20 (S11-T9) |
+| Where linear becomes sRGB | As built, the forward pass's fragment shader encodes its output, so blending happens on encoded values. [[Lighting - Design]] moves the encode into a final pass after an `Rgba16F` view target, with the exposure and a simple tonemap, so blending moves to linear values. The window's framebuffer stays linear, so `platform` does not change. | Miguel, 2026-11-20 (S11-T9); the final pass, S12-D6, 2026-12-08 |
 | How blended materials draw | Last, after opaque and cut-outs, with the depth test on, depth writes off and no sorting. Batches run bucket first across every geometry block, so no block's opaque draws follow another block's blended ones. Overlapping blended surfaces blend in the wrong order until a sort lands ([[Backlog]] § *client*). | Miguel, 2026-11-20 (S11-T9) |
 | The camera's axes and depth | As in v1: a camera looks down its local −Z, its view is the inverse of its world matrix, and its projection is `glm::perspective`, with GL's −1 to 1 depth range and `Less`. Reversed-Z waits for a float depth target. | Miguel, 2026-11-20 (S11-T9); v1's `Camera::updateViewMatrix` at `v1-reference` |
 | Visualizers | A visualizer is a shape that represents a component in the scene view: a camera's frustum, the sphere a point light reaches, a spot light's cone and the sun's direction. They are not debug lines. Every camera and light shows its visualizer, and the selected ones are drawn brighter, as in v1. The game view and the runtime never draw them. A settings panel may make them customizable later. | Miguel, 2026-11-24 (S11-D4) |
@@ -113,7 +115,7 @@ the render thread that draws packets through a small device.
 | View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them and arrives with the light clusters. v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
 | Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose sources changed, then `ResourceCache::reload` swaps them behind their handles, only while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2); built by S12-T2 (#254), § *Shader reload as built* |
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
-| The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass (§ *Open questions*); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups wait in the [[Backlog]]. | Miguel, 2026-11-27 (S12-D1) |
+| The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass, which land with the lit pass ([[Lighting - Design]], ADR-013 §8 amended 2026-12-08); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups wait in the [[Backlog]]. | Miguel, 2026-11-27 (S12-D1) |
 | How a view mode reaches the shader | A view's record names a `ViewMode`, which render writes into the frame uniforms as a number, and the forward fragment stage branches on it. The three forward programs stay three, and a new mode is one value and one branch, as v1's heat map was one `uniform bool` (`geometryFragment.glsl` at `v1-reference`). Wireframe is also pipeline state: a second set of the nine forward pipelines with a Line fill mode, which the device applies on every bind. It draws only the edges, depth-tested, over the clear colour, as Unity's *Wireframe* does. The grid and the visualizers draw in every mode. Only the scene view picks a mode, in the *Debug* section of the editor's *Renderer* panel, which is also the home of the stats panel in the row above; the scene view's toolbar has none, and the renderer's settings asset holds none, because it ships to the runtime and applies to every view. A define per mode was turned down because it multiplies the programs by the modes and *Reload shaders* rebuilds them all. | Miguel, 2026-12-07 (S12-T8 `/card-start`) |
 
 ## Design
@@ -747,10 +749,9 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
 - **A colour is one `Vec3` field**, `color`, drawn as one ImGui colour picker by its colour label
   since S12-T5. It writes the three floats that `color.r`, `color.g` and `color.b` wrote before,
   so older scenes still load ([[Serialization - Design]] § *Field labels*).
-- **The range bounds a local light** for its visualizer and the light clusters. How the light
-  fades to zero at the range is the lit pass's call.
-- **Open for the lit pass:** whether a spot light's lumens spread over its cone or over the full
-  sphere (ADR-029 §6 asks for the formulas to be checked first).
+- **The range bounds a local light** for its visualizer and the light clusters. The window that
+  fades it to zero there, and a spot light's lumens spread over its cone, are
+  [[Lighting - Design]] § *Light units and falloff* (S12-D6, Dec 8).
 
 ### The renderer's settings asset as built
 
@@ -905,23 +906,14 @@ Mechanism sections land as the build cards are cut. Known build work:
   a mesh partway through a rotation. A slerp needs the packet to carry position, rotation and
   scale beside the matrix. The camera's field of view and planes follow the current packet, as
   shipped. Owner: the first card that shows something rotating, or E2b.
-- **Whether lights and the other cameras are interpolated.** Render interpolates instances and
-  the main camera (§ *Decided*), but the packet's other cameras and its lights reach render as
-  extracted, so a moving light's visualizer steps at the tick rate while the meshes glide.
-  Found at S12-T4 (Dec 3). S12-T7 (#253) draws the visualizers as extracted, because the lighting
-  needs the same answer. Owner: the lit pass card.
+- **The lighting's open questions** live in [[Lighting - Design]] § *Open questions*. S12-D6
+  answered four that were here on Dec 8: the lit model's terms, how the sky image becomes
+  lighting, whether lights are interpolated (yes, by `Entity`; the other cameras stay as
+  extracted), and when GPU zones land (with the lit pass, ADR-013 §8 amended).
 - **Orbit around the selection** for the scene view's camera. The fly camera and its focus are
   decided (§ *Decided*). Owner: T3's viewport tools.
 - **The anti-aliasing method** for the brief's smooth edges. MSAA suits forward shading.
   Owner: none since S11-T9 left it out (Nov 20); the next R1 cut assigns it.
-- **The lit model's terms.** [[Renderer - Materials Paper Report]] § *What S10-D7 still has to
-  decide* lists them, and ADR-029 leaves them here because they change no file. The leans, none
-  of them decided: Lambert diffuse, the height-correlated Smith visibility term, energy
-  compensation from the start because it shares the split sum's table, and a fixed 4%
-  reflectance as glTF has. Owner: R1's lit pass card.
-- **How the sky image becomes lighting:** the filtered levels for rough reflections and the
-  diffuse light, built at load or at import. The file is one 2D `RGB9E5` image with ordinary mips
-  ([[Content Pipeline - Design]] § *The sky image*). Owner: R1's sky card.
 - **How a developer's surface declares its values,** and how a Script sets one on a single
   entity. Owner: the surface shader card, alongside E11.
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.
@@ -929,13 +921,8 @@ Mechanism sections land as the build cards are cut. Known build work:
   cluster as v1 did. With hundreds of lights, every cluster may be enough. Owner: E2b.
   [[Renderer - Clustered Shading Report]] (S12-P1) maps the options, and found that v1's
   assignment never culled a light, so only its grid and bounds pass carry over.
-- **When GPU zones land.** ADR-013 §8 puts them on render-graph passes and the [[Roadmap]] in
-  R2, but E2 may run on an ordered pass list (below), so E2b's light clusters would be built with
-  no GPU time at all. *Every feature shows itself* (§ *Decided*) needs them from the first frame
-  with more than one pass. Moving the trigger amends ADR-013 §8. Owner: S12-D6, the lighting
-  design, before the lit pass is cut (moved from S12-D3 on Dec 8).
 - **An ordered pass list or a render graph.** E2 needs only the list; ADR-013 §8's GPU zones
-  attach to each pass either way.
+  attach to each pass either way (amended 2026-12-08).
 
 ## References
 

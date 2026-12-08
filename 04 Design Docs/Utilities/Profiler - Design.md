@@ -8,12 +8,13 @@
 
 **Module:** `base` (CPU) · `client` (GPU) · **Kind:** utility (global macros) ·
 **Status:** accepted. Build wiring (S3-T3), CPU macros (S3-T4), memory tracking (S3-T5) and
-the overhead number (S3-T6) have landed. GPU zones are owed by R1.
+the overhead number (S3-T6) have landed. GPU zones are owed by R1's lit pass (ADR-013 §8, amended
+2026-12-08).
 **ADRs:** [[ADR-013 - Profiler (Tracy-backed instrumentation)]] *(the decision)* ·
 [[ADR-006 - v2 core architecture & module layout]] §5, whose **`Profiler` row is superseded
 by ADR-013 §9**. The rest of §5 stands.
-**Consumers:** the app loop (frame marks) · the task-graph executor · render-graph passes
-(GPU zones, R1 onwards) · memory tracking (emits into it)
+**Consumers:** the app loop (frame marks) · the task-graph executor · render passes
+(GPU zones, from the lit pass onwards) · memory tracking (emits into it)
 **Sprint:** [[2026-08 Sprint 03 - M1 Enablers]], S3-D1 for the ADR, then Story D for the code
 
 ## Purpose
@@ -47,7 +48,7 @@ optimizing blind.
 | **No runtime-named or transient zones on a per-frame path.** Zone names are literals. | ADR-013 §6 |
 | Memory tracking rides the profiler: a global `new`/`delete` replacement in `app`, plus each dependency's allocator hook. | ADR-013 §7 |
 | Every tracked allocation names its source's pool. There is no unnamed pair. | S7-T2 (#121, 2026-10-09), *Memory pools* below |
-| GPU zones live in **`client`**, not `base`, and land with the render graph. | ADR-013 §8 |
+| GPU zones live in **`client`**, not `base`, one per pass of the frame, and land with the lit pass. The null device skips them. | ADR-013 §8, amended 2026-12-08 |
 | The Profiler is a **utility** of global macros, not an injected service. | ADR-013 §9 |
 | The unnamed frame stream has one owner; simulation and main instrumentation cannot interleave into render frames. | [[ADR-019 - Fixed simulation ticks, render interpolation and shared clock]] §6, Accepted |
 
@@ -199,7 +200,7 @@ This is instrumentation policy, not a frozen decision. Story D fills it in as ea
 | `SimulationThread::advance` | Function and catch-up-batch zones exist. Add a work zone per fixed tick so catch-up cost is visible separately. |
 | Simulation input/fixed work and renderer preparation/draw/presentation | Separate scopes on their owning threads; suggested renderer names live in [[Game Loop - Frame Flow]]. |
 | Task-graph levels, and each task | One scope per task, named from the task. See [[Task Graph - Execution Flow]]. |
-| Render-graph passes | A GPU zone pair per pass, from R1 onwards. |
+| Render passes | A GPU zone pair per pass, from the lit pass onwards ([[Lighting - Design]]). |
 
 A system born with zones costs nothing extra. Adding zones to twenty already-written systems
 is a sweep ([[Roadmap]] → *Why this shape*). That is why this lands at M1 rather than at the

@@ -314,14 +314,17 @@ with Miguel. S12-D6 adds the lighting story.
   The renderer, editor and content pipeline briefs exist.
 - **Showcase:** none, because E2 does not end here. `/showcase E2` is owed before the sprint that
   ends it.
-- **[[Known Issues]]:** card 4 fires D9's trigger, and card 6 fixes it. D11 fires with the first
-  card that draws the sky image, if S12-D6 cuts one into this sprint. D12 and D13 are not touched.
+- **[[Known Issues]]:** card 4 fires D9's trigger, and card 6 fixes it. D11 fires with L7, the
+  first card that draws the sky image, which fixes it. D12 and D13 are not touched.
 - **Fired [[Backlog]] entries taken:** card 7 (*The renderer's stats panel and GL debug groups*),
   card 11 (*Move every core component into `core/components/`*) and card 12 (the two
   `Startup.tescene` entries). Not taken: *Export refuses a reference that no file holds*, declined
-  at Sprint 12's fit and still fired. Left for the lighting story, whose files they touch: *Rules
-  across two fields of a component*, *Blended draws are not sorted*, *A stale engine shader asset
-  is noticed only by a reload* and *`FrameRendererTests` builds `ViewDraw` positionally*.
+  at Sprint 12's fit and still fired. The lighting story (S12-D6, Dec 8) takes *A stale engine
+  shader asset is noticed only by a reload* and *`FrameRendererTests` builds `ViewDraw`
+  positionally* into L1. It declines *Blended draws are not sorted*, which needs its own Design
+  card and whose order the lit pass does not change. It leaves *Rules across two fields of a
+  component* open: L5's cone divides by `max(0.001, cos inner − cos outer)`, so the division stays
+  finite and the entry's design question does not block it.
 
 #### Sprint 13's cut: lane and calendar
 
@@ -334,6 +337,9 @@ with Miguel. S12-D6 adds the lighting story.
 - **Rough count, before the lighting story:** Miguel has 2 🟢, 4 🟠 and 1 🟡; the lane has two
   🤖 Claude and three 🤖 Auto cards. S12-D4's cards 1 and 2 are S12-T16 and S12-T17 in Sprint 12,
   and carry over only if they do not land there.
+- **The lighting story adds** 2 🟢 (L4, L8) and 4 🟠 (L1, L3, L5, L7) for Miguel, plus L2 and L6,
+  each a 🟠 of his or a 🤖 Claude card for the lane, as he picks. With it the cut is well over one
+  sprint, so the sky's cards are the first to move to Sprint 14.
 
 #### Sprint 13's cut: what E2's showcase still needs
 
@@ -342,8 +348,8 @@ The inputs check against E2's row in the [[Roadmap]].
 | Input | State |
 |---|---|
 | glTF import, the material file and buffer, bindless textures, the camera, the runtime and the scene view, cut-outs | Built |
-| The sun, the light units, HDR, exposure and a first tonemap | Decided by S12-D6, then carded by its cut |
-| The sky image, as lighting and as the background | Decided by S12-D6 (Miguel, Dec 8); the build may land in Sprint 14 |
+| The sun, the light units, HDR, exposure and a first tonemap | Decided in [[Lighting - Design]] (S12-D6, Dec 8); cards L1 to L5 |
+| The sky image, as lighting and as the background | Decided in [[Lighting - Design]] (S12-D6, Dec 8); cards L6 to L8, which may land in Sprint 14 |
 | Materials edited live in the inspector | Undecided; card 10 designs it, and the build lands in Sprint 14 or 15 |
 | Smooth edges (anti-aliasing) | Undecided, with no owner |
 | The finished image (the tonemap curve) | Undecided; E2's final image card |
@@ -351,7 +357,74 @@ The inputs check against E2's row in the [[Roadmap]].
 
 #### Sprint 13's cut: the cards
 
-**Story A · Lighting**, cut by S12-D6 into this list.
+**Story A · Lighting** ([[Lighting - Design]]), cut by S12-D6 on Dec 8 with Miguel. Numbered L1
+to L8 so the other stories keep their numbers. The sky's three cards (L6 to L8) may land in
+Sprint 14; `/sprint-plan` fits them.
+
+- L1. **T** · The HDR image and GPU zones · P1 · 🟠 Moderate · 2-3h · done: each view's colour
+  target is `Rgba16F`, and the forward pass scales by the view camera's exposure,
+  1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves
+  `Forward.frag.glsl`, and writes the window or the view's `Rgba8` display texture. Every pass gets
+  a GPU zone through `client`'s `TE_PROFILER_GPU_*` macros, skipped on the null device (ADR-013 §8,
+  amended Dec 8). Its `/card-start` settles the simple curve and the scene view's exposure
+  ([[Lighting - Design]] § *Open questions*). Shows itself: a GPU zone per pass. Tests: the
+  exposure factor at EV100 0 and 15, and the final pass's output for known HDR inputs (`[gpu]`).
+  *From the Backlog:* *`FrameRendererTests` builds `ViewDraw` positionally* and *A stale engine
+  shader asset is noticed only by a reload*. After card 7.
+- L2. **T** · The material's specular value · P2 · 🟠 Moderate, a 🤖 Claude candidate · 2-3h ·
+  done: `.tematerial` version 2 stores `specular` (`f32`, default 0.5), a version 1 file reads 0.5,
+  and the material record carries it in the padding at offset 84, so the record stays 96 bytes.
+  Import writes 0.5, and the card records whether assimp passes glTF's `KHR_materials_ior` and
+  `KHR_materials_specular` through. The inspector edits it once the asset edit path exists
+  (card 10). Tests: a version 1 file reads 0.5, a version 2 file round-trips, and the record's
+  offsets hold. Before L3.
+- L3. **T** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h · done: the
+  forward fragment stage reads every input ADR-029 §7 lists, each beside its factor: base colour,
+  the packed occlusion, roughness and metallic map in glTF's channel order, the tangent-space
+  normal with the tangent and its sign passed on from the vertex stage, and emissive, plus L2's
+  `specular`. One surface function fills one struct of inputs, which the light loop reads
+  (ADR-029 §1). It converts glTF's terms there, so the struct holds diffuse albedo, F0 and F90
+  and the lobes never see metallic ([[Lighting - Design]] § *Decided: the lit model*). New view modes show Base Colour, Roughness, Metallic and Occlusion, and Normals
+  shows the mapped normal. Khronos's MetalRoughSpheres, MetalRoughSpheresNoTextures,
+  NormalTangentTest and NormalTangentMirrorTest join the dev project as test scenes, each with its
+  licence beside it. Shows itself: the view modes. Tests: the view modes seen in a window on the
+  Khronos scenes, with captures. After L1 and L2.
+- L4. **T** · The lit model and the sun · P1 · 🟢 Deep · 4-6h · done: the forward fragment stage
+  lights each pixel with the sun through ADR-029's lobes as [[Lighting - Design]] writes them:
+  GGX, the height-correlated Smith term, Schlick with F0 = 0.08 × specular, Turquin's energy
+  compensation, and Chan's diffuse with its gloss mapping. The sun's specular uses its disk, and
+  `DirectionalLight` gains an angular diameter (default 0.53°). The DFG table (128², `Rgba16F`,
+  three channels) is rendered at startup. A visibility factor of 1 marks where shadows enter, and
+  unlit materials skip the loop. Its `/card-start` settles the roughness floor. Shows itself: the
+  table's pass has a GPU zone, and the Lit view mode shows the result. Tests: the table read back
+  at a few points against a CPU integral (`[gpu]`); the rest is a before and after capture of
+  Sponza and of MetalRoughSpheres. After L3.
+- L5. **T** · Local lights · P1 · 🟠 Moderate · 2-3h · done: the packet's point and spot lights go
+  into one light buffer in [[Lighting - Design]]'s units (I = Φ / 4π, and a spot's lumens over
+  its cone's solid angle), with Frostbite's windowed falloff and squared cone. Every pixel loops
+  over every light, the stand-in that E2b's clusters replace. Lights are interpolated by `Entity`,
+  as instances are. The renderer stats record counts the lights. Tests: the unit conversions and
+  the cone's scale and offset as headless helpers, and light interpolation beside the instance
+  cases. After L4.
+- L6. **T** · Cubemaps in the device · P2 · 🟠 Moderate, a 🤖 Claude candidate · 2-3h · done: the
+  device creates `Rgba16F` cubemaps with mips and samples them seamlessly, and a render target can
+  name one face and one mip level. The null device keeps them in its slot tables. Tests: a face and
+  a mip rendered and read back (`[gpu]`), and the null device's handles and misuse checks
+  headless. After card 2.
+- L7. **T** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h · done: `SkyLight` in
+  `core`, registered in both apps, names the sky texture and holds an intensity scale and *Draw
+  as background* (on). A scene has at most one active `SkyLight`, kept the way the main camera
+  is, and extraction puts it in the packet. With the flag on, the view draws the image behind the
+  opaque pass, scaled by the intensity and the exposure. It answers *A sun inside the sky image*
+  ([[Lighting - Design]] § *Open questions*). [[Known Issues]] D11 is fixed and deleted. Tests: the
+  one-active rule, extraction, and D11's cut-short file refused. After L1.
+- L8. **T** · The sky lights the scene · P1 · 🟢 Deep · 4-6h · done: at load and when the
+  `SkyLight`'s image changes, the image becomes an `Rgba16F` cubemap, its mips are prefiltered by
+  filtered importance sampling (32 samples, mip = perceptual roughness × the last mip), and 9
+  cosine-convolved SH coefficients are computed. The sky's specular uses Fdez-Agüera's split, and
+  its diffuse the DFG table's blue channel × the SH irradiance. Shows itself: GPU zones on the
+  prefilter passes. Tests: the SH of a uniform sky; a white furnace capture of spheres from smooth
+  to rough under a uniform grey sky, against a numerical integral of the lobes. After L4, L6 and L7.
 
 **Story B · The null device** ([[Renderer - Design]] § *The null device*):
 1. S12-T16, *The window opens with no GL context*, carried over only if it does not land in Sprint 12.
@@ -412,8 +485,8 @@ The inputs check against E2's row in the [[Roadmap]].
 14. **P** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only · done: as S12-P3, for Sprint 14's
     cut. Not before 13 is in Done.
 
-**The cut's order:** 1 and 2 → 3, and 2 → 7 → the lighting story. 4 → 5 → 6. 8 → 9. 11 on the first fire.
-13 → 14.
+**The cut's order:** 1 and 2 → 3, and 2 → 7 → L1. L1 and L2 → L3 → L4 → L5. 2 → L6. L1 → L7. L4, L6
+and L7 → L8. 4 → 5 → 6. 8 → 9. 11 on the first fire. 13 → 14.
 
 ### Story J: The null device's first half (Miguel, added Dec 8)
 

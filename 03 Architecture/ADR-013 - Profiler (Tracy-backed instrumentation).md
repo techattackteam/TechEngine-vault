@@ -28,6 +28,12 @@
   engine's own timing producers record, not a live ring, and it is built with Play (E11). No
   `TracyServer` enters the build, and Tracy stays the deep-dive path. The mechanism is in
   [[Editor - Design]] § *The Profiler panel*.
+- **Amended 2026-12-08, decision:** §8's GPU zones attach to **each pass of the frame**, was
+  "one pair per **render-graph pass**", landing "with the render graph (R1/R2)". The trigger is
+  [[Renderer - Design]]'s rule *Every feature shows itself*, which needs GPU time from the first
+  frame with more than one pass, while E2 runs on an ordered pass list and the render graph is
+  R2's. They land with the lit pass's first card, and the null device skips them. The `client`
+  home and §6's literal zone names are unchanged. S12-D6, [[Lighting - Design]].
 - **Supersedes:** **ADR-006 §5's `Profiler` classification row only** (`:233`: helper
   *service*, "owned + injected via `EngineContext`"). See §9. Every other clause of §5,
   including "profiler wraps the executor" and the F19 fix, **remains in force** and is

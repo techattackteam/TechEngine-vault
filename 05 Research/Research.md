@@ -89,6 +89,26 @@ kanban-plugin: board
 - [ ] https://cragl.cs.gmu.edu/seamless/ - **Seamless: Seam Erasure and Seam-Aware Decoupling of Shape from Mesh Resolution** | ACM SIGGRAPH Asia 2017 (Rendering)
 	Could not resolve: cragl.cs.gmu.edu and the alecjacobson.com copy of the PDF are blocked from the lane's cloud session. A web search confirms Liu, Ferguson, Jacobson and Gingold, ACM TOG 36(6), SIGGRAPH Asia 2017: seam erasure, and edge-collapse conditions that keep one seam-free texture valid at every LOD. For R7 it is the option of keeping the source's UVs and textures instead of baking a new atlas per LOD. The paper itself was not read.
 	Queued Nov 6 for R7's baked LOD atlases.
+- [ ] https://advances.realtimerendering.com/s2018/MaterialAdvancesInWWII-course_notes.pdf - **Material Advances in Call of Duty: WWII** | SIGGRAPH 2018 Advances in Real-Time Rendering in Games (Rendering)
+	Chan fits a cheap diffuse BRDF to a simulation of light bouncing between Lambertian GGX microfacets, so rough surfaces flatten and smooth ones round; it is the diffuse lobe [[Lighting - Design]] chose on Dec 8. Read in full for S12-D6 (§5 and the appendix); the slides are a separate PDF at the same path without `-course_notes`.
+- [ ] https://www.jcgt.org/published/0008/01/03/paper.pdf - **A Multiple-Scattering Microfacet Model for Real-Time Image-based Lighting** | JCGT 2019 (Rendering)
+	Fdez-Agüera adds the energy a single-scattering GGX lobe loses under sky lighting, from the split sum's own table and no other; it is the sky's specular in [[Lighting - Design]]. Read in full for S12-D6.
+- [ ] https://blog.selfshadow.com/publications/turquin/ms_comp_final.pdf - **Practical multiple scattering compensation for microfacet models** | ILM technical report, cited as 2018 and as 2019 (Rendering)
+	Turquin scales the single-scattering lobe by (1 − Ess) / Ess to restore the lost energy, which is the line Filament uses; it is the lights' energy compensation in [[Lighting - Design]]. Read in full for S12-D6; it also restates Kulla and Conty 2017.
+- [ ] https://graphics.stanford.edu/papers/envmap/envmap.pdf - **An Efficient Representation for Irradiance Environment Maps** | ACM SIGGRAPH 2001 (Rendering)
+	Ramamoorthi and Hanrahan light diffuse surfaces from 9 spherical harmonic coefficients with an average error under 3% for any lighting; it is how the sky's diffuse is stored in [[Lighting - Design]]. Read for S12-D6 at its constants and error bound.
+- [ ] https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-20-gpu-based-importance-sampling - **GPU-Based Importance Sampling** | GPU Gems 3, 2007 (Rendering)
+	Colbert and Křivánek pick each sample's source mip from its solid angle, so a few dozen samples filter an environment map; it is the sky's prefilter in [[Lighting - Design]]. A book chapter, not a paper; its equations are images, so only the prose was read for S12-D6.
+- [ ] https://arxiv.org/abs/2410.18026 - **EON: A practical energy-preserving rough diffuse BRDF** | JCGT 2025 (Rendering)
+	Portsmouth, Kutz and Hill make Oren-Nayar reciprocal and energy preserving, and OpenPBR 1.1 adopted it; [[Lighting - Design]] turned it down for Chan's on Dec 8, because it does not round smooth surfaces and gives no way to light it from a sky. Read for S12-D6 without its reference list.
+- [ ] https://faculty.digipen.edu/~gherron/references/References/ShadowAlgorithms/ParallelSplitShadowMaps.pdf - **Parallel-Split Shadow Maps for Large-scale Virtual Environments** | ACM VRCAI 2006 (Rendering)
+	Zhang, Sun, Xu and Lun split the view frustum into depth ranges with one shadow map each, the idea behind cascaded sun shadows. Queued Dec 8 for E3's shadow Design card; the link is a university copy and was not opened.
+- [ ] https://www.intel.com/content/www/us/en/developer/articles/technical/sample-distribution-shadow-maps.html - **Sample Distribution Shadow Maps** | ACM I3D 2011 (Rendering)
+	Lauritzen, Salvi and Lefohn place and size the cascades from the depth samples the frame actually has, against parallel-split's fixed ranges. Queued Dec 8 for E3's shadow Design card; Intel's article page, not opened.
+- [ ] https://developer.download.nvidia.com/shaderlibrary/docs/shadow_PCSS.pdf - **Percentage-Closer Soft Shadows** | SIGGRAPH 2005 sketch (Rendering)
+	Fernando widens the shadow filter with the distance between blocker and receiver, so shadows harden near contact. Queued Dec 8 for E3's shadow Design card; not opened.
+- [ ] https://momentsingraphics.de/I3D2015.html - **Moment Shadow Mapping** | ACM I3D 2015 (Rendering)
+	Peters and Klein store four depth moments per texel so a shadow map can be filtered like a texture, in 64 bits per texel. Queued Dec 8 for E3's shadow Design card; the author's page, not opened.
 
 
 ## Rendering 👽

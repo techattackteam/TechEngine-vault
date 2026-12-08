@@ -1,0 +1,268 @@
+# Lighting: Design
+
+> How the renderer lights a pixel: the lit model, the light units, the image and the sky. It
+> hangs off [[Renderer - Design]], R1's hub, which keeps the frame, the device and the
+> materials. Plan and ground lighting work from here.
+
+**Module:** `client` (the light loop, the passes, the sky's prefilter) · `core` (the light
+components and `SkyLight`)
+**Kind:** system
+**Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. Nothing is built yet;
+the light components exist as data and visualizers ([[Renderer - Design]] § *The light
+components as built*).
+**ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
+[[ADR-028 - Render device seam and frame packets]] §5 ·
+[[ADR-013 - Profiler (Tracy-backed instrumentation)]] §8, amended 2026-12-08
+**Product:** [[Renderer - Brief]] · **Research:** § *Sources* below,
+[[Renderer - Materials Paper Report]], [[Renderer - Clustered Shading Report]]
+
+## Purpose
+
+ADR-029 §2 splits lighting into a surface that fills inputs, lobes that reflect one light, and
+a light loop that the engine owns. This note fills in the lobes' formulas, the units every
+light is given in, the HDR image the loop writes into, and how the sky image lights the scene
+and draws behind it. E2's showcase needs a sun, a few local lights and the sky; hundreds of
+local lights wait for E2b's clusters, and shadows for E3.
+
+## Decided: the lit model
+
+| What | Call | Ref |
+|---|---|---|
+| The specular lobe | GGX with α = perceptual roughness², the height-correlated Smith visibility term in its full form with two square roots, and Schlick's Fresnel with f90 = 1. The cheaper form without roots stays out: Filament keeps it for mobile, and Heitz shows the separable form always overestimates shadowing. | S12-D6, Dec 8; § *The lit model's formulas* |
+| A dielectric's reflectance | A `specular` value from 0 to 1 on the material, default 0.5, with F0 = 0.08 × specular, as in Unreal's Default Lit. A metal's F0 is its base colour. The value fits in the material record's spare padding at offset 84, so the record stays 96 bytes; the material file takes one version step, and a version 1 file reads 0.5. | Miguel, Dec 8 |
+| What the lobes see | The surface function converts glTF's terms before lighting: diffuse albedo = base colour × (1 − metallic), F0 = lerp(0.08 × specular, base colour, metallic), and F90 = 1. The lobes read diffuse albedo, F0, F90, roughness, the normal, occlusion and emissive, and never metallic. Those are a Substrate slab's inputs, so a later layered material extends this struct instead of rewriting the lobes; the slab tree itself waits for the ADR that ADR-029's consequences name. Filament converts at the same point. | Miguel, Dec 8 |
+| The diffuse lobe | Chan's multiscattering diffuse from *Call of Duty: WWII* (2018), not Lambert. It flattens rough surfaces and rounds smooth ones, and it removes the energy the specular takes. | Miguel, Dec 8; § *Chan's diffuse* |
+| Energy compensation for the lights | Turquin's scaled lobe: the specular is multiplied by 1 + F0 × (1/Ess − 1), with Ess from the DFG table. It is Filament's form. | S12-D6, Dec 8 |
+| Energy compensation for the sky | Fdez-Agüera's split for the sky's specular, from the same table. The sky's diffuse skips its `Ed` correction, because Chan's fit already removes the specular's share. | S12-D6, Dec 8 |
+| The DFG table | 128 × 128, `Rgba16F`, rendered at startup by one fragment pass, with no compute. Red and green hold the specular's scale and bias, blue holds Chan's diffuse integrated over the hemisphere, and alpha is free. The lit pass card builds it. | S12-D6, Dec 8; § *The DFG table* |
+| Shadows | None in E2 ([[Renderer - Brief]] § *Decided*). The light loop multiplies each light by a visibility factor that is 1 in E2, which is where E3's shadows enter (ADR-029 §2). E3 gets its own Design card, which adds § *Shadows* to this note. | Miguel, Dec 8 |
+
+## Decided: lights, the image and the sky
+
+| What | Call | Ref |
+|---|---|---|
+| Point light units | Luminous intensity I = Φ / 4π, from the component's lumens. | ADR-029 §6; § *Light units and falloff* |
+| Spot light units | I = Φ / (2π(1 − cos θ)), with θ the component's outer half angle, so a narrower cone is brighter, as in Unreal. Frostbite's Φ / π was turned down. | Miguel, Dec 8 |
+| Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
+| The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
+| Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
+| Light interpolation | Lights are interpolated by `Entity`, as instances are. The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8 |
+| The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
+| The sky | A `SkyLight` component, as Unreal names it. It holds the sky image, an intensity scale and *Draw as background*, on by default. A scene has at most one active `SkyLight`, kept the way the main camera is kept. | Miguel, Dec 8 |
+| The sky's prefilter | At load, on the GPU, into an `Rgba16F` cubemap: one pass turns the equirect image into a cube, then each mip is filtered for a roughness by filtered importance sampling, and the same work yields 9 spherical harmonic coefficients for the diffuse. The device gains cubemaps and render targets of one face and one mip level. | S12-D6, Dec 8; § *The sky* |
+| GPU zones | They land with the lit pass's first card, one per pass on the ordered pass list. The null device skips them. | Miguel, Dec 8; ADR-013 §8, amended 2026-12-08 |
+| The order | The image and the zones, then the surface, then the lit model with the sun, then local lights, then the sky. The clusters stay E2b's. | Miguel, Dec 8 |
+| The surface comes first | The forward pass reads every input of the standard material (ADR-029 §7) before any light uses them, and view modes show each input. Khronos's MetalRoughSpheres and normal tangent test models are the test scenes: fixed materials across the whole metallic and roughness grid, under lights that the inspector already edits live. | Miguel, Dec 8 |
+
+## The light loop
+
+```mermaid
+flowchart LR
+    S["Surface inputs<br/>base colour, roughness, metallic,<br/>specular, normal, occlusion"] --> L
+    Sun["The sun<br/>lux, disk for specular"] --> L["Light loop<br/>per light: falloff, cone,<br/>visibility = 1 in E2"]
+    B["Light buffer<br/>point and spot"] -->|"E2: every light"| L
+    B -.->|"E2b: the cluster's lights"| L
+    L --> Lo["Lobes<br/>Chan diffuse, GGX specular,<br/>Turquin compensation"]
+    Sky["Sky<br/>prefiltered cube, SH, DFG"] --> A["Ambient term<br/>Fdez-Agüera specular,<br/>SH × DFG blue"]
+    Lo --> O["HDR colour × exposure"]
+    A --> O
+    O --> F["Final pass<br/>tonemap, sRGB encode"]
+```
+
+- **The sun is its own term**, outside the light buffer. That answers the fifth question of
+  [[Renderer - Clustered Shading Report]] before E2b asks it.
+- **The visibility factor is a multiply by 1 in E2.** It costs nothing and marks the one place
+  E3 changes. No lobe sees it (ADR-029 §2).
+- **Unlit materials skip the loop** (ADR-029 §3) but still take the exposure, so an unlit
+  emissive and a lit surface share one brightness scale.
+
+## The lit model's formulas
+
+Each formula below was checked against its source on Dec 8 (§ *Sources*).
+
+- **D**, GGX: α² / (π((n·h)²(α² − 1) + 1)²), with α = roughness² (Burley 2012, Walter 2007).
+- **V**, height-correlated Smith: 0.5 / (NoL · sqrt(NoV²(1 − α²) + α²) + NoV · sqrt(NoL²(1 − α²) + α²)).
+  It is Heitz 2014's Eq. 99 with GGX's Λ (Eq. 72) divided by 4·NoL·NoV, expanded by hand.
+- **F**, Schlick: F0 + (1 − F0)(1 − VoH)⁵.
+- **Energy compensation:** specular × (1 + F0 × (1/Ess − 1)). Turquin 2019 Eq. 8 to 10 with
+  F_ms = F0; Filament writes the same line.
+- **The sky's specular** (Fdez-Agüera 2019, Listing 1): FssEss = F0·a + b from the table,
+  Ess = a + b, Favg = F0 + (1 − F0)/21, Fms = FssEss·Favg / (1 − Favg(1 − Ess)), and the
+  result is FssEss × radiance + Fms × (1 − Ess) × irradiance. The paper calls it exact for a
+  uniform sky and poor for narrow lights, which is why the lights use Turquin's form.
+- **Roughness has no floor yet.** Filament clamps to 0.089 for half floats and Frostbite to
+  0.045 in full floats (§ *Open questions*).
+
+## Chan's diffuse
+
+From Chan's course notes, § 5.8 and the appendix's `Diffuse_Multiscattering_Primary`, with
+g the gloss from 0 (rough) to 1 (smooth):
+
+- Fd0 = LdotH + (1 − LdotH)⁵, the rough end.
+- Fd1 = lerp(1, 0.25, (1 − NdotL)⁵) × lerp(1, 0.25, (1 − NdotV)⁵), the smooth end.
+- Fd = lerp(Fd0, Fd1, saturate(2.2g − 0.5)) + A × exp2(−B × sqrt(NdotH)) × LdotH, with
+  A = 34.5g² − 59g + 24.5 and B = max(73.2g − 21.2, 8.9), the retroreflective bump.
+- The lobe is albedo / π × Fd.
+
+**Gloss comes from roughness.** Chan's notes define α² = 2 / (1 + 2^(18g)) (Eq. 2, with the
+slides' errata), so g = log2(2/α² − 1) / 18, clamped to 0 and 1. The inversion is S12-D6's
+algebra, not Chan's, and the lit model card checks it. A perceptual roughness of 0.5 gives
+g ≈ 0.28.
+
+**What the fit assumes** (§ 5.9): F0 = 4% and a diffuse albedo of 1 in the simulation it was
+fitted to. A material whose `specular` sits far from 0.5 drifts slightly from it.
+
+**Why Chan and not the others.** Chan's own comparison (§ 5.4): Oren-Nayar, and so EON,
+"becomes Lambertian for smooth surfaces" and does not round them, and Burley's albedo exceeds
+one. Lambert does neither, and Sponza is mostly rough stone, plaster and fabric, where the
+flattening shows. No source says how to light Chan's lobe from a sky, so this note does it
+the way HDRP does it for Burley: through the DFG table's third channel.
+
+## The DFG table
+
+The sky lights a point from every direction. Karis's split sum (2013, Eq. 7) breaks that
+integral into a prefiltered sky, which depends on the sky, and the BRDF's own integral, which
+depends only on the lit model. The DFG table holds the second part, once for the engine.
+
+| Channel | Holds | Read by |
+|---|---|---|
+| Red, green | The specular's scale and bias to F0 for a view angle and a roughness. Their sum is Ess. | The sky's specular, and every light's energy compensation |
+| Blue | Chan's diffuse integrated over the hemisphere, for a view angle and a gloss | The sky's diffuse, × the SH irradiance |
+| Alpha | Free | |
+
+- **Why 16-bit floats:** Karis and Filament both found 8 bits too coarse. The device has no
+  two-channel float format, so `Rgba16F` costs nothing over RG16F here.
+- **Why at startup:** a change to the lit model cannot leave a stale file behind, which a
+  committed asset could, as `Shape.teshader` once did. A 128² fragment pass takes a few
+  milliseconds. Frostbite uses the same size.
+- **The blue channel is the part no source checks.** The sky card proves it with a white
+  furnace test: a uniform grey sky must light smooth to rough spheres at the brightness that
+  a numerical integral of Chan's lobe gives.
+
+## Light units and falloff
+
+| Light | The component holds | The loop uses |
+|---|---|---|
+| `DirectionalLight` | `illuminance` in lux, `color`, an angular diameter (new, default 0.53°) | E⊥ × NoL; the specular's direction moved onto the disk |
+| `PointLight` | `luminousPower` in lumens, `range` | I = Φ / 4π |
+| `SpotLight` | the point light's fields, inner and outer half angles | I = Φ / (2π(1 − cos θ_outer)) |
+
+- **Distance:** 1 / max(d², 0.01²) × saturate(1 − (d²/r²)²)², with r the component's range
+  (Frostbite's `getDistanceAtt`, Filament's Listing 21). Karis divides by d² + 1 instead, in
+  Unreal's centimetres.
+- **Cone:** saturate(cos × scale + offset)², with scale = 1 / max(0.001, cos inner − cos outer)
+  and offset = −cos outer × scale, both computed once per light on the CPU.
+- **The sun's disk** (Frostbite Listing 6): with D the sun's direction and R the reflected
+  view, the specular's light direction is R inside the disk and otherwise the disk's closest
+  edge. The diffuse treats the sun as a point. Filament skips the disk as not worth its cost;
+  it is a dot, a normalize and a select for one light.
+- **The spot's coupling is deliberate:** narrowing a cone in lumens makes it brighter, as in
+  Unreal. Unreal's candela mode, which keeps the brightness, is not offered.
+
+## The image
+
+- **Targets:** each view's colour target becomes `Rgba16F`; depth stays `Depth32F`.
+- **Exposure:** the camera's EV100 (already on `Camera`, default 0) scales the lit colour by
+  1 / (1.2 × 2^EV100). The 1.2 is 78 / (100 × 0.65), the saturation-based sensitivity with
+  a lens attenuation of 0.65 (Frostbite `convertEV100ToExposure`, Filament § 8.1).
+- **The final pass** reads the HDR target and writes the window or the view's display
+  texture: a simple tonemap, then the sRGB encode that the forward fragment stage does today
+  ([[Renderer - Design]] § *Decided*, *Where linear becomes sRGB*). Blending then happens on
+  linear values. E2's final image card replaces the curve and adds what else the finished
+  image needs.
+- **What shows the cost:** one GPU zone per pass from the first card, so the final pass, the
+  forward pass, the grid and the shapes each show their own time.
+
+## The sky
+
+```mermaid
+flowchart LR
+    I["Sky image<br/>2D RGB9E5, equirect"] -->|"SkyLight names it"| C["Equirect to cube<br/>one pass per face"]
+    C --> M["Specular mips<br/>filtered importance sampling,<br/>one roughness per mip"]
+    C --> H["9 SH coefficients<br/>cosine-convolved"]
+    M --> A["Ambient term"]
+    H --> A
+    T["DFG table"] --> A
+    C --> BG["Background<br/>if Draw as background"]
+```
+
+- **When:** at load and whenever the `SkyLight`'s image changes. E3's moving sun reruns the
+  same passes, which is why the prefilter is not done at import: Frostbite also prefilters at
+  runtime because time of day changes the sky.
+- **The mips:** at least 256² for mirror-like surfaces (Frostbite). Mip = perceptual roughness
+  × the last mip (Filament). Each texel's sample picks its source mip from the sample's solid
+  angle, Ωs = 1/(N × pdf) (Colbert and Křivánek), so 32 samples suffice where plain importance
+  sampling needs about a thousand (Frostbite uses 32; Karis's reference code uses 1024).
+- **The SH:** 9 coefficients, with an average error under 3% for any sky (Ramamoorthi and
+  Hanrahan 2001). They are pre-convolved with the cosine lobe, as Filament does.
+- **Cubemaps, not equirect mips:** all of Unreal, Frostbite and Filament store cubes, and an
+  equirect image stretches at its poles. GL 4.6 filters across cube faces, which answers the
+  reason Colbert and Křivánek gave for avoiding them.
+- **Intensity:** the sky's luminance in cd/m² is the image's value times the `SkyLight`'s
+  scale, as in Unreal.
+- **[[Known Issues]] D11** (a cut-short `.hdr` imports as a black sky) fires with the sky card,
+  which carries its fix.
+
+## Shadows
+
+None in E2. E3's Design card writes this section. Its starting reading, queued in
+[[Research]] on Dec 8: Zhang et al. 2006 (parallel-split shadow maps), Lauritzen et al. 2011
+(sample distribution shadow maps), Fernando 2005 (percentage-closer soft shadows), Peters and
+Klein 2015 (moment shadow maps), and Unreal's *Virtual Shadow Maps* documentation, which
+Unreal now uses by default in place of cascades.
+
+## The baseline
+
+| Decision | Unreal | Unity | Frostbite | Filament | TechEngine |
+|---|---|---|---|---|---|
+| Diffuse | Lambert in Default Lit; Chan's 2024 model in Substrate, EON as an option | Burley in HDRP, Lambert in URP | Burley, renormalized | Lambert | Chan 2018 |
+| Sky diffuse with a non-Lambert lobe | Not found | A Disney channel in HDRP's DFG table | A Disney channel in its DFG table | Not needed | A Chan channel in the DFG table |
+| Energy compensation | Not documented for Default Lit; Substrate "ensures energy preservation" | HDRP applies it | Not covered | Turquin's form | Turquin's and Fdez-Agüera's |
+| Dielectric F0 | `Specular`, 0.08 × s; Substrate takes F0 | Fixed 4% in URP | `reflectance`, 0.16 × r² | `reflectance`, 0.16 × r² | `specular`, 0.08 × s |
+| Spot lumens | Over the cone's solid angle | Not read | Φ / π | Both offered | Over the cone's solid angle |
+| Sun | Lux | Lux | Lux, a 0.53° disk | Lux, a point | Lux, a 0.53° disk |
+| Sky | SkyLight, cd/m² | Not read | Runtime prefilter, 32 samples | Offline or runtime | `SkyLight`, prefiltered at load |
+
+Unity's columns rest on its public `Lit.hlsl`, `BSDF.hlsl`, `PreIntegratedFGD.hlsl` and URP's
+`BRDF.hlsl` and `Lighting.hlsl`, read on Dec 8. Unreal's source is private, so its diffuse
+rows rest on a blog that quotes `BRDF.ush` and on a forum quote of an Epic commit.
+
+## Sources
+
+Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says otherwise.
+
+| Source | Read how |
+|---|---|
+| Karis 2013, *Real Shading in Unreal Engine 4* | The notes' text, downloaded and extracted |
+| Lagarde and de Rousiers 2014, *Moving Frostbite to PBR 3.0*, v3.2 | The notes' text, downloaded and extracted |
+| Heitz 2014, Walter et al. 2007, Burley 2012 | The papers' text |
+| Turquin 2019, Fdez-Agüera 2019 | The papers' text |
+| Chan 2018, *Material Advances in Call of Duty: WWII* | The course notes and the slides' text |
+| Ramamoorthi and Hanrahan 2001 | The paper's text, for the constants and the error bound |
+| Colbert and Křivánek 2007, GPU Gems 3 ch. 20 | The web chapter; its equations are images, so only the prose was read |
+| Portsmouth, Kutz and Hill 2025, EON | The arXiv HTML, without its reference list |
+| Filament, *Physically Based Rendering in Filament* | The web document, `main/filament.html` |
+| Unreal, Unity HDRP | The physical light unit pages, and Unreal's Substrate overview |
+| Kulla and Conty 2017 | Not read; Turquin § 2 restates its formulas and table sizes |
+| Chan 2024, Unreal's current diffuse | Not available; Unreal's source cites it as unpublished |
+
+## Open questions
+
+- **The roughness floor.** Frostbite clamps to 0.045 and Filament to 0.089. Owner: the lit
+  model card.
+- **The simple tonemap's curve** until the final image card, and **the scene view's
+  exposure**, since the scene view's fly camera has no `Camera` to read one from. Owner: the
+  image card.
+- **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
+  `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
+  card.
+- **Whether assimp passes glTF's `KHR_materials_ior` and `KHR_materials_specular` through.**
+  Until someone checks, import writes `specular` = 0.5. Owner: the material specular card.
+
+## References
+
+- The forward stages the lit model card rewrites:
+  `engine/assets/client/shaders/Forward.frag.glsl`, `ForwardCommon.glsl`.
+- The light components: `engine/core/include/TechEngine/core/light/`.
+- The view targets: `engine/client/src/render/ViewTargets.cpp:111` (`Rgba8` today).
+- The exposure that nothing reads yet: `engine/core/include/TechEngine/core/camera/Camera.hpp:22`.
