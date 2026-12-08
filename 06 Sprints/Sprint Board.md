@@ -55,7 +55,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h · week 2, Tue to Thu (planned Tue Dec 8)
 
 
 ## 👀 Review / Demo
@@ -64,6 +63,11 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h: vault `72bc4f3`, **Dec 8**. Sprint 13's goal is E2's lit frame, and its cut holds fourteen drafts beside the lighting story that S12-D6 cuts (the Sprint 12 note, § *Sprint 13's cut*). Story I goes on with S12-D6, then S12-P3.
+	- **The lighting left the prep, at Miguel's call:** he wanted it planned properly in its own design note, so S12-D6 now owns the lit model, the light units, HDR, the sky image and this card's GPU zones clause.
+	- **"A Design card for T9" had no brief to stand on:** Cinematics has none, so the cut orders `/brief cinematics` before the camera paths design. The inputs check also found live material editing undesigned, so the asset edit path is designed in Sprint 13; anti-aliasing still has no owner.
+	- **Sprint 12 grew by two cards:** S12-D4's cards 1 and 2 became S12-T16 and S12-T17 (Story J). Grooming dropped five [[Backlog]] entries, lowered one and kept nine.
+	- *Retro:* Claude first proposed lighting the local lights through a plain loop that the clusters would later replace, a bolt-on Miguel turned down. It also warned about pace on a holiday by counting closed cards, and argued E2's sprint count as over-scope; Miguel corrected both, as he has before on the count.
 - [x] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h: #260 (`78931f43`), **Dec 8**. The editor draws ImGui's vector font and scales its style and font by the window's content scale, read once after `startClient()` ([[Editor - Design]] § *Decided*). Story F ends here, and with it the sprint's last build card.
 	- **At 100% the card changes nothing you can see:** both of Miguel's monitors run at 100% (96 DPI), which is why the editor already looked right. Before the card, nothing read the scale, and ImGui picked its 13 px bitmap font because the expected size was under 15.
 	- **The typeface left the card at `/card-start`,** at Miguel's call, although S12-D2 had already unblocked it. It now waits for the game UI's font work ([[Backlog]]). The game UI may use SDF fonts, but ImGui's on-demand glyphs do not need them.

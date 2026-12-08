@@ -266,7 +266,7 @@ run in order: card 1, card 2, then card 3. Card 1 is a candidate for the lane, w
 
 ### Story I: Prepare Sprint 13 (standing)
 
-- [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 13's goal and draft cut into this sprint note, and the cut holds
   a Design card for T9, camera paths, which settles how playback starts and whether keys are child
   entities ([[Capability Map]] § *Cinematics*). When GPU zones land moved to S12-D6 on Dec 8, with
@@ -458,7 +458,9 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
   and the runtime stay Lit by S12-D1. Miguel's windowed check saw Wireframe and Normals.
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.
-- [ ] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it.
+- [ ] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it. The cut
+  is in: S12-D3, vault `72bc4f3`, Dec 8. S12-D6 still adds the lighting story, and S12-P3 has not
+  run.
 
 ## Capacity note
 
