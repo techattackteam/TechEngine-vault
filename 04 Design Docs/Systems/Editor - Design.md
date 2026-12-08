@@ -19,6 +19,7 @@ inspector (S10-T2, #182 `a6c832f`), and so are the inspector's Local and World m
 #188 `1ac607d`), and its asset picker (S10-T8, #190 `6764a8a`). File → Export is built (S10-T3, #179 `0dcbc1f`), and so is the console, its
 sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`). The scene view's gizmo is
 built (S12-T9, #255 `45930db8`), and its toolbar now sets Local or World for the inspector too.
+Panels declare their shortcuts as data (S12-T10, #259 `fca00a30`).
 Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08) against engine
 `eda496d0`, and nothing of them is built.
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
@@ -103,6 +104,7 @@ message. This note says how those messages are shaped.
 | A gizmo drag is one undo step | Main numbers each drag, and every per-frame command of that drag carries the number. `EditSession::record` keeps only an entity's first record in a gesture, so a drag leaves one `LocalTransformRecord` per entity, holding its value from before the drag. Gesture 0 keeps every record, as the inspector's drags still do. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | The gizmo moves the topmost selection | The gizmo sits on the active entity. Its change is applied in world space to every topmost selected entity, the rule that hierarchy moves and deletes follow. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | One transform space for the editor | The scene view's toolbar sets Local or World, and the gizmo and the inspector's `Transform` both follow it. The inspector has no switch of its own, so S10-T6's *Mode* row is gone. | Miguel, 2026-12-06 (S12-T9), § *The gizmo as built* |
+| Shortcuts are data on their panel | A panel declares each shortcut as a chord, a scope and an action (`Panel::addShortcut`), the way it declares style vars. `Panel::draw` runs them through `ImGui::Shortcut` after `Begin` and before `onDraw`, and only while the panel is visible, so a hidden tab's shortcuts never fire. There are two scopes: Focused (the panel or a window inside it has focus) and Global. A hover scope waits for a shortcut that needs one, because ImGui has no hover route. Shortcuts that belong to no panel, such as Ctrl+S, are in `PanelsManager`'s own list. ImGui drops a letter chord with no modifier while a text field is active and matches modifiers exactly, so an action checks only its own state. A shortcut with a visible label, such as a tooltip or a menu item, names its chord in one constant that both read. ImGui's per-item `SetNextItemShortcut` is not used: it would split shortcuts between widgets and lists, and its tooltip flag is still beta in 1.93. | Miguel, 2026-12-08 (S12-T10 `/card-start`) |
 | Background tasks report to a board | A job that runs for the editor (a create, for now) registers an entry on one `BackgroundTasks` board, reports its steps there and finishes it. Main copies the board each frame, and a report wakes main once until main copies it, as the console does. The board replaces `m_importBatches` as the list of running jobs. Progress never goes through the snapshot, so a step costs no publish. | Miguel, 2026-12-08 (S12-D5), § *Background tasks* |
 | Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
 | A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
@@ -712,8 +714,8 @@ in `cmake/deps.cmake`, because its last tag (1.83) predates our ImGui.
   move is not counted twice. `Transform::setWorld(const Mat4&)` converts on the simulation thread
   through `Scene::fromWorldToLocal`, so a child's drag writes its local transform.
 - **The toolbar.** Move, Rotate, Scale, the Local/World toggle and Snap, over the image's top-left
-  corner. W, E and R switch the operation while no text is being typed and Ctrl and Alt are up;
-  S12-T10 moves them onto its shortcut system. ImGuizmo always scales in local space.
+  corner, each with a tooltip. W, E and R are the scene view's Global shortcuts (§ *Decided*), and
+  they never switch the operation during a drag. ImGuizmo always scales in local space.
 - **Snapping.** 1 m, 15 degrees and 0.1 for a scale, doubled with Shift and halved with Ctrl.
   ImGuizmo snaps the distance from where the drag started, not to a world grid.
 - **Two ImGuizmo gotchas.** `ImGuizmo::BeginFrame()` runs right after `ImGui::NewFrame()`, because

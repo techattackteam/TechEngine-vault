@@ -50,9 +50,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h · after S12-T9 · first to move to Sprint 13 if the sprint gets tight
-- [ ] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h
-
 
 ## 👀 Review / Demo
 
@@ -60,6 +57,17 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h: #259 (`fca00a30`), **Dec 8**. Each panel declares its shortcuts as a chord, a scope and an action, `Panel::draw` runs them through `ImGui::Shortcut`, and W, E, R, F, Delete, F2 and Ctrl+S moved onto it ([[Editor - Design]] § *Decided*). Story E ends here, and no card waits on it.
+	- **The lean's three scopes became two at `/card-start`:** ImGui 1.93 has no hover route, and none of the seven keys needed one. Ctrl+S belongs to no panel, so `PanelsManager` holds its own list. v1 had nothing to port: its panels polled every key each frame and compared them by hand.
+	- **Tooltips that name each key went past the card, at Miguel's request:** the gizmo buttons and the Local/World toggle gained tooltips, and every visible chord label now reads one named constant, replacing the hand-written "F2", "Del" and "Ctrl+S". ImGui's `SetNextItemShortcut` was turned down, because it would split shortcuts between widgets and lists, and its tooltip flag is still beta on ImGui's master.
+	- **Two behaviours changed:** Shift with W, E or R no longer switches the gizmo, because ImGui matches modifiers exactly, and the hierarchy's menu shows "Delete" where it showed "Del". The Escape reads inside modal popups stay plain key reads, as a dialog's cancel key rather than a panel shortcut.
+	- *Retro:* `/card-review` caught two unrelated `Panel.hpp` comments deleted, and both were restored before the merge. Claude wrote the scaffold, the tests and the tooltips; Miguel filled `ShortcutList::run()`. `Startup.tescene` rode along for the fourth card running, the PR has no body or review conversation, and Delete, F2 and Ctrl+S are not recorded as checked in a window.
+- [x] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h: vault `9a4587f`, **Dec 8**. Every background task reports its steps to a board that main copies each frame, and the three oldest show as toasts in the bottom-right corner, with the rest in a *Background Tasks* window ([[Editor - Design]] § *Background tasks*, [[Content Pipeline - Design]] § *A create's progress*). The card cut three cards for Sprint 13 into the Sprint 12 note, which S12-D3 carries into the cut. Story G ends here.
+	- **"One window for several creates" became toasts and a window,** at Miguel's call, and the board serves any background task, not only creates.
+	- **"The channel" had no referent:** no job could reach main except through the log. The snapshot was turned down, because every step would republish the whole index. The board replaces `m_importBatches`, which never shrank during a session.
+	- **assimp's `ProgressHandler` covers only the read:** baking, encoding and writing are the engine's own code, so they report themselves. The four steps take equal shares of the bar until the first Bistro import is measured.
+	- **Cancel joins the build as card 3,** with [[Known Issues]] D9's fix; card 1 already fires D9's trigger.
+	- *Retro:* Claude took four small UI calls on its own (a bar that never animates, a *Done* toast that counts among the three, a new *Window* menu, equal step weights), listed in chat for Miguel to reverse. The first push was rejected by the lane's morning commit and rebased, so `32571af` became `9a4587f`.
 - [x] **S12-T8** · View modes · P2 · 🟠 Moderate · 2-3h: #258 (`eda496d0`), **Dec 7**. Each view's record names a `ViewMode`, render writes it into the frame uniforms, the forward fragment stage branches on it, and Wireframe draws through a second set of the nine pipelines with a Line fill mode ([[Renderer - Design]] § *The view modes as built*). Story D ends here, and with it the sprint goal's last card.
 	- **The pick moved off the toolbar after the first windowed check,** at Miguel's call, into the *Debug* section of a new editor *Renderer* panel, and the card's clause was rewritten the same day. The renderer's settings asset was turned down as its home, because it ships to the runtime and applies to every view. The renderer's stats will show in the same panel ([[Backlog]]), so the Profiler panel no longer shows a live FPS ([[Editor - Design]] § *The Profiler panel*).
 	- **No artifact said how a mode reaches the shader:** `/card-start` chose one uniform over a define per mode, and the device gained a fill mode that every bind applies ([[Renderer - Design]] § *Decided*).

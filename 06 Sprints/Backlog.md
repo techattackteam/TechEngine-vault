@@ -548,6 +548,12 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/low · **The scene view's Global shortcuts during Play**: W, E, R and F are Global
+  shortcuts of the scene view ([[Editor - Design]] § *Decided*). While Playing, a game view docked
+  beside a visible scene view would pass W to the game and switch the gizmo at the same time. The
+  key reads before S12-T10 did the same. Whether the scene view's Global shortcuts give way while
+  the game view has focus is the Play card's call. Found by S12-T10's `/card-review` (Dec 8).
+  **Trigger:** E11's Play card.
 - #prio/low · **A stale engine shader asset is noticed only by a reload**: the startup import creates
   missing engine shaders but never compares an existing `.teshader` with its `.glsl` sources. A
   source edited without *Reload shaders* leaves the committed asset behind, and the bake packs the

@@ -137,12 +137,14 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   entity to move, rotate and scale it, in local or world space, by [[Editor - Design]] § *Decided*.
   A child's drag writes its local transform. How a drag becomes undo steps is settled at
   `/card-start`. Miguel's windowed check.
-- [ ] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h ·
   done: the lean below becomes a row in [[Editor - Design]], each panel declares its shortcuts as
   data, and W, E and R switch the gizmo's modes through it, with Ctrl+S, Delete, F2 and F moved onto
   it. After S12-T9. *From the Backlog (lean, Nov 21): each panel declares its shortcuts as data
   (chord, scope, action) the way it declares style vars, and `Panel::draw` runs them through
-  `ImGui::Shortcut`, with three scopes: focused, hovered or focused, and global.*
+  `ImGui::Shortcut`, with three scopes: focused, hovered or focused, and global.* Closed Dec 8
+  (#259, `fca00a30`) with two scopes, focused and global ([[Editor - Design]] § *Decided*). Story E
+  ends here.
 
 ### Story F: Editor refinement
 
@@ -161,11 +163,13 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
   Notes]] § *Test tiers*) leave `[gpu]`, and cuts the build cards for Sprint 13. Closed Dec 7
   (vault `8b4366b`): [[Renderer - Design]] § *The null device*, ADR-028 §6 amended, 52 of 111
   `[gpu]` cases leave, and three cards below.
-- [ ] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h ·
+- [x] **S12-D5** · How a create shows its progress · P3 · 🟠 Moderate · 2-3h ·
   done: [[Content Pipeline - Design]] decides how a model or mesh create reports what it reads and
   writes to main (the channel, the steps, one window for several creates), and cuts the build
   cards. The fired Backlog entry *Cancel an import* uses the same assimp `ProgressHandler`; the
-  card says whether it joins the build.
+  card says whether it joins the build. Closed Dec 8 (vault `9a4587f`): [[Editor - Design]]
+  § *Background tasks* and [[Content Pipeline - Design]] § *A create's progress*. Cancel joins as
+  card 3 of the cut below.
 
 #### S12-D4's cut for Sprint 13
 
