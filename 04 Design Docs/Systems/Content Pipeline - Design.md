@@ -46,6 +46,9 @@ The asset browser is designed (2026-11-21, S11-D3) against `a4c65ce`, and nothin
 The same card removed re-import from the design: a create always writes a new copy
 (§ *The asset browser*). S11-T17 (#224, 2026-11-21) removed the re-import code.
 
+A create's progress is designed (S12-D5, 2026-12-08) against `eda496d0`, and nothing of it is
+built (§ *A create's progress*).
+
 **ADRs:** [[ADR-025 - Content packs (.tepack and the runtime load path)]] §6 ·
 [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §9 (amended 2026-11-09) ·
 [[ADR-026 - Reference fields and scene-held acquires]] §2 §3 ·
@@ -97,6 +100,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | The asset browser lists the assets folders | Every file and folder under the three sides, listed by the simulation thread in the asset index's own walk and published in the snapshot. No file watcher: *Refresh* re-lists. Only an engine file warns when it cannot be read. | S11-D3, 2026-11-21; Miguel, 2026-11-21 (S11-T19, #225); § *What the browser lists* |
 | Two panes, breadcrumbs, a grid with a box | A folder tree and the open folder's tiles, each with a drawn badge for its kind. Ctrl, Shift and box selection on the grid. The open folder is remembered in the layout, and a folder that is gone opens its closest listed ancestor. | Miguel, 2026-11-21 (S11-D3); the badge and the open folder 2026-11-21 (S11-T20); § *The browser panel* |
 | Each create kind is a creator | One `AssetCreator` class per kind, listed by the panel, behind one shared dialog with a typed name. Model, mesh and sky names are typed too. | Miguel, 2026-11-23 (S11-T21); § *Creators* |
+| A create reports its steps | Every model, mesh and sky create is a background task: its toast says what it reads or writes, and its bar moves as the work is done. The importers report; the board, the toasts and the window are the editor's ([[Editor - Design]] § *Background tasks*). | Miguel, 2026-12-08 (S12-D5); § *A create's progress* |
 | The browser drags to three targets | The scene view and the hierarchy place a model or mesh; an inspector asset field takes an asset of its type. | Miguel, 2026-11-21 (S11-D3); § *Dragging from the browser* |
 | Delete is permanent, after a warning | The warning lists every file that names the asset. A reference to an asset no file holds loads as absent, with a warning. | Miguel, 2026-11-21 (S11-D3); built by S11-T24 (#239), § *Deleting an asset as built*; [[Resources - Design]] § *Decided* |
 | The texture file | A `.tetexture` holds one 2D image in its GPU format, with every mip, its wrap and its filter. No ADR: a wrong format costs a version bump and a re-import. | S10-D11, 2026-11-10; § *The texture file* |
@@ -728,6 +732,36 @@ path. Nothing in the editor edits it yet.
   assets again on the simulation thread. It is not a job, because the file is small.
 - **The entry is hidden under `assets/server`**, because the inspector's picker refuses a server
   asset, so a server material could never be assigned.
+
+### A create's progress
+
+Designed by S12-D5 on 2026-12-08. On Nov 23 Miguel asked for a progress bar and a line saying
+what is being read or written. The board, the toasts and the window are [[Editor - Design]]
+§ *Background tasks*; this section says what a create reports.
+
+- **The importers report, not the command.** The job passes a reporter to
+  `ModelImporter::importFile` or `TextureImporter::importSky`, and `ModelImporter` hands it on to
+  `MaterialImporter::write`. A report names the step and the file: *Encoding wall_normal (12 of 69)*.
+- **A model or mesh create has four steps**, each an equal share of the bar:
+  1. *Reading* the source, in assimp's `ReadFile`. assimp's `ProgressHandler` gives a fraction
+     where the format's importer reports one; otherwise the bar waits at the step's start.
+  2. *Baking* each mesh, in `readMeshes` or `readMergedParts`, counted over the source's meshes.
+     MikkTSpace and the re-weld run here.
+  3. *Encoding* each texture, in `MaterialImporter::write`'s texture loop, counted over the plan's
+     textures. The BC7 encode runs here.
+  4. *Writing* the materials, the meshes and the root asset, counted over those files.
+- **A sky create has two:** *Decoding* the `.hdr`, then *Encoding* its mips and writing the file.
+- **assimp's report covers only the read.** Steps 2 to 4 are the engine's own code, which assimp
+  never sees, so they report themselves. How finely assimp v6.0.5 reports a glTF read is not
+  checked; it may jump from start to end.
+- **Equal shares are a guess.** The import time has no number yet ([[Content Pipeline - Brief]]
+  § *Numbers*), so the first Bistro import should weight the steps by what it measures.
+- **The end.** A failed create ends its task with the error its log line already gives. A
+  success ends it after the job submits `RefreshAssetsCommand`, so the browser lists the files
+  about when the toast says *Done*.
+- **Cancel joins later**, as its own card. The report points are where a cancel is seen, and
+  `ProgressHandler::Update` returning false stops a read. A cancelled create removes its claimed
+  folder through `removeUnfinishedFolder`, as a failed one does.
 
 ### Dragging from the browser
 

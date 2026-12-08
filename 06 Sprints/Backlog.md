@@ -699,7 +699,8 @@ groups are kept, because they show where future work will land.
   source holds the close until assimp returns ([[Content Pipeline - Design]] § *The import*).
   assimp's `ProgressHandler` can stop a read. Found at S10-T15 (#194) on Nov 9, 2026.
   **Trigger:** the asset browser's import, or the first close that waits long enough to notice.
-  **Fired Nov 21:** S11-D3 left it out of the browser's first cut.
+  **Fired Nov 21:** S11-D3 left it out of the browser's first cut. Card 3 of S12-D5's cut for
+  Sprint 13 takes it ([[2026-11 Sprint 12 - Renderer Groundwork]]).
 - #prio/medium · **A showcase that shows Sponza must credit it**: S10-T16 (#196) added
   `Sponza.gltf`, `Sponza.bin` and its import to `projects/dev/assets/client`, about 14.5 MB, by
   Miguel's choice. Since S11-T1 (#220) the sample's `LICENSE.md` and `README.md` sit beside it in

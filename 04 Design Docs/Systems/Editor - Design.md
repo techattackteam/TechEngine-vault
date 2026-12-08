@@ -19,6 +19,8 @@ inspector (S10-T2, #182 `a6c832f`), and so are the inspector's Local and World m
 #188 `1ac607d`), and its asset picker (S10-T8, #190 `6764a8a`). File → Export is built (S10-T3, #179 `0dcbc1f`), and so is the console, its
 sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`). The scene view's gizmo is
 built (S12-T9, #255 `45930db8`), and its toolbar now sets Local or World for the inspector too.
+Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08) against engine
+`eda496d0`, and nothing of them is built.
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -101,6 +103,9 @@ message. This note says how those messages are shaped.
 | A gizmo drag is one undo step | Main numbers each drag, and every per-frame command of that drag carries the number. `EditSession::record` keeps only an entity's first record in a gesture, so a drag leaves one `LocalTransformRecord` per entity, holding its value from before the drag. Gesture 0 keeps every record, as the inspector's drags still do. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | The gizmo moves the topmost selection | The gizmo sits on the active entity. Its change is applied in world space to every topmost selected entity, the rule that hierarchy moves and deletes follow. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | One transform space for the editor | The scene view's toolbar sets Local or World, and the gizmo and the inspector's `Transform` both follow it. The inspector has no switch of its own, so S10-T6's *Mode* row is gone. | Miguel, 2026-12-06 (S12-T9), § *The gizmo as built* |
+| Background tasks report to a board | A job that runs for the editor (a create, for now) registers an entry on one `BackgroundTasks` board, reports its steps there and finishes it. Main copies the board each frame, and a report wakes main once until main copies it, as the console does. The board replaces `m_importBatches` as the list of running jobs. Progress never goes through the snapshot, so a step costs no publish. | Miguel, 2026-12-08 (S12-D5), § *Background tasks* |
+| Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
+| A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
 
 ## Threads and channels
 
@@ -122,9 +127,15 @@ flowchart LR
         O["ImGui hook: imgui_impl_opengl3"]
         S --> O
     end
+    subgraph Jobs["Job workers"]
+        T["A background task<br/>reports its steps"]
+    end
     P -->|"Commands, bounded, never dropped"| A
     V -->|"Editor snapshot, newest wins"| P
     V -.->|"Wake main"| E
+    A -->|"Starts the job"| T
+    T -->|"Task board, copied each frame"| P
+    T -.->|"Wake main, once until copied"| E
     F -->|"Draw data, newest wins"| O
     F -->|"Texture requests, in order"| O
 ```
@@ -557,6 +568,59 @@ every build, with or without `TE_PROFILE`.
   each. Hovering a point shows its tick, which matches the `[t N]` of the console's records.
 - **Won't, for now.** The exported runtime's runs, because they would need a second writer in
   another process. Two runs overlaid on one graph.
+
+## Background tasks
+
+Designed by S12-D5 on 2026-12-08 with Miguel. The first users are the asset browser's creates,
+which today show nothing until their files appear; what a create reports is [[Content Pipeline -
+Design]] § *A create's progress*. Nothing of it is built.
+
+- **Baseline** (from memory). Unreal shows background work as toasts in the bottom-right corner,
+  with progress and a cancel button, and keeps `FScopedSlowTask`'s modal dialog for work that
+  blocks. Unity's `Progress` API shows a bar in the status bar and lists every task, each with
+  its own cancel, in a *Background Tasks* window. JetBrains IDEs such as CLion show their
+  notifications as toasts in the same corner. Ours takes Unreal's toasts and Unity's window.
+- **The board.** `BackgroundTasks` in `edit/tasks/` is a member of `EditorApp`, behind one short
+  mutex. An entry holds its title, its job's batch, the step line, the fraction done, and its
+  state: running, done, or failed with its error.
+- **Who writes what.** The command that starts a job registers the entry on the simulation
+  thread, submits the job and records the batch. The job reports each step and ends the entry
+  with its result. Main copies the board at the start of each frame, and removes an entry when
+  its toast closes.
+- **Waking main.** A report from another thread wakes main at most once until main copies the
+  board, through an atomic flag set and cleared under the mutex, as `ConsoleLog` does
+  (§ *The console*). A job that reports every texture cannot make main build more frames than
+  it drains.
+- **The bar moves only on a report.** It never animates on its own, so a running task costs
+  main no frame between two reports, and a long step shows a still bar.
+- **It replaces `m_importBatches`.** `shutdown()` waits for every batch the board holds, and the
+  delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:49`). The batch
+  list never shrank during a session; an entry leaves the board once main has shown its end.
+- **The wake has D9's race.** A job that reports while `~EditorApp` runs calls into the app
+  through its vptr, as a job's log line does ([[Known Issues]] D9). `shutdown()` waits first, so
+  only a path that skips it reaches the race.
+- **Cancel is its own card**, after the toasts: a cancel button on each toast and window row, a
+  report that returns whether the task goes on, and a close that cancels every task before it
+  waits. That card fixes D9.
+
+## The task toasts and window
+
+- **The toasts** sit in the main viewport's bottom-right corner, stacked upward, the oldest task
+  nearest the corner. Each is a small window with no title bar that is never docked, never saved
+  in the layout and never takes focus. It shows the task's title (*Creating Sponza*), its step
+  line (*Encoding wall_normal (12 of 69)*) and the bar.
+- **Three at most, the oldest.** A toast never jumps away while it is read. When one closes, the
+  next oldest task moves up from the window. A *Done* toast counts until it closes.
+- **"+N more"** under the stack counts the tasks without a toast, and a click opens the window.
+- **The window** is an ordinary panel, *Background Tasks*, opened from that line or from a new
+  *Window* menu beside *File* and *Tools*. It lists every entry, oldest first, each with its
+  title, line and bar. It is not in the default layout, so it first opens floating.
+- **Done and failed.** A task that succeeds shows *Done* for about 3 seconds, then main removes
+  it. No timer wakes main, so main asks for its own frames (`requestMainFrame`) while a *Done*
+  toast is up. A failed task keeps its toast and its row, with the error, until the user closes
+  it. The console keeps the job's log line either way.
+- **Which task gets a toast is `edit/` logic**, testable without ImGui: the order, the three,
+  the count and the 3 seconds, measured from the frame main first drew the end. `ui/` only draws.
 
 ## Entity names
 

@@ -118,6 +118,7 @@ test that bootstraps an editor is `[gpu]`, and TSan does not run `[gpu]`. A new 
 reaches this race would go unreported. That card brings 42 app cases back under TSan, so it may
 be the first run to report this race.
 
-**Trigger:** the next change to how `EditorApp` starts or stops imports (the asset browser's
-import, or cancelling an import in the [[Backlog]]), or any test that destroys an editor
-without `shutdown()`.
+**Trigger:** the next change to how `EditorApp` starts or stops imports, or any test that
+destroys an editor without `shutdown()`. Card 1 of S12-D5's cut for Sprint 13 replaces the
+import batches with a task board whose reports wake main the same way, and card 3 of that cut,
+which cancels a task, carries the fix ([[2026-11 Sprint 12 - Renderer Groundwork]]).

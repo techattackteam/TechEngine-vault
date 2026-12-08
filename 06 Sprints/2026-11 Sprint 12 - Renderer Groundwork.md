@@ -199,6 +199,44 @@ and 2 are candidates for the lane, which `/sprint-plan` decides.
   will run on Windows and under TSan for the first time, so expect failures nobody has seen; each
   one is fixed or logged, never tagged `[gpu]` again to hide it. After cards 1 and 2.
 
+#### S12-D5's cut for Sprint 13
+
+Drafts for S12-D3's `/sprint-prep`, which carries them into Sprint 13's cut, and for
+`/sprint-plan`, which gives them IDs and fits them. S12-D5 cut them on Dec 8 with Miguel, from
+[[Editor - Design]] § *Background tasks* and § *The task toasts and window*, and
+[[Content Pipeline - Design]] § *A create's progress*. They give the existing create a progress
+display inside the content pipeline and editor briefs, so no `/brief` or `/triage` is owed. They
+run in order: card 1, card 2, then card 3. Card 1 is a candidate for the lane, which
+`/sprint-plan` decides.
+
+- **Card 1** · Background tasks report their progress · P3 · 🟢 Deep · 4-6h ·
+  done: `BackgroundTasks` in `apps/editor/src/edit/tasks/` holds one entry per running job,
+  written from any thread and copied by main each frame, and it replaces
+  `EditorApp::m_importBatches`: `shutdown()` waits on its batches, and `DeleteAssetsCommand`
+  asks it whether a task runs. Model, mesh and sky creates register a task and report the steps
+  of [[Content Pipeline - Design]] § *A create's progress*, assimp's read through a
+  `ProgressHandler`. A report from another thread wakes main once until main copies the board.
+  Nothing draws it yet. Tests: an entry goes from running to done, or to failed with its error;
+  two reports before a copy wake main once; a delete is refused while a task runs and accepted
+  after it ends; and a model create of a fixture reports each step in order and ends at a full
+  bar. This changes how `EditorApp` waits for imports, so it fires [[Known Issues]] D9's
+  trigger; the fix is card 3's.
+- **Card 2** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h ·
+  done: the toasts, the "+N more" line, the *Window* menu and the *Background Tasks* window, by
+  [[Editor - Design]] § *The task toasts and window*. Tests, in `edit/`: the three oldest tasks
+  get toasts and the rest are counted, the next oldest moves up when a toast closes, a done
+  entry is removed 3 seconds after main first drew it, and a failed one stays until it is
+  dismissed. Miguel's windowed check, on a Sponza create and on four creates at once. After
+  card 1.
+- **Card 3** · Cancel a background task · P3 · 🟠 Moderate · 2-3h ·
+  done: each toast and window row has a cancel button. A report returns whether the task goes
+  on, `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed
+  folder and ends as cancelled. Closing the editor cancels every task before it waits.
+  [[Known Issues]] D9 is fixed and deleted, and so is the [[Backlog]]'s *Cancel an import*.
+  Tests: a cancel during the read and one during the encode both leave no folder, and the close
+  cancels a running create. The case that destroys an editor during a create without
+  `shutdown()` runs under TSan only once S12-D4's card 3 has landed. After card 2.
+
 ### Story H: The lane's cards · 🤖 Auto
 
 - [x] **S12-P1** · Research clustered forward shading · P2 · 🤖 Auto · report-only ·
