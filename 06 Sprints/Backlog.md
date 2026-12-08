@@ -927,6 +927,18 @@ groups are kept, because they show where future work will land.
   The lasting fix is for the drift check to compare the cited text, not the range, or for notes to
   cite a symbol instead of a line. **Trigger:** the next drift check that finds a moved citation
   by hand.
+  **Fired Dec 8** ([[2026-12-08 09-07 Auto Run]]): these were wrong at `eda496d`, most of them moved by #257 and #258.
+  - Design notes: [[Renderer - Design]] `RenderDevice.cpp:669` is now `:670`;
+    [[Content Pipeline - Design]] `HierarchyPanel.cpp:423` is now `:421`, and `FrameRenderer.cpp:242-244`
+    is now `:260-262`; [[B3 - Build & Testing Notes]] `RuntimeAppTests.cpp:547` is now `:552`.
+  - This Backlog: *base* `RuntimeAppTests.cpp:969` is now `:964`; *client* `FrameRendererTests.cpp:115`
+    and `:168` are now `:121` and `:175`, and `FrameRenderer.cpp:172` and `:261` are now `:182` and
+    `:320`.
+  - *Code sweep leftovers: apps*: `SceneViewPanelTests.cpp:41` is now `:45`,
+    `PreviewDeleteCommandTests.cpp:115` is now `:108`, `DeleteTestProject.hpp:206`, `:226` and `:190`
+    are now `:214`, `:234` and `:198`, `ShaderImporterTests.cpp:835` is now `:831`, and
+    `RuntimeAppTests.cpp:890` is now `:891`. Its stall-loop citation `RuntimeAppTests.cpp:937` points at
+    no loop; the runtime's stall probe starts at `:1089`.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
