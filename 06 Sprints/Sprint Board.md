@@ -31,7 +31,6 @@ kanban-plugin: board
 
 ## Story F: Editor refinement
 
-- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h · important, kept this sprint (Dec 7); moves only after S12-T10 and S12-D5
 
 
 ## Story G: Two designs from the Backlog
@@ -51,12 +50,17 @@ kanban-plugin: board
 ## 🔨 In Progress
 
 
+
 ## 👀 Review / Demo
 
 
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h: #260 (`78931f43`), **Dec 8**. The editor draws ImGui's vector font and scales its style and font by the window's content scale, read once after `startClient()` ([[Editor - Design]] § *Decided*). Story F ends here, and with it the sprint's last build card.
+	- **At 100% the card changes nothing you can see:** both of Miguel's monitors run at 100% (96 DPI), which is why the editor already looked right. Before the card, nothing read the scale, and ImGui picked its 13 px bitmap font because the expected size was under 15.
+	- **The typeface left the card at `/card-start`,** at Miguel's call, although S12-D2 had already unblocked it. It now waits for the game UI's font work ([[Backlog]]). The game UI may use SDF fonts, but ImGui's on-demand glyphs do not need them.
+	- *Retro:* the first pass read the scale and discarded the value; it was caught in chat before the push. The PR has no body or review conversation, and the editor is not recorded as checked at 150%.
 - [x] **S12-T10** · A shortcut system · P2 · 🟠 Moderate · 2-3h: #259 (`fca00a30`), **Dec 8**. Each panel declares its shortcuts as a chord, a scope and an action, `Panel::draw` runs them through `ImGui::Shortcut`, and W, E, R, F, Delete, F2 and Ctrl+S moved onto it ([[Editor - Design]] § *Decided*). Story E ends here, and no card waits on it.
 	- **The lean's three scopes became two at `/card-start`:** ImGui 1.93 has no hover route, and none of the seven keys needed one. Ctrl+S belongs to no panel, so `PanelsManager` holds its own list. v1 had nothing to port: its panels polled every key each frame and compared them by hand.
 	- **Tooltips that name each key went past the card, at Miguel's request:** the gizmo buttons and the Local/World toggle gained tooltips, and every visible chord label now reads one named constant, replacing the hand-written "F2", "Del" and "Ctrl+S". ImGui's `SetNextItemShortcut` was turned down, because it would split shortcuts between widgets and lists, and its tooltip flag is still beta on ImGui's master.

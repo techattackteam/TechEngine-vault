@@ -548,6 +548,19 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/low · **The editor loads a real typeface**: S12-T11 scales ImGui's built-in vector font,
+  which is still Proggy. A proper UI typeface, such as Inter or Roboto, would be a `.ttf` in
+  `engine/editor/`, read as `engine://editor/...` ([[Project - Design]] § *Engine assets*).
+  Miguel kept it out of S12-T11 on Dec 8, so that the editor's font and the game UI's fonts are
+  worked on together. The game UI may bake the same file into an SDF atlas, which ImGui cannot draw
+  but its on-demand glyphs do not need. **Trigger:** the first card that works on game UI text or
+  imports `.ttf` assets.
+- #prio/low · **The editor does not rescale on another monitor**: S12-T11 (#260) reads the
+  window's content scale once, after `startClient()` ([[Editor - Design]] § *Decided*). A window
+  dragged from a 100% monitor to a 150% one keeps the first scale. ImGui's
+  `io.ConfigDpiScaleFonts` follows the monitor, but it is experimental and scales only the font,
+  so the sizes would need their own rescale. Found at S12-T11's `/card-start` (Dec 8).
+  **Trigger:** the editor is used on two monitors with different scales.
 - #prio/low · **The scene view's Global shortcuts during Play**: W, E, R and F are Global
   shortcuts of the scene view ([[Editor - Design]] § *Decided*). While Playing, a game view docked
   beside a visible scene view would pass W to the game and switch the gizmo at the same time. The

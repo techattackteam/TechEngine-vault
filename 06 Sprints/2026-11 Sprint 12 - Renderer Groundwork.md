@@ -148,10 +148,13 @@ commits its renderer settings asset by hand, and its shader pickers wait for tha
 
 ### Story F: Editor refinement
 
-- [ ] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T11** · The editor scales with the display · P3 · 🟠 Moderate · 2-3h ·
   done: the editor draws ImGui's vector font (`AddFontDefaultVector()`) and scales its style and
   font by the window's content scale, after `startClient()`, so a 150% display shows panels at
   their intended size. A real typeface waits for S12-D2's engine assets. *From the Backlog.*
+  Closed Dec 8 (#260, `78931f43`) without the typeface, which Miguel moved to the [[Backlog]] at
+  `/card-start` to wait for the game UI's font work ([[Editor - Design]] § *Decided*). Story F
+  ends here.
 
 ### Story G: Two designs from the Backlog (added at the fit, Miguel's call)
 

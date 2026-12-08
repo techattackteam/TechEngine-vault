@@ -242,7 +242,7 @@ shaders into the binary.
 like any other (ADR-025 §6), so the runtime still needs no `engine` alias. How they get ids and
 enter the editor's index is [[Resources - Design]] § *Engine assets in the index*.
 
-**Editor-only files** (S12-T11's typeface, later icons) sit in `engine/editor/`, read as
+**Editor-only files** (the editor's typeface, which is in the [[Backlog]], and later its icons) sit in `engine/editor/`, read as
 `engine://editor/...`. They are plain files with no id, never indexed and never shipped.
 
 ### Settings in the manifest
