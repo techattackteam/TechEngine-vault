@@ -40,3 +40,9 @@ Each showcase's outline lives in `01 Product/Showcases/`, written with `/showcas
 
 - The channel's name, and whether it is TechEngine's or Miguel's.
 - Whether showcases are narrated, captioned or both.
+- **Whether the first showcase moves from E2 to E3** (Miguel, Dec 8, at S12-D6). He wants the
+  first video to show a very strong renderer, and E2 has no shadows and no ambient occlusion,
+  while E3 brings the sky, a moving sun and shadows. E2 and E2b would end in internal demos or in
+  nothing. It needs P4's amendment ("never two goals in a row go without" a showcase), and it
+  settles what E3's video carries and whether ambient occlusion joins E3. Trigger: the
+  `/product-review` before the Dec 26-27 `/sprint-plan`.

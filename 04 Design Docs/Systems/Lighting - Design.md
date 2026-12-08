@@ -82,16 +82,43 @@ Each formula below was checked against its source on Dec 8 (§ *Sources*).
 
 - **D**, GGX: α² / (π((n·h)²(α² − 1) + 1)²), with α = roughness² (Burley 2012, Walter 2007).
 - **V**, height-correlated Smith: 0.5 / (NoL · sqrt(NoV²(1 − α²) + α²) + NoV · sqrt(NoL²(1 − α²) + α²)).
-  It is Heitz 2014's Eq. 99 with GGX's Λ (Eq. 72) divided by 4·NoL·NoV, expanded by hand.
+  It is Heitz 2014's Eq. 99, G2 = 1 / (1 + Λ(v) + Λ(l)), with GGX's Λ(θ) = (−1 + sqrt(1 + 1/a²)) / 2
+  and a = 1 / (α tan θ) (Eq. 72), divided by 4·NoL·NoV and expanded by hand.
 - **F**, Schlick: F0 + (1 − F0)(1 − VoH)⁵.
 - **Energy compensation:** specular × (1 + F0 × (1/Ess − 1)). Turquin 2019 Eq. 8 to 10 with
   F_ms = F0; Filament writes the same line.
 - **The sky's specular** (Fdez-Agüera 2019, Listing 1): FssEss = F0·a + b from the table,
   Ess = a + b, Favg = F0 + (1 − F0)/21, Fms = FssEss·Favg / (1 − Favg(1 − Ess)), and the
   result is FssEss × radiance + Fms × (1 − Ess) × irradiance. The paper calls it exact for a
-  uniform sky and poor for narrow lights, which is why the lights use Turquin's form.
+  uniform sky and poor for narrow lights, which is why the lights use Turquin's form. Its
+  listing also swaps F0 for a roughness-dependent Fresnel, kS = F0 + (max(1 − roughness, F0) − F0)
+  × (1 − NoV)⁵, in FssEss; Eq. 16 uses F0. The sky card picks one and says which.
 - **Roughness has no floor yet.** Filament clamps to 0.089 for half floats and Frostbite to
   0.045 in full floats (§ *Open questions*).
+
+## The surface's formulas
+
+From the glTF 2.0 specification's *Materials* section and Appendix B, read on Dec 8. The texture
+formats are [[Content Pipeline - Design]] § *Texture import*'s.
+
+- **Base colour** = factor × texture, with the texture's RGB decoded from sRGB to linear first;
+  the `BC7_SRGB` format decodes in the sampler. Alpha is linear. glTF also multiplies by `COLOR_0`,
+  but the mesh file keeps no colour stream, so L3 ignores it.
+- **Roughness and metallic** = factor × the packed map's green and blue, which are linear. A
+  missing texture counts as 1.0, so the factor stands alone.
+- **Occlusion** = 1 + strength × (the packed map's red − 1). glTF: it "indicates areas that
+  receive less indirect lighting"; "direct lighting is not affected". So it scales the sky's
+  terms only, never the sun or a local light.
+- **The normal**: glTF maps red, green and blue to tangent X, Y and Z in [−1, 1], multiplies X
+  and Y by the scale, then normalizes. Our normal maps are BC5, two channels, so Z is rebuilt as
+  sqrt(1 − x² − y²) from the unscaled X and Y before the scale applies; that order is S12-D6's.
+- **The tangent frame**: B = (N × T) × T.w, with T.w ±1. The upload already stores 1 − v and
+  negates T.w ([[Renderer - Design]] § *Decided*, *Which way V runs*), so the shader uses this
+  formula unchanged.
+- **Emissive** = factor × texture, decoded from sRGB like the base colour.
+- **glTF's own reference BRDF** (Appendix B) is GGX with the height-correlated Smith term, our
+  specular, over a Lambertian diffuse with F0 = 0.04 for dielectrics. Ours differs on purpose in
+  the diffuse (Chan) and in F0 (the `specular` value, whose default 0.5 gives the same 0.04).
 
 ## Chan's diffuse
 
@@ -135,6 +162,14 @@ depends only on the lit model. The DFG table holds the second part, once for the
 - **Why at startup:** a change to the lit model cannot leave a stale file behind, which a
   committed asset could, as `Shape.teshader` once did. A 128² fragment pass takes a few
   milliseconds. Frostbite uses the same size.
+- **Red and green** (Karis's `IntegrateBRDF`): for N GGX samples of H around n, with
+  L = 2(V·H)H − V and NoL > 0, each sample adds Gv × (1 − Fc) to red and Gv × Fc to green, where
+  Fc = (1 − VoH)⁵ and Gv = 4 × Vis × NoL × VoH / NoH, then both divide by N. Karis writes Gv as
+  G × VoH / (NoH × NoV) with his own G; the form with our height-correlated Vis is S12-D6's
+  algebra (G = 4 × Vis × NoL × NoV).
+- **Blue** is (1/π) ∫ Fd × NoL over the hemisphere, with Chan's Fd and a white albedo, so
+  Lambert would give exactly 1. The sky's diffuse is then albedo × blue × E(n) / π, with E the
+  SH irradiance. This normalisation is S12-D6's, not a source's.
 - **The blue channel is the part no source checks.** The sky card proves it with a white
   furnace test: a uniform grey sky must light smooth to rough spheres at the brightness that
   a numerical integral of Chan's lobe gives.
@@ -152,9 +187,10 @@ depends only on the lit model. The DFG table holds the second part, once for the
   Unreal's centimetres.
 - **Cone:** saturate(cos × scale + offset)², with scale = 1 / max(0.001, cos inner − cos outer)
   and offset = −cos outer × scale, both computed once per light on the CPU.
-- **The sun's disk** (Frostbite Listing 6): with D the sun's direction and R the reflected
-  view, the specular's light direction is R inside the disk and otherwise the disk's closest
-  edge. The diffuse treats the sun as a point. Filament skips the disk as not worth its cost;
+- **The sun's disk** (Frostbite Listing 6): with D the direction to the sun, R the reflected
+  view, r = sin(angular radius) and d = cos(angular radius), let S = R − (D·R)D. The specular's
+  light direction is R when D·R ≥ d, and normalize(d·D + normalize(S)·r) otherwise. The angular
+  radius is half the component's diameter. The diffuse treats the sun as a point. Filament skips the disk as not worth its cost;
   it is a dot, a normalize and a select for one light.
 - **The spot's coupling is deliberate:** narrowing a cone in lumens makes it brighter, as in
   Unreal. Unreal's candela mode, which keeps the brightness, is not offered.
@@ -203,6 +239,34 @@ flowchart LR
 - **[[Known Issues]] D11** (a cut-short `.hdr` imports as a black sky) fires with the sky card,
   which carries its fix.
 
+## The sky's formulas
+
+Checked on Dec 8 against Karis 2013, Frostbite's Listing 19 and Ramamoorthi and Hanrahan 2001.
+
+- **A GGX sample** (Karis's `ImportanceSampleGGX`): for a Hammersley point (u, v), φ = 2πu and
+  cos θ = sqrt((1 − v) / (1 + (α² − 1)v)) give H in the tangent frame of n.
+- **Prefiltering one texel** (Karis's `PrefilterEnvMap`): n = v = the texel's direction R. Each
+  sample's L = 2(V·H)H − V with NoL > 0 adds the sky's radiance along L × NoL, and the sum
+  divides by the total NoL.
+- **The source mip of a sample** (Frostbite Listing 19, after Colbert and Křivánek):
+  pdf = D × NoH / (4 × LoH), Ωs = 1 / (N × pdf), Ωp = 4π / (6 × w²) for a cube face of w²
+  texels, and mip = clamp(0.5 × log2(Ωs / Ωp), 0, last mip). Filament adds one mip as a bias.
+  Frostbite stops the chain above 8 × 8 to avoid cube filtering faults.
+- **The SH basis** (Eq. 3), for a unit direction (x, y, z): Y00 = 0.282095;
+  (Y11, Y10, Y1−1) = 0.488603 (x, z, y); (Y21, Y2−1, Y2−2) = 1.092548 (xz, yz, xy);
+  Y20 = 0.315392 (3z² − 1); Y22 = 0.546274 (x² − y²).
+- **The coefficients** (Eq. 10): L_lm = Σ L(texel) × Y_lm(direction) × the texel's solid angle,
+  over the cube.
+- **The irradiance** (Eq. 13), with c1 = 0.429043, c2 = 0.511664, c3 = 0.743125,
+  c4 = 0.886227 and c5 = 0.247708: E(n) = c1 L22 (x² − y²) + c3 L20 z² + c4 L00 − c5 L20
+  + 2c1 (L2−2 xy + L21 xz + L2−1 yz) + 2c2 (L11 x + L1−1 y + L10 z). The cosine convolution is
+  inside the constants.
+- **The paper's z is up.** The engine's y is up, so the sky card maps the axes once, in one
+  place, and tests it.
+- **A known answer to test against:** the paper's Figure 2 lists the nine RGB coefficients of
+  three light probes, Grace Cathedral among them, "for checking the correctness of
+  implementations".
+
 ## Shadows
 
 None in E2. E3's Design card writes this section. Its starting reading, queued in
@@ -242,12 +306,16 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 | Colbert and Křivánek 2007, GPU Gems 3 ch. 20 | The web chapter; its equations are images, so only the prose was read |
 | Portsmouth, Kutz and Hill 2025, EON | The arXiv HTML, without its reference list |
 | Filament, *Physically Based Rendering in Filament* | The web document, `main/filament.html` |
+| glTF 2.0 specification, *Materials* and Appendix B | The AsciiDoc source on GitHub, at the cited sections |
 | Unreal, Unity HDRP | The physical light unit pages, and Unreal's Substrate overview |
 | Kulla and Conty 2017 | Not read; Turquin § 2 restates its formulas and table sizes |
 | Chan 2024, Unreal's current diffuse | Not available; Unreal's source cites it as unpublished |
 
 ## Open questions
 
+- **How bright emissive is.** glTF's emissive factor has no unit, so 1.0 is a faint glow beside a
+  sun of 100,000 lux once the exposure divides by 1.2 × 2^15. Whether emissive is in cd/m², and
+  whether import reads `KHR_materials_emissive_strength`, is open. Owner: the surface card (L3).
 - **The roughness floor.** Frostbite clamps to 0.045 and Filament to 0.089. Owner: the lit
   model card.
 - **The simple tonemap's curve** until the final image card, and **the scene view's

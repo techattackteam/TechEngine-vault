@@ -43,7 +43,6 @@ kanban-plugin: board
 
 ## Story I: Prepare Sprint 13
 
-- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h · cuts Sprint 13's lighting story
 - [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only · not before S12-D3 and S12-D6 are in Done
 
 
@@ -55,6 +54,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h · cuts Sprint 13's lighting story
 
 
 ## 👀 Review / Demo
