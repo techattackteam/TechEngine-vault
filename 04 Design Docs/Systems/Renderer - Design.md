@@ -932,8 +932,8 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **When GPU zones land.** ADR-013 §8 puts them on render-graph passes and the [[Roadmap]] in
   R2, but E2 may run on an ordered pass list (below), so E2b's light clusters would be built with
   no GPU time at all. *Every feature shows itself* (§ *Decided*) needs them from the first frame
-  with more than one pass. Moving the trigger amends ADR-013 §8. Owner: S12-D3, Sprint 13's
-  prep, before the lit pass is cut.
+  with more than one pass. Moving the trigger amends ADR-013 §8. Owner: S12-D6, the lighting
+  design, before the lit pass is cut (moved from S12-D3 on Dec 8).
 - **An ordered pass list or a render graph.** E2 needs only the list; ADR-013 §8's GPU zones
   attach to each pass either way.
 

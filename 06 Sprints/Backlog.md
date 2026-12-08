@@ -294,13 +294,8 @@ groups are kept, because they show where future work will land.
   structural commands but not its publications, so a retried Tick would make them visible
   alongside the retry's own. Today a failed phase ends the simulation, so nothing retries.
   S7-T7's failure test publishes nothing in the failing Tick, so no test pins either answer.
-  Found at S7-T7, Sep 27. **Trigger:** the first path that re-executes a Tick after a failure.
+  Found at S7-T7, Sep 27. **Trigger:** the first path that re-executes a Tick after a failure. **Kept 2026-12-08.**
 
-- #prio/low · **Should `Scene::makeEventsVisible` and `retireEvents` stay public?**: since
-  S7-T7 the executor, which is `Scene`'s friend, calls them at the barrier. Only tests call
-  them from outside, and a `TE_CHECK` rejects them inside a system. Making them private removes
-  that runtime gate along with its two `SceneEventTests` cases. Found at S7-T7, Sep 27.
-  **Trigger:** a second caller outside the executor, or the next `Scene` API pass.
 
 - #prio/low · **Component registration still takes its tag as an argument**: since S7-T8,
   `registerEvent<T>()` reads `T::tag`, while `registerComponent<T>(T::tag)` still passes a tag
@@ -311,11 +306,11 @@ groups are kept, because they show where future work will land.
   adapters, and it still takes the tag as an argument
   (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:51` at `e59d77c`). **Re-armed Oct 24:**
   not picked for Sprint 09; the trigger is now the next change to `registerComponent`'s
-  signature.
+  signature. **Kept 2026-12-08.**
 
 - #prio/low · **Intra-system chunking for heavy systems**: parallelize a system's entity
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
-  parallel executor shows one system node dominates a tick.
+  parallel executor shows one system node dominates a tick. **Kept 2026-12-08.**
 
 - #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 2, 2026
   ([[2026-12-02 14-09 Auto Run]]), and carried from Nov 19 ([[2026-11-19 14-10 Auto Run]]),
@@ -540,7 +535,7 @@ groups are kept, because they show where future work will land.
 
 - #prio/low · **Debug assert on raw entity indices arriving over the wire**: catches a user
   component holding a slotmap index instead of a `NetId`. **Trigger:** the first replicated
-  user component.
+  user component. **Kept 2026-12-08.**
 
 ## server *(future module)*
 
@@ -693,10 +688,7 @@ groups are kept, because they show where future work will land.
   `project.toml`: the `[export.<target>]` keys change only when a shipped program's first
   scene is chosen ([[Project - Design]] § *The manifest*). Found at S8-T6 on Oct 12, 2026. Its
   storage is [[Project - Design]] § *Open questions*' per-user settings question. **Trigger:**
-  the rung after R1 that lets the editor open another scene ([[Editor - Brief]], 2026-10-25).
-- #prio/low · **ImGui multi-viewport**: panels dragged out into their own OS windows. Not a
-  Must, but wanted later. ADR-027 §1 keeps it off in E1 and leaves the threaded window glue to
-  build. Found at S9-D2 on Oct 25, 2026.
+  the rung after R1 that lets the editor open another scene ([[Editor - Brief]], 2026-10-25). **Kept 2026-12-08.**
 - #prio/low · **A folder picker for File → Export**: E1's export always writes to the editor's
   executable folder, because no file-dialog dependency exists ([[Resources - Design]] § *The
   export command*). A picker needs a new dependency or per-OS dialog code in `platform`, and the
@@ -907,11 +899,11 @@ groups are kept, because they show where future work will land.
   hierarchy commands warn about entities through the new `std::formatter<Entity>`, which prints
   `index:generation` only (`apps/editor/src/edit/scene/HierarchyCommands.cpp`).
 
-- #prio/medium · **A workflow file that does not parse can still merge**: #95 broke
+- #prio/low · **A workflow file that does not parse can still merge**: #95 broke
   `ci-docs.yml`'s YAML (fixed by S7-P9, #104). A run that fails to parse reports under the
   file's path, which is not a required context, and #95 also touched code, so `ci.yml`
   reported the nine required contexts and the merge went through. Nothing checks that a
-  workflow file parses before it lands. Found at S7-P9's close on Sep 28, 2026.
+  workflow file parses before it lands. Found at S7-P9's close on Sep 28, 2026. **Kept 2026-12-08.**
 - #prio/low · **No CI leg builds with the log gate above Info**: S7-B1 (#113, `2b9c921f`)
   made `-DTE_LOG_ACTIVE_LEVEL=3` build cleanly and pass, but only on a local Linux debug run.
   The CI matrix builds every leg at its default level, so a new test that asserts on an Info
@@ -921,28 +913,14 @@ groups are kept, because they show where future work will land.
   level gate*. Found at S7-B1's close on Oct 2, 2026. **Trigger:** the next CI-matrix card,
   or the first time a level-3 build breaks again.
   **Near miss Oct 6:** #117 added `InputLogSystem::onRecovered`, whose parameter only an Info
-  log reads. It got `[[maybe_unused]]` by hand before the commit; nothing would have caught it.
+  log reads. It got `[[maybe_unused]]` by hand before the commit; nothing would have caught it. **Kept 2026-12-08.**
 - #prio/low · **`static` helpers that now belong to a class**: the Sep 29 rule
   (`CONVENTIONS.md` § *Internal linkage*, history in [[B4 - Code Conventions]]) makes a helper
   that serves a class's member functions a private member. About 22 older `static` helpers
   across 11 source files predate it, and some serve no class and correctly stay `static`.
   Convert one when its file is next touched, not in a rename pass. Found by the
   `engine/platform` code sweep on Sep 29, 2026. **Trigger:** the next edit to a file that
-  has one.
-- #prio/low · **Nothing runs the vault citation checker**: S7-P3 (#106) shipped
-  `tools/check-vault-citations.py`, but neither `/weekly-review`'s drift check nor CI calls
-  it. Its first run reported 158 of 290 citations, most of them expected (a stale stamp,
-  [[v1 Code Audit]] with no `v1-reference` anchor, shas lost in the August rewrite). Until
-  that noise is cut down with `--exclude` or anchors, its output is not a usable gate.
-  Decide whether the drift check runs it, and with which excludes. Found at S7-P3's close on
-  Oct 1, 2026. **Trigger:** the next drift check with engine commits to check (the Oct 11
-  boundary had none).
-  **Fired Oct 18:** the weekly review's drift check ran it against `39943f19` with
-  `--exclude` for `07 Journal`, `05 Research`, `09 References` and [[v1 Code Audit]]. It reported
-  67 of 237 citations, and every one was a v1 path or a card's historical `done:` clause, so
-  those four excludes are not enough to make it a gate yet. **Re-armed Oct 24:** not picked for
-  Sprint 09; the trigger is now an exclude for historical card text, or the next full
-  reconciliation.
+  has one. **Kept 2026-12-08.**
 - #prio/low · **The checker passes a citation whose line moved**: it reports a range only when it
   falls outside the file, so a line that moved inside the file is never reported. The lane found
   about 25 such citations in design notes and [[Known Issues]] on Dec 2 and Dec 7
@@ -973,10 +951,6 @@ groups are kept, because they show where future work will land.
   like a flake. Options are a test-only reset hook on the report-once static, or a rule that a
   fire count is asserted at exactly one case per site. **Trigger:** the next card that adds a
   `TE_ENSURE` case, or the first developer confused by a green `ctest` and a red exe. **Kept 2026-11-24.**
-- #prio/low · **`delete_branch_on_merge` is off**: [[ADR-009 - Branching strategy & merge rules]]
-  §1 says topic branches are deleted after merge, and the repo setting does not enforce it, so
-  merged branches accumulate by hand. **Trigger:** the next settings pass, or the first time a
-  stale branch is mistaken for live work.
 - #prio/medium · **Assert the private-plumbing gates still match something**: `ci.yml`'s
   `check()` greps literals, so a rename empties the pattern and the gate passes on an empty
   search instead of failing (S4-T2). **Trigger:** a third gate, or the next rename that
@@ -990,7 +964,7 @@ groups are kept, because they show where future work will land.
 - #prio/low · **Reconcile ADR-017's `main()` clause**: each executable defines `main()`
   and calls `runApp<AppType>()`; ADR-017 § *Decision* 3 instead places `main()` in a shared
   header. [[Project - Design]] § *Entry point and presentation boundary* records the
-  divergence. **Trigger:** the next ADR-017 decision amendment.
+  divergence. **Trigger:** the next ADR-017 decision amendment. **Kept 2026-12-08.**
 
 - #prio/low · **clang-tidy is never cached on the `linux-clang` legs**: with 99.76% ccache hits,
   `linux-clang Debug` and `Release` still build for 91-142 s (#148, Oct 19), because clang-tidy
@@ -998,7 +972,7 @@ groups are kept, because they show where future work will land.
   a PR's slowest leg is `win ASan`'s test step (203 s). The other causes of slow CI were fixed
   by S8-T21 (#143) and S8-D3 (#147) ([[B3 - Build & Testing Notes]] § *Four legs start every
   PR cold*). Found while measuring the test step for S8-D3's evidence, Oct 13, 2026.
-  **Trigger:** a linux-clang leg becomes the PR's slowest leg.
+  **Trigger:** a linux-clang leg becomes the PR's slowest leg. **Kept 2026-12-08.**
 - #prio/high · **Memory-management design note**: the engine-wide map (lifetime tiers,
   per-module memory, handles-not-pointers). **Trigger:** after M5 + M6 + R1 are real.
 - #prio/medium · **Point later dependency allocator hooks at the profiler**: Jolt
@@ -1006,8 +980,6 @@ groups are kept, because they show where future work will land.
   (`ma_allocation_callbacks`) remain under [[ADR-013 - Profiler (Tracy-backed instrumentation)]]
   §7. GLFW's hook shipped in S7-T2 (#121); each new hook needs its own pool constant
   ([[Profiler - Design]] § *Memory pools*). **Trigger:** the first init of Jolt or miniaudio.
-- #prio/xlow · **Command `/catch-up`**: session re-entry after a multi-day gap. **Trigger:**
-  the first session that opens with "where was I".
 - #prio/low · **A comma in a test name stops the IDE from rerunning that test**: Catch2 reads a
   comma in a test filter as "or", so CLion's rerun of one test splits its name into two filters
   that match nothing, and the test silently does not run. 59 `TEST_CASE` names on `master` had a

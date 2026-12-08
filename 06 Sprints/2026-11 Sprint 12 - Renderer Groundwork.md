@@ -180,7 +180,8 @@ Drafts for S12-D3's `/sprint-prep`, which carries them into Sprint 13's cut, and
 `/sprint-plan`, which gives them IDs and fits them. S12-D4 cut them on Dec 7 with Miguel, from
 [[Renderer - Design]] § *The null device*. They are test plumbing inside a decided design, so no
 `/brief` or `/triage` is owed. Cards 1 and 2 can run in parallel, and card 3 follows both. Cards 1
-and 2 are candidates for the lane, which `/sprint-plan` decides.
+and 2 are candidates for the lane, which `/sprint-plan` decides. Cards 1 and 2 became S12-T16 and
+S12-T17 in Story J on Dec 8, at Miguel's call.
 
 - **Card 1** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h ·
   done: `Window::initialize` takes a choice between the OS platform with a GL 4.6 context, as
@@ -268,23 +269,167 @@ run in order: card 1, card 2, then card 3. Card 1 is a candidate for the lane, w
 - [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 13's goal and draft cut into this sprint note, and the cut holds
   a Design card for T9, camera paths, which settles how playback starts and whether keys are child
-  entities ([[Capability Map]] § *Cinematics*). It also settles when GPU zones land
-  ([[Renderer - Design]] § *Open questions*), so the lit pass card can carry them: the lean is to
-  amend ADR-013 §8 to one zone pair per pass in the frame's pass list, landing with the lit pass,
-  in place of render-graph passes in R2. It runs in week 2, Tuesday to Thursday, so a weekday
+  entities ([[Capability Map]] § *Cinematics*). When GPU zones land moved to S12-D6 on Dec 8, with
+  the rest of the lighting questions. It runs in week 2, Tuesday to Thursday, so a weekday
   fire follows it: planned for **Tue Dec 8**, a holiday.
+- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h ·
+  done: a new `Lighting - Design` note in `04 Design Docs/Systems/` decides the lit model's terms
+  (the specular and diffuse terms, the parameters, energy compensation and which card builds the
+  DFG table), the light units and falloffs for the sun, point and spot lights, the image (the HDR
+  target, the exposure and a simple tonemap landing with the lit pass, while the tonemap curve
+  stays with E2's final image card), how the sky image lights the scene and draws as its
+  background (Miguel, Dec 8), whether lights are interpolated, when GPU zones land (which
+  amends ADR-013 §8), and the order of the lit pass and the light clusters. If the clusters join
+  E2, it also answers [[Renderer - Clustered Shading Report]]'s six questions, and the Roadmap's
+  order changes at Miguel's call. The lit model's open questions move there from
+  [[Renderer - Design]]. Filament, Unreal (Karis 2013), Frostbite (Lagarde 2014) and Unity HDRP
+  are the baseline, and each formula is checked against its source, because both research
+  reports were written without opening the papers. It cuts Sprint 13's lighting story into
+  S12-D3's cut. Added Dec 8 at S12-D3's `/card-start`, at Miguel's call.
 - [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 13's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal consumes
   with no card, open questions that block a card, fired Backlog entries the cut neither took nor
   declined, Known Issues that touch a card, `done:` clauses with no referent, and candidate
-  🤖 Claude features. It decides nothing. **Not before S12-D3 is in Done**: a fire before that
-  leaves it in To Do.
+  🤖 Claude features. It decides nothing. **Not before S12-D3 and S12-D6 are both in Done**: a
+  fire before that leaves it in To Do.
 
-**Order:** S12-D1 before S12-T7 and S12-T8. S12-D2 before S12-T13 and S12-T14, which run in
+#### Sprint 13's cut
+
+Drafts for `/sprint-plan`, which gives them `S13-` IDs and fits them. S12-D3 cut them on Dec 8
+with Miguel. S12-D6 adds the lighting story.
+
+- **Proposed goal:** E2's lit frame, E2's third sprint. The scene is lit through ADR-029's
+  standard material by the lighting story that S12-D6 cuts, the renderer shows what it costs, and
+  the designs that the rest of E2 builds on are in place: camera paths and the asset edit path.
+  E2 goes on after this sprint, for as long as its showcase needs (Miguel, Dec 8).
+- **Day-1 Design card:** none, as long as S12-D6 closes in Sprint 12. If it slips, it becomes
+  this sprint's day-1 card, and the lighting story stays unsized until it closes.
+- **Decisions:** the lighting in `Lighting - Design` (S12-D6); the null device in
+  [[Renderer - Design]] § *The null device*; background tasks in [[Editor - Design]]
+  § *Background tasks* and [[Content Pipeline - Design]] § *A create's progress*; the stats panel
+  in [[Renderer - Design]] § *Decided*, *The shared debug tooling*. Camera paths and the asset edit
+  path have no artifact yet, so their cards are Design cards.
+- **Briefs:** Cinematics has none, so card 8 runs `/brief cinematics` before card 9 designs it.
+  The renderer, editor and content pipeline briefs exist.
+- **Showcase:** none, because E2 does not end here. `/showcase E2` is owed before the sprint that
+  ends it.
+- **[[Known Issues]]:** card 4 fires D9's trigger, and card 6 fixes it. D11 fires with the first
+  card that draws the sky image, if S12-D6 cuts one into this sprint. D12 and D13 are not touched.
+- **Fired [[Backlog]] entries taken:** card 7 (*The renderer's stats panel and GL debug groups*),
+  card 11 (*Move every core component into `core/components/`*) and card 12 (the two
+  `Startup.tescene` entries). Not taken: *Export refuses a reference that no file holds*, declined
+  at Sprint 12's fit and still fired. Left for the lighting story, whose files they touch: *Rules
+  across two fields of a component*, *Blended draws are not sorted*, *A stale engine shader asset
+  is noticed only by a reload* and *`FrameRendererTests` builds `ViewDraw` positionally*.
+
+#### Sprint 13's cut: lane and calendar
+
+- **Lane:** enabled, and it still owes its paste ([[Autonomous Lane - Routine Prompt]]
+  § *Routine configuration*). 🤖 Claude: cards 4 and 7, Miguel's picks on Dec 8. 🤖 Auto: cards 11
+  and 12, plus the standing check (card 14).
+- **Calendar:** the sprint runs Sat Dec 12 to Fri Dec 25, so Dec 24 and 25 fall in week 2, beside
+  the standing prep (card 13). Q1 2027 opens inside Sprint 14, so `/product-review` runs before the
+  Dec 26-27 `/sprint-plan`.
+- **Rough count, before the lighting story:** Miguel has 2 🟢, 4 🟠 and 1 🟡; the lane has two
+  🤖 Claude and three 🤖 Auto cards. S12-D4's cards 1 and 2 are S12-T16 and S12-T17 in Sprint 12,
+  and carry over only if they do not land there.
+
+#### Sprint 13's cut: what E2's showcase still needs
+
+The inputs check against E2's row in the [[Roadmap]].
+
+| Input | State |
+|---|---|
+| glTF import, the material file and buffer, bindless textures, the camera, the runtime and the scene view, cut-outs | Built |
+| The sun, the light units, HDR, exposure and a first tonemap | Decided by S12-D6, then carded by its cut |
+| The sky image, as lighting and as the background | Decided by S12-D6 (Miguel, Dec 8); the build may land in Sprint 14 |
+| Materials edited live in the inspector | Undecided; card 10 designs it, and the build lands in Sprint 14 or 15 |
+| Smooth edges (anti-aliasing) | Undecided, with no owner |
+| The finished image (the tonemap curve) | Undecided; E2's final image card |
+| T9's camera paths | Undecided; cards 8 and 9, and the build in a later sprint |
+
+#### Sprint 13's cut: the cards
+
+**Story A · Lighting**, cut by S12-D6 into this list.
+
+**Story B · The null device** ([[Renderer - Design]] § *The null device*):
+1. S12-T16, *The window opens with no GL context*, carried over only if it does not land in Sprint 12.
+2. S12-T17, *The device becomes an interface and owns the context*, carried over the same way.
+3. **T** · The null device · P2 · 🟢 Deep · 4-6h · card 3 of S12-D4's cut, as written there. After 1 and 2.
+
+**Story C · Background tasks** ([[Editor - Design]] § *Background tasks*):
+4. **T** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h · card 1 of S12-D5's cut,
+   as written there.
+5. **T** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h · card 2 of
+   S12-D5's cut. After 4.
+6. **T** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · card 3 of S12-D5's cut. After 5.
+
+**Story D · The renderer shows its cost** (🤖 Claude):
+7. **T** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h ·
+   done: render fills a stats record each frame (draw commands, instances, triangles and lights),
+   and the editor's *Renderer* panel shows it in its *Debug* section. Each pass and buffer gets a GL
+   debug group or an object label through the device, which the null device ignores. By
+   [[Renderer - Design]] § *Decided*, *The shared debug tooling*. Whether the counts are per frame
+   or per view, and whether they ride on `core`'s `RenderTiming`, are the card's decisions, listed
+   in the PR. Tests: the record counts a known packet's commands, instances and triangles. *From
+   the Backlog.* **Merges before the lighting story's first card starts**, because both change
+   `FrameRenderer`, and after card 2.
+
+**Story E · Designs for the rest of E2** (Miguel):
+8. **D** · Cinematics brief · P1 · 🟡 Light · 1-2h · done: `/brief cinematics` writes the brief in
+   `01 Product/Capabilities/` from the [[Capability Map]] § *Cinematics*, with Miguel as product
+   owner. Before 9.
+9. **D** · Design camera paths · P1 · 🟠 Moderate · 2-3h · done: a new cinematics design note
+   decides how playback starts in the runtime and whether a path's keys are child entities
+   ([[Capability Map]] § *Cinematics*, *Open*), then the path's component, its interpolation, the
+   timeline panel and the line the scene view draws. Unity's Timeline and Unreal's Sequencer are
+   the baseline. It cuts T9's build cards for a later sprint. After 8.
+10. **D** · Design the asset edit path · P1 · 🟢 Deep · 4-6h · done: [[Editor - Design]], or a new
+    ADR if ADR-024 and ADR-027 do not already cover it, decides the questions the [[Backlog]]
+    entry lists: the command and what it changes in the cache, how an undo record names an asset,
+    how the editor tracks an unsaved asset and which file Save writes, what Play does with an
+    edited asset, and how an edit stays behind render's fence (ADR-028 §4). It cuts the material
+    inspector's build for Sprint 14 or 15 (Miguel, Dec 8). *From the Backlog.*
+
+**Story F · The lane's cards** (🤖 Auto):
+11. **T** · Move every core component into `core/components/` · P2 · 🤖 Auto · done: as its
+    [[Backlog]] entry says, and [[Editor - Design]]'s path for `Name` follows. **The sprint's first
+    fire**, before any of Miguel's branches exist, because it touches about 69 files. *From the
+    Backlog.*
+12. **T** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto · done: when the
+    startup load adopts an indexed `Startup.tescene`, it loads the file and makes it the open scene
+    file, as it does for a created one, and [[Editor - Design]]'s row *A created startup scene is
+    loaded back* drops its "adopted" clause. When a `Startup.tescene` exists that the index skipped,
+    `requireNewAssetPath` no longer stops the editor: it logs an error, and the editor opens an
+    empty scene with no scene file, as a created scene that does not load back does
+    (`apps/editor/src/EditorApp.cpp:518`). Tests: an adopted file opens with its entities and saves,
+    and an unindexed file logs and opens empty. *From the Backlog: both `Startup.tescene` entries.*
+
+**Story G · Prepare Sprint 14 (standing):**
+13. **D** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h · done: `/sprint-prep` writes Sprint 14's
+    goal and draft cut into the Sprint 13 note. Week 2, Tuesday to Thursday, around Dec 24.
+14. **P** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only · done: as S12-P3, for Sprint 14's
+    cut. Not before 13 is in Done.
+
+**The cut's order:** 1 and 2 → 3, and 2 → 7 → the lighting story. 4 → 5 → 6. 8 → 9. 11 on the first fire.
+13 → 14.
+
+### Story J: The null device's first half (Miguel, added Dec 8)
+
+Pulled forward from S12-D4's cut on Dec 8 at S12-D3, at Miguel's call, to fill the sprint's tail
+after every build card had closed.
+
+- [ ] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h ·
+  done: card 1 of S12-D4's cut, as written there. Planned for Fri Dec 11.
+- [ ] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h ·
+  done: card 2 of S12-D4's cut, as written there. Planned for Thu Dec 10, first, because Sprint 13's
+  stats panel and lighting story build on it.
+
+**Sprint 12's order:** S12-D1 before S12-T7 and S12-T8. S12-D2 before S12-T13 and S12-T14, which run in
 parallel. S12-T14 → S12-T15 → S12-T1 → S12-T2, S12-T13 before S12-T1, and S12-T1 before S12-T8.
 S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S12-T10. S12-P2 → S12-D3
-→ S12-P3.
+→ S12-P3, and S12-D6 before S12-P3. S12-T16 and S12-T17 do not depend on each other.
 
 ## 🤖 Lanes
 
@@ -334,6 +479,8 @@ S12-T14 and S12-T15 (Nov 30); before it, the count was 4 🟢 and about 9 slots.
   in any case.
 - **The lane's S12-T3 should merge by Thu Dec 3**, because S12-T4 follows it. The Monday Nov 30
   fire takes it, so review it on Tue Dec 1.
+- **S12-D6 added one 🟢 on Dec 8**, after every build card had closed. S12-D4's cut cards 1
+  and 2 joined the same day as S12-T16 and S12-T17 (Story J), two 🟠 for Thu Dec 10 and Fri Dec 11.
 - **Suggested order** (redone Nov 30 at S12-D2's cut, which ran ahead of plan): Dec 1, the review
   of S12-T3, then S12-T14 and S12-T15. Dec 3, S12-T4. Dec 4, S12-T5. Dec 5 or 6, S12-T1 (once the
   lane's S12-T13 has merged) and S12-T6. Dec 7, S12-T9. Dec 8, S12-D3, S12-D4 and S12-T2. Dec 10

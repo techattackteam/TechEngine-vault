@@ -43,12 +43,19 @@ kanban-plugin: board
 
 ## Story I: Prepare Sprint 13
 
-- [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h · week 2, Tue to Thu (planned Tue Dec 8)
-- [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only · not before S12-D3 is in Done
+- [ ] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h · cuts Sprint 13's lighting story
+- [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only · not before S12-D3 and S12-D6 are in Done
+
+
+## Story J: The null device's first half
+
+- [ ] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h · planned Thu Dec 10
+- [ ] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h · planned Fri Dec 11
 
 
 ## 🔨 In Progress
 
+- [ ] **S12-D3** · Prepare Sprint 13 · P1 · 🟠 Moderate · 2-3h · week 2, Tue to Thu (planned Tue Dec 8)
 
 
 ## 👀 Review / Demo
