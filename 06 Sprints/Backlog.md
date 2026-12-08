@@ -52,10 +52,10 @@ groups are kept, because they show where future work will land.
   handler cannot rely on the heap. [[Logger - Design]] still says the crash path flushes the
   ring. Found at S10-T11's close, Nov 5. **Trigger:** the platform crash handler is built.
 
-- #prio/medium · **Code sweep leftovers: base**: Found by the code sweep on Nov 26, 2026
-  ([[2026-11-26 14-09 Auto Run]]), which re-checked the Nov 11 items ([[2026-11-11 14-10 Auto Run]]).
+- #prio/medium · **Code sweep leftovers: base**: Found by the code sweep on Dec 8, 2026
+  ([[2026-12-08 14-07 Auto Run]]), which re-checked the Nov 26 items ([[2026-11-26 14-09 Auto Run]]).
   The first two bullets came from the `core` sweep on Nov 4 ([[2026-11-04 14-12 Auto Run]]) and the
-  `apps` sweep on Nov 10. Together the items would remove about 60 lines.
+  `apps` sweep on Nov 10. Together the items would remove about 65 lines.
   - The boost hash-combine formula (`0x9e3779b9 + (seed << 6) + (seed >> 2)`) is written twice:
     `engine/core/include/TechEngine/core/scene/Entity.hpp:31` and
     `engine/core/src/scene/ArchetypeStorage.cpp:169`. A `hashCombine` in `base` would serve both.
@@ -69,6 +69,10 @@ groups are kept, because they show where future work will land.
     (`engine/base/include/TechEngine/base/diagnostics/Assert.hpp:41`) are public, but nothing
     outside their own `.cpp` calls them, tests included. Each could be `static` there. Removing a
     used public symbol is your call. About 6 lines.
+  - `RateCounter::sampleIndex` (`engine/base/include/TechEngine/base/time/RateCounter.hpp:16`) has
+    no caller outside `RateCounterTests.cpp`, which checks it in all three cases. Its two users
+    (`SimulationThread.cpp:163`, `RenderThread.cpp:193`) read only `rate()`. Removing it means
+    rewriting those checks, so it is your call. About 5 lines.
   - Test-only: `FillerSink` (`engine/base/tests/diagnostics/LogErrorTests.cpp:20`) is the
     no-op sink that `CountingSink` (`engine/base/tests/diagnostics/LogTests.cpp:39`) already is,
     in the same test executable. Sharing it needs a new test header. About 5 lines.
@@ -80,8 +84,8 @@ groups are kept, because they show where future work will land.
     `apps/editor/tests/edit/snapshot/EditorSnapshotSlotTests.cpp:125`,
     `apps/editor/tests/edit/assets/ImportSkyCommandTests.cpp:163`,
     `apps/editor/tests/edit/assets/ImportModelCommandTests.cpp:171`,
-    `apps/editor/tests/edit/EditorCommandsTests.cpp:147`, `apps/editor/tests/EditorAppTests.cpp:492`
-    and `:1079`, and `apps/runtime/tests/RuntimeAppTests.cpp:969`. One `waitUntil(predicate, timeout)`
+    `apps/editor/tests/edit/EditorCommandsTests.cpp:149`, `apps/editor/tests/EditorAppTests.cpp:595`
+    and `:1231`, and `apps/runtime/tests/RuntimeAppTests.cpp:1131`. One `waitUntil(predicate, timeout)`
     in `tests/support` would serve them all. The loops differ in whether they sleep, yield or spin,
     so picking one wait is a small decision. About 25 lines.
 
@@ -951,7 +955,8 @@ groups are kept, because they show where future work will land.
   - Design notes: [[Renderer - Design]] `RenderDevice.cpp:669` is now `:670`;
     [[Content Pipeline - Design]] `HierarchyPanel.cpp:423` is now `:421`, and `FrameRenderer.cpp:242-244`
     is now `:260-262`; [[B3 - Build & Testing Notes]] `RuntimeAppTests.cpp:547` is now `:552`.
-  - This Backlog: *base* `RuntimeAppTests.cpp:969` is now `:964`; *client* `FrameRendererTests.cpp:115`
+  - This Backlog: *base*'s poll-loop citations were refreshed in place by the Dec 8 base sweep,
+    which found the runtime loop at `RuntimeAppTests.cpp:1131`, not at `:964`; *client* `FrameRendererTests.cpp:115`
     and `:168` are now `:121` and `:175`, and `FrameRenderer.cpp:172` and `:261` are now `:182` and
     `:320`.
   - *Code sweep leftovers: apps*: `SceneViewPanelTests.cpp:41` is now `:45`,
