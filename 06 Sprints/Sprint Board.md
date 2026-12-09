@@ -43,7 +43,6 @@ kanban-plugin: board
 
 ## Story I: Prepare Sprint 13
 
-- [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only · not before S12-D3 and S12-D6 are in Done
 
 
 ## Story J: The null device's first half
@@ -62,6 +61,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only: [[2026-12-09 09-07 Auto Run]], **Dec 9**, report only. The cut's biggest gap is a format one: L2's "a version 1 file reads 0.5" has no reader behind it (`Reader.cpp:25` refuses any other version), and L4's new `DirectionalLight` field is ADR-016 §4's re-armed migration trigger, so `/sprint-plan` owes a call on per-type versions before L2 goes to the lane. It also found three cards that use the null device before card 3 builds it, no rule for which `DirectionalLight` is the sun, emissive's unit and anti-aliasing with no clause, and four Backlog triggers the lighting cards fire. Story I ends here.
 - [x] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h: vault `f54a25b` and `a81c859`, **Dec 8**. [[Lighting - Design]] decides the lit model, the light units, the HDR image and the `SkyLight`, with every formula checked against its source, and ADR-013 §8 is amended so GPU zones land with the lit pass. The card cut Sprint 13's lighting story, L1 to L8, into S12-D3's cut. Story I goes on with S12-P3, which can now fire.
 	- **The diffuse is Chan 2018, not the note's Lambert lean,** at Miguel's call after EON, Unity's source and Unreal's Substrate default were read. No source lights Chan from a sky, so its DFG channel is the design's own, and L8's furnace test is its only check.
 	- **Two leans were reversed by Miguel:** spot lumens spread over the cone, as Unreal does, not Frostbite's Φ / π; and local lights land in E2 through a plain loop that the clusters change later, the bolt-on he had turned down at S12-D3.

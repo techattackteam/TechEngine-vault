@@ -286,7 +286,7 @@ run in order: card 1, card 2, then card 3. Card 1 is a candidate for the lane, w
   are the baseline, and each formula is checked against its source, because both research
   reports were written without opening the papers. It cuts Sprint 13's lighting story into
   S12-D3's cut. Added Dec 8 at S12-D3's `/card-start`, at Miguel's call.
-- [ ] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only ·
+- [x] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 13's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal consumes
   with no card, open questions that block a card, fired Backlog entries the cut neither took nor
@@ -531,9 +531,9 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
   and the runtime stay Lit by S12-D1. Miguel's windowed check saw Wireframe and Normals.
 - [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro.
-- [ ] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it. The cut
+- [x] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it. The cut
   is in: S12-D3, vault `72bc4f3`, Dec 8, and its lighting story: S12-D6, vault `f54a25b`, Dec 8.
-  S12-P3 has not run.
+  S12-P3 checked it on Dec 9 ([[2026-12-09 09-07 Auto Run]]), with findings for `/sprint-plan`.
 
 ## Capacity note
 
