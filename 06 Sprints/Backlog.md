@@ -158,8 +158,8 @@ groups are kept, because they show where future work will land.
   set with a delete over it, which S5-T5's editor bootstrap makes reachable, or the next edit to
   that section. **Kept 2026-11-24.**
 
-- #prio/low · **Code sweep leftovers: platform**: Found by the code sweep on Nov 27, 2026
-  ([[2026-11-27 14-10 Auto Run]]), and carried from the Oct 9, Oct 30 and Nov 12 sweeps.
+- #prio/low · **Code sweep leftovers: platform**: Found by the code sweep on Dec 9, 2026
+  ([[2026-12-09 14-08 Auto Run]]), and carried from the Oct 9, Oct 30, Nov 12 and Nov 27 sweeps.
   - The four input event builders are copied in `engine/platform/tests/input/InputStateTests.cpp:17`
     and `engine/platform/tests/input/InputBufferTests.cpp:16`. Sharing them needs a new test
     header. About 16 lines.
@@ -169,10 +169,10 @@ groups are kept, because they show where future work will land.
   - `FileAccess::list` splits the virtual path before `resolveExisting` splits it again
     (`engine/platform/src/files/FileAccess.cpp:199`). About 2 lines.
   - Added by the `apps` sweep on Nov 10 ([[2026-11-10 14-12 Auto Run]]). The editor converts between text and
-    `FileAccess`'s bytes by hand (`apps/editor/src/project/Project.cpp:76`, `:132`;
-    `apps/editor/src/EditorApp.cpp:284`, `:298`), and treats `AlreadyExists` after
-    `createDirectory` and `NotFound` after `remove` as success (`Project.cpp:223`, `:235`, `:252`,
-    `:335`; `EditorApp.cpp:294`). Text and idempotent calls in `FileAccess` would serve them.
+    `FileAccess`'s bytes by hand (`apps/editor/src/project/Project.cpp:85`, `:159`;
+    `apps/editor/src/EditorApp.cpp:354`, `:368`), and treats `AlreadyExists` after
+    `createDirectory` and `NotFound` after `remove` as success (`Project.cpp:254`, `:266`, `:283`,
+    `:409`; `EditorApp.cpp:364`). Text and idempotent calls in `FileAccess` would serve them.
     These are new public symbols. About 10 lines.
   - `InputState::capturedAt` is written by `apply` (`engine/platform/src/input/InputState.cpp:6`)
     and read nowhere, tests included. `InputEvent::capturedAt` is the one that is read. Deleting
