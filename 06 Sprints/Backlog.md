@@ -489,7 +489,7 @@ groups are kept, because they show where future work will land.
   card.
 - #prio/low · **`beginRenderPass` does not check that its target's textures are alive**: a
   target stores its color and depth handles (`engine/client/src/render/device/target/RenderTarget.hpp`),
-  but `RenderDevice::beginRenderPass` reads `depth` only to ask whether the target has depth, and
+  but `GlRenderDevice::beginRenderPass` reads `depth` only to ask whether the target has depth, and
   never reads `color`. If a texture is destroyed while its target lives, the pass draws into a
   texture nobody can read, and nothing fires. Today `ViewTargets::destroyTarget` destroys the target
   first, so no path does this. The fix is a `TE_CHECK` that both handles still resolve, refusing the
@@ -893,6 +893,16 @@ groups are kept, because they show where future work will land.
   example or drop the clause; `platform/Platform.hpp` would serve only if the *platform* rename
   above keeps it at the root. Found by the lane on Nov 17 ([[2026-11-17 14-10 Auto Run]]).
   **Trigger:** the *platform* rename is decided, or the next edit to § *Headers*.
+- #prio/medium · **An interface takes an `I` prefix, as a written convention, and the old ones are
+  renamed**: Miguel's ask, Dec 10, 2026, at S12-T17, which named the device's interface
+  `IRenderDevice`. `CONVENTIONS.md` has no naming row for interfaces, so the code mixes both:
+  `ISystem`, `IComponentStorage` and `IRenderDevice` carry the prefix, while the pure interfaces
+  `AssetSource`, `ImGuiHook`, `Command`, `LogSink`, `FieldVisitor`, `ReferenceVisitor`,
+  `TickBarrierServices` and `internal::QuerySource` do not. The row must also say whether an
+  abstract base that holds state or default bodies takes the prefix: `App`, `Panel`, `ViewPanel`
+  and `AssetCreator` are of that kind. The renames then follow the row, with each header renamed
+  to match, as `IRenderDevice.hpp` was. **Trigger:** before an SDK surface exposes any of these
+  names to project code, because a rename after that breaks projects.
 - #prio/medium · **The million cubes as an end-to-end benchmark**: Miguel's ask, Oct 30, 2026.
   [[Renderer - Brief]]'s Should of a million cubes moving on a grid at 60 fps (v1 reached 20)
   exercises one whole frame: a System over the ECS, the task graph's executor, transform

@@ -47,8 +47,6 @@ kanban-plugin: board
 
 ## Story J: The null device's first half
 
-- [ ] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h · planned Thu Dec 10
-- [ ] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h · planned Fri Dec 11
 
 
 ## 🔨 In Progress
@@ -61,6 +59,14 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 12
 
+- [x] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h: #263 (`6d9ef6d2`), **Dec 10**, a day before its plan. `Window::initialize` takes a `WindowPlatform`, and on `Null` it opens GLFW's null platform with no client API ([[Window - Design]] § *Decided*). Its cases carry no `[gpu]`, so Windows CI opens a window again, on the null platform. Story J ends here, and the null device, card 3 of S12-D4's cut, now waits on nothing.
+	- **GLFW keeps an init hint after `glfwTerminate`,** so `initialize` sets the platform on every call, `GLFW_ANY_PLATFORM` for `Native`. Found in GLFW's source at `/card-start`; the case *Window initialize selects its platform on every call* guards it.
+	- **`initialize` defaults to `Native`,** so `Client.cpp` and the client tests did not change. Card 3 makes `Client::start` pass the choice.
+	- *Retro:* the first fill passed the enum's own value, 0 or 1, as GLFW's platform ID. `glfwInit` rejects both, so every init would have failed, `Native` included; `/card-review` caught it before the PR. The PR has no body or review conversation.
+- [x] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h: #262 (`c9feb8d6`), **Dec 10**. The interface is `IRenderDevice` and the GL device is `GlRenderDevice`, whose `start` claims the context, loads GL and checks the floor, and whose `shutdown` releases the context after the last GL object ([[Renderer - Design]] § *The device*). Story J goes on with S12-T16, and the null device waits on both.
+	- **The interface took an `I` prefix at Miguel's call,** after the scaffold had kept the card's name `RenderDevice`. `CONVENTIONS.md` has no naming row for it and eight older interfaces have no prefix, so the convention and those renames are a [[Backlog]] entry.
+	- **The card was all moved code,** so the `/card-start` scaffold was almost the whole card. Two behaviours are new: a failed `start` releases the context itself and returns `RendererStartFailed`, and `setVSync` or `present` before `start` fires a check.
+	- *Retro:* UBSan's first run failed 117 cases, `platform`'s untouched window tests among them, with `EGL: Failed to get EGL display`. The apt cache, archived by master on a newer runner image, had restored Mesa 26.2.4 onto an older one; after Miguel deleted every Actions cache, the rerun passed on that same older image. An unrelated local change to `Startup.tescene` shipped in the squash. The PR has no body or review conversation.
 - [x] **S12-P3** · Check Sprint 13's cut · P2 · 🤖 Auto · report-only: [[2026-12-09 09-07 Auto Run]], **Dec 9**, report only. The cut's biggest gap is a format one: L2's "a version 1 file reads 0.5" has no reader behind it (`Reader.cpp:25` refuses any other version), and L4's new `DirectionalLight` field is ADR-016 §4's re-armed migration trigger, so `/sprint-plan` owes a call on per-type versions before L2 goes to the lane. It also found three cards that use the null device before card 3 builds it, no rule for which `DirectionalLight` is the sun, emissive's unit and anti-aliasing with no clause, and four Backlog triggers the lighting cards fire. Story I ends here.
 - [x] **S12-D6** · Design the lighting · P1 · 🟢 Deep · 4-6h: vault `f54a25b` and `a81c859`, **Dec 8**. [[Lighting - Design]] decides the lit model, the light units, the HDR image and the `SkyLight`, with every formula checked against its source, and ADR-013 §8 is amended so GPU zones land with the lit pass. The card cut Sprint 13's lighting story, L1 to L8, into S12-D3's cut. Story I goes on with S12-P3, which can now fire.
 	- **The diffuse is Chan 2018, not the note's Lambert lean,** at Miguel's call after EON, Unity's source and Unreal's Substrate default were read. No source lights Chan from a sky, so its DFG channel is the design's own, and L8's furnace test is its only check.

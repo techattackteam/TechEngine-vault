@@ -143,12 +143,16 @@ flowchart LR
 ### The device
 
 Built by S11-T3 (#207) in `engine/client/src/render/device/`. Only the render thread calls it.
+Since S12-T17 (#262, Dec 10) the device is the interface `IRenderDevice`, which `GlRenderDevice`
+implements. `RenderThread` holds it as a `std::unique_ptr<IRenderDevice>` and creates the GL device
+in its constructor, until the null device's card moves that choice to the app.
 Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 
 | Part | As built |
 |---|---|
 | Handles | One type per kind: buffer, texture, program, pipeline and render target. Each is an index and a generation, kept in a table per kind (`render/device/RenderSlots.hpp`). Destroying a slot raises its generation, so an old handle stops resolving; a slot at the generation limit is retired. |
-| Data | One folder per kind holds its description, its enums and the record the device keeps. Every GL call is in `RenderDevice.cpp`. |
+| Data | One folder per kind holds its description, its enums and the record the device keeps. Every GL call is in `GlRenderDevice.cpp`. |
+| Context | `start` makes the window's context current, loads glad and checks the GL floor. Below the floor it releases the context and returns `RendererStartFailed`. `setVSync` and `present` go through the window, and each fires a check before `start`. `shutdown` destroys every object, then releases the context only if `start` claimed it, so a device that never started leaves its caller's context alone. `RenderThread` includes no glad. |
 | Buffers | Immutable storage. A Static buffer takes all its data at creation; only a Dynamic one accepts `updateBuffer`. |
 | Textures | `Rgba8`, `Rgba16F` and `Depth32F` for targets. The asset formats `Bc7Srgb`, `Bc7Unorm`, `Bc5Unorm` and `Rgb9E5` take their pixels level by level through `updateTexture` and cannot be a target's colour. Wrap and filter come from the description, and a texture with mips is sampled trilinear, or nearest-mipmap-nearest when its filter is `Nearest`. `makeTextureResident` makes one bindless handle, and only once. `readTexture` reads level 0 of a target format, and `Rgba16F` comes back as 32-bit floats. |
 | Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth and blend. `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
@@ -167,15 +171,17 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 ### The null device
 
 Designed by S12-D4 on Dec 7, by the rows from *A null device* to *What the null device does*.
-Not built yet: its cards are in [[2026-11 Sprint 12 - Renderer Groundwork]] § *S12-D4's cut for
-Sprint 13*.
+The interface and the GL device's hold on the context landed as S12-T17 (#262, Dec 10), recorded
+in *The device* above. The window's null platform landed as S12-T16 (#263, Dec 10), recorded in
+[[Window - Design]] § *Decided*. The null device itself is not built yet: its card is in
+[[2026-11 Sprint 12 - Renderer Groundwork]] § *S12-D4's cut for Sprint 13*.
 
 ```mermaid
 flowchart LR
     A["App constructor<br/>GL or null"] --> C["Client::start"]
     C --> W["Window<br/>the OS platform with a GL context,<br/>or GLFW's null platform with none"]
     C --> R["RenderThread"]
-    R --> D["RenderDevice, an interface"]
+    R --> D["IRenderDevice, an interface"]
     D --> G["GL device<br/>context, GL calls, present"]
     D --> N["Null device<br/>slot tables, misuse checks, 60 Hz present"]
 ```
@@ -389,7 +395,7 @@ flowchart LR
 
 | Part | How it works |
 |---|---|
-| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/RenderDevice.cpp:669`); so does a retire at frame 0, which stamps 0. |
+| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:672`); so does a retire at frame 0, which stamps 0. |
 | Reachable | Each frame, after `prepareFrame`, a copy is reachable when either packet in the history names its slot (an instance's mesh or a slot material), when it is not released, or when it is a dependency slot of a reachable copy. A released copy that is not reachable is retired. |
 | A reload | `apply` swaps the new copy in after its handler ran, and retires the old one at once. A material reload keeps its record, so the old copy is retired without it. |
 | The stamp | The frame before the one being drawn: the last frame that could have drawn the copy. |

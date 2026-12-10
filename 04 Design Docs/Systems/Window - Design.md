@@ -38,14 +38,15 @@ This table is the summary. Every row that needed an argument has one in *Design*
 | **The editor's ImGui shares this window** | Main builds the ImGui frame and render draws it after the scene, through its own channel and an overlay seam in `client`. Multi-viewport is off in E1. | ADR-027 §1 |
 | **glad2 lives in `client`** | Moved off `platform`'s dependency row. **This reverses ADR-006 §1** and is filed there as a dated `decision` amendment. | ADR-006 §1 amendment, 2026-08-30 |
 | **glad2 is generated, committed, and never fetched** | GL 4.6 core with `GL_ARB_bindless_texture`, `--reproducible`. Committed under `external/glad/`, wrapped in `cmake/deps.cmake`. The one vendored dep. | ADR-008 §4 case 3; 4.6 and bindless since S11-T2 (#206) |
-| **Context handoff** | Main creates the window and never makes the context current. The render thread claims it once and holds it until shutdown. | See *Startup and shutdown order* |
+| **Context handoff** | Main creates the window and never makes the context current. The render thread claims it once and holds it until shutdown, through its GL device's `start` and `shutdown` since S12-T17 (#262). | See *Startup and shutdown order*; [[Renderer - Design]] § *The device* |
 | **`gladLoadGL` runs on the render thread** | It needs a current context, so it cannot run at startup on main. | See *Startup and shutdown order* |
 | **Frame handoff** | A single-slot `PacketMailbox` carries tick/time-stamped frame packets that move from a pool of four; render retains two private packets for interpolation. Newest complete wins. M4 used a copied `SnapshotMailbox` value. | ADR-019 §3; ADR-028 §3 (S11-T4, #210); see *The frame command buffer* for the historical baseline |
 | **The packet's visual contents are R1's** | Instances with their meshes and materials, and the main camera ([[Renderer - Design]] § *The frame packet*). M4's clear colour and draw flag went with the snapshot. | ADR-028 §3; S11-T4 (#210) |
 | **Framebuffer dimensions** | Main seeds pixel dimensions and publishes framebuffer callback updates; both writer and render-thread snapshot reader use the same mutex. | S5-T8, #77 |
-| **GL resources** | `RenderDevice` owns every GL object behind generational handles, with DSA; `FrameRenderer` issues no GL call of its own. Cleanup precedes context release. M4's private `Buffer` and `VertexArray` wrappers are gone. | S5-T8, #77; S11-T3 (#207), [[Renderer - Design]] § *The device* |
-| **CI opens a real window** | Linux uses Xvfb, with zink over lavapipe on every leg but TSan. Windows uses pinned Mesa DLLs beside the binaries, but since Nov 14 no Windows leg runs a case tagged `[gpu]`, so it opens no window there. | See *How CI proves this*, verified 2026-09-06; [[ADR-008 - v2 build & testing baseline]]'s Nov 14 amendment, S11-D5 (#205) |
-| **On Linux the context is created through EGL** | Always, not only on CI: zink creates no context over GLX, and it is the only software driver that meets the renderer's GL floor. `Window::initialize()` sets `GLFW_CONTEXT_CREATION_API` under `__linux__`. | S11-D1's spike; S11-D5 (#205) |
+| **GL resources** | `GlRenderDevice`, behind `IRenderDevice`, owns every GL object behind generational handles, with DSA; `FrameRenderer` issues no GL call of its own. Cleanup precedes context release. M4's private `Buffer` and `VertexArray` wrappers are gone. | S5-T8, #77; S11-T3 (#207), [[Renderer - Design]] § *The device* |
+| **CI opens a real window** | Linux uses Xvfb, with zink over lavapipe on every leg but TSan. Windows uses pinned Mesa DLLs beside the binaries, but since Nov 14 no Windows leg runs a case tagged `[gpu]`, so it opens no OS window there. The null-platform cases carry no `[gpu]` and run on every leg. | See *How CI proves this*, verified 2026-09-06; [[ADR-008 - v2 build & testing baseline]]'s Nov 14 amendment, S11-D5 (#205); S12-T16 (#263) |
+| **On Linux the context is created through EGL** | Always, not only on CI: zink creates no context over GLX, and it is the only software driver that meets the renderer's GL floor. `Window::initialize()` sets `GLFW_CONTEXT_CREATION_API` under `__linux__`, on `Native` only. | S11-D1's spike; S11-D5 (#205) |
+| **A window with no context** | `Window::initialize` takes a `WindowPlatform`. `Native` opens the OS platform with the GL 4.6 core hints, as before. `Null` selects GLFW 3.4's null platform with `GLFW_NO_API`, so no context exists and no display is needed. The default is `Native`, until the null device's card has `Client::start` pass the choice. GLFW keeps an init hint after `glfwTerminate`, so `initialize` sets the platform on every call. | S12-T16 (#263); [[Renderer - Design]] § *The null device* |
 | **No `IWindow` interface** | One implementation, and no carded work needs a second. Same reasoning as [[File Access - Design]] § *Why there is no interface*. | 2026-08-30 |
 
 ## The seam
@@ -97,7 +98,7 @@ namespace TechEngine {
     class Window {                       // platform. Owns the GLFWwindow*.
     public:
         // --- main thread only (GLFW pins these) ---
-        static std::error_code initialize(); // glfwInit + the 4.6 core hints, EGL on Linux
+        static std::error_code initialize(WindowPlatform platform = WindowPlatform::Native); // glfwInit; Native: the 4.6 core hints, EGL on Linux; Null: GLFW's null platform, no client API
         static void  terminate();        // after every window closes
         std::error_code open(int width, int height, std::string_view title);
         void         pollEvents();

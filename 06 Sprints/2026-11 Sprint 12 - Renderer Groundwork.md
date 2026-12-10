@@ -427,8 +427,8 @@ Sprint 14; `/sprint-plan` fits them.
   to rough under a uniform grey sky, against a numerical integral of the lobes. After L4, L6 and L7.
 
 **Story B · The null device** ([[Renderer - Design]] § *The null device*):
-1. S12-T16, *The window opens with no GL context*, carried over only if it does not land in Sprint 12.
-2. S12-T17, *The device becomes an interface and owns the context*, carried over the same way.
+1. S12-T16, *The window opens with no GL context*. Landed in Sprint 12 (#263, Dec 10), so it is not carried over.
+2. S12-T17, *The device becomes an interface and owns the context*. Landed in Sprint 12 (#262, Dec 10), so it is not carried over.
 3. **T** · The null device · P2 · 🟢 Deep · 4-6h · card 3 of S12-D4's cut, as written there. After 1 and 2.
 
 **Story C · Background tasks** ([[Editor - Design]] § *Background tasks*):
@@ -493,11 +493,14 @@ and L7 → L8. 4 → 5 → 6. 8 → 9. 11 on the first fire. 13 → 14.
 Pulled forward from S12-D4's cut on Dec 8 at S12-D3, at Miguel's call, to fill the sprint's tail
 after every build card had closed.
 
-- [ ] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h ·
-  done: card 1 of S12-D4's cut, as written there. Planned for Fri Dec 11.
-- [ ] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S12-T16** · The window opens with no GL context · P2 · 🟠 Moderate · 2-3h ·
+  done: card 1 of S12-D4's cut, as written there. Planned for Fri Dec 11. Closed Dec 10 (#263,
+  `6d9ef6d2`): the choice is `WindowPlatform`, `Native` or `Null` ([[Window - Design]] § *Decided*).
+- [x] **S12-T17** · The device becomes an interface and owns the context · P2 · 🟠 Moderate · 2-3h ·
   done: card 2 of S12-D4's cut, as written there. Planned for Thu Dec 10, first, because Sprint 13's
-  stats panel and lighting story build on it.
+  stats panel and lighting story build on it. Closed Dec 10 (#262, `c9feb8d6`): the interface is
+  `IRenderDevice`, not `RenderDevice`, at Miguel's call, and the GL device is `GlRenderDevice`
+  ([[Renderer - Design]] § *The device*).
 
 **Sprint 12's order:** S12-D1 before S12-T7 and S12-T8. S12-D2 before S12-T13 and S12-T14, which run in
 parallel. S12-T14 → S12-T15 → S12-T1 → S12-T2, S12-T13 before S12-T1, and S12-T1 before S12-T8.
