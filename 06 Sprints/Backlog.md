@@ -312,22 +312,31 @@ groups are kept, because they show where future work will land.
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
   parallel executor shows one system node dominates a tick. **Kept 2026-12-08.**
 
-- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 2, 2026
-  ([[2026-12-02 14-09 Auto Run]]), and carried from Nov 19 ([[2026-11-19 14-10 Auto Run]]),
+- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 10, 2026
+  ([[2026-12-10 14-09 Auto Run]]), and carried from Dec 2 ([[2026-12-02 14-09 Auto Run]]),
+  Nov 19 ([[2026-11-19 14-10 Auto Run]]),
   Nov 4 ([[2026-11-04 14-12 Auto Run]]) and Oct 20 ([[2026-10-20 15-09 Auto Run]]).
   The `engine/app` sweep on Nov 6 added the built-in registration line ([[2026-11-06 14-07 Auto Run]]).
-  #149, #184, #216 and #249 fixed what needed no decision (#216 also took the asset prologue and the
+  #149, #184, #216, #249 and #261 fixed what needed no decision (#216 also took the asset prologue and the
   shared test source, by Miguel's call on Nov 19); these need a decision, a new header or a new
   public symbol, or cost about as much as they save. Only the `Scene.cpp` and `ResourceCache.cpp`
-  line numbers were re-checked on Nov 19.
+  line numbers were re-checked on Nov 19, and only the `Scene.cpp` ones again on Dec 10.
   - `ArchetypeStorage`'s typed `addComponent<T>` and `removeComponent<T>`
     (`engine/core/src/scene/ArchetypeStorage.hpp:56-90`) exist only for tests and repeat the
     type-erased path; `ComponentStorage<T>::set` (`ComponentStorage.hpp:101`) goes with them.
     About 30 lines, but the scene tests call them about 85 times.
   - `ArchetypeStorage::addEdge` and `removeEdge` (`engine/core/src/scene/ArchetypeStorage.cpp:203-225`)
     differ only in the transition map and the signature edit. About 8 lines.
-  - `Scene::fromWorldToLocal` (`Scene.cpp:251-255`) and `setParent(…, ReparentMode)`
-    (`:344-350`) repeat the determinant check and the inverse-and-decompose. About 5 lines.
+  - `Scene::fromWorldToLocal` (`Scene.cpp:255-259`) and `setParent(…, ReparentMode)`
+    (`:348-355`) repeat the determinant check and the inverse-and-decompose. About 5 lines.
+  - `Scene.cpp:32`'s `transformMatrix` repeats `Transform::toMatrix` (`engine/core/src/scene/Transform.cpp:69`),
+    which #261 made private. `decomposeLocalMatrix` (`Scene.cpp:96`) is a free function, so it cannot
+    call the private member: it and `approximateLocalMatrix` would first become private `Scene`
+    members. `apps/editor/tests/edit/scene/GizmoEditCommandTests.cpp:43` builds the same matrix by
+    hand, which only a public `toMatrix` would serve. About 3 lines. Found Dec 10.
+  - Since #261, `Scene::fromWorldToLocal(Entity, const TransformValues&, …)` (`Scene.hpp:178`) has
+    only a test caller (`TransformTests.cpp:695`). Deleting it means moving that case to the `Mat4`
+    overload. About 4 lines. Found Dec 10.
   - `ArchetypeStorage::eachEntity` (`ArchetypeStorage.hpp:129-141`) hand-writes what
     `Query`'s `IterationGuard` (`Query.hpp:66`) does. Sharing it puts a new `internal::` symbol
     in a public header. About 6 lines.
