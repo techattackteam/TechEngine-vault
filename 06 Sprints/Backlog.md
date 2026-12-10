@@ -806,8 +806,11 @@ groups are kept, because they show where future work will land.
     - The two import App probes (`ImportModelCommandTests.cpp:45`, `ImportSkyCommandTests.cpp:42`)
       and their 30-second run-until-registered controllers are the same apart from the request and
       command types. Sharing them needs a template in a new header. About 55 lines.
-    - The headless ImGui context is set up twice (`apps/editor/tests/ui/SceneViewPanelTests.cpp:41`,
-      `AssetBrowserPanelTests.cpp:59`). A small RAII type in `PanelAppProbe.hpp`. About 15 lines.
+    - `AssetBrowserPanelTests`' `HeadlessBrowser` still sets up its own headless ImGui context
+      (`apps/editor/tests/ui/AssetBrowserPanelTests.cpp:53-79`). Since #259 (Dec 8) that is the
+      shared `ImGuiTestContext` (`apps/editor/tests/ui/ImGuiTestContext.hpp:8`), which
+      `SceneViewPanelTests` and `ShortcutListTests` already use, so the fix is a member of that type
+      and needs no new header. About 15 lines. *Updated Dec 10 ([[2026-12-10 09-07 Auto Run]]).*
     - Two export SECTIONs read a packed entry and compare it with the disk file the same way
       (`apps/editor/tests/EditorAppTests.cpp:381`, `:401`). A static helper. About 8 lines.
     - `EditorCommandsTests` builds `EditorCommands` three times through four probe getters
@@ -942,6 +945,10 @@ groups are kept, because they show where future work will land.
     are now `:214`, `:234` and `:198`, `ShaderImporterTests.cpp:835` is now `:831`, and
     `RuntimeAppTests.cpp:890` is now `:891`. Its stall-loop citation `RuntimeAppTests.cpp:937` points at
     no loop; the runtime's stall probe starts at `:1089`.
+  **Fired Dec 10** ([[2026-12-10 09-07 Auto Run]]): checked against #259 and #260.
+  [[Content Pipeline - Design]] `EditorApp.cpp:572` is now `:577`, moved by #260. [[Editor - Design]]
+  § *Multi-select* cites the payload at `HierarchyPanel.cpp:22`; it is `:21` now and was `:20` at
+  `b932722`, so that one predates both commits.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
