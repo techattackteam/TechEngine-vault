@@ -31,6 +31,15 @@
   `BadVersion`, which is loud, and the editor refuses to save over a scene it could not load,
   so the bump cannot also overwrite it ([[Editor - Design]] § *Save, the unsaved marker and
   close*). S9-T18.
+- **Amended 2026-12-11, Miguel's clarification of intent:** the entry above narrows back to §4's
+  own trigger. **Migration runs between engine releases, never during development.** If release
+  1 writes a file at version 10 and release 2 writes it at version 20, release 2 ships the
+  migration from 10 to 20; a change between releases, from 10 to 11, ships none. Until the first
+  release, the card that bumps a version or changes a saved `visit` field also rewrites the
+  in-tree dev project's files at the new version, and ships no migration code. Why: the only
+  saved content is the dev project, which lives in the repository and can be rewritten in the
+  same change. Found when S12-P3 read L2's material version and L4's sun field
+  ([[2026-12-09 09-07 Auto Run]]), at Sprint 12's `/sprint-plan`.
 
 ## Context
 
@@ -84,6 +93,8 @@ promise is made about cross-compiler float *computation*, only that encoding cop
 > **Amended 2026-10-31:** the editor's saved scenes are the first content that cannot be
 > regenerated, and the trigger is re-armed: per-type versions wait for the first change to a
 > saved type's `visit` fields or to the scene layout. See the header entry.
+> **Amended 2026-12-11:** migration runs between engine releases only. During development the
+> bumping card rewrites the dev project's files instead. See the header entry.
 
 One format version lives in the header. A bump means **re-bake assets and re-save scenes**;
 no migration machinery exists. That is honest while every file is regenerable from source by

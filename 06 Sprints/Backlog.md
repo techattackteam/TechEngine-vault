@@ -105,14 +105,6 @@ groups are kept, because they show where future work will land.
   lane on Nov 17 ([[2026-11-17 14-10 Auto Run]]). **Trigger:** the next card that adds a
   declaration to `platform`'s root, or a 🤖 Auto slot once the name is chosen.
 
-- #prio/medium · **The window asks for the GL version its renderer needs**: the window sets one
-  context hint for every window it opens (`engine/platform/src/window/Window.cpp:59-60`), which
-  S11-T2 raises to 4.6 core. So eight window cases that use no GL
-  (`engine/platform/tests/window/WindowTests.cpp`, listed in [[B3 - Build & Testing Notes]]
-  § *Test tiers*) need the renderer's floor and stay `[gpu]`. Asked for less, they would run on
-  Windows' llvmpipe and under TSan, as they do today. **Trigger:** S11-T2 merges. **Fired by
-  S11-T2 (#206, Nov 14).**
-
 - #prio/medium · **File watching**: v1's `IFileWatcher`, for editor hot-reload; its
   callback-subscription shape needs re-reading against
   [[ADR-014 - Events (buffered streams) & StringId]]. Miguel, Nov 27 (S11-T24): the editor
@@ -207,17 +199,6 @@ groups are kept, because they show where future work will land.
   does is the design's call; Unity's camera editor keeps far a little above near. Found at S12-T5
   (Dec 6), whose labels cover the single-field bounds ([[Serialization - Design]] § *Field labels*).
   **Trigger:** the lit pass, whose spot falloff divides by the outer angle minus the inner one.
-- #prio/medium · **Move every core component into `core/components/`**: the eight component
-  types live in four folders, so a folder does not tell a reader what is a component. `Transform`,
-  `Name` and `Hierarchy` (`scene/components/`), `Camera` (`camera/`), the three lights (`light/`)
-  and `MeshRenderer` (`mesh/`, beside the `Mesh` resource) all move to
-  `include/TechEngine/core/components/`, and their `.cpp` files to `src/components/`. The
-  emptied `scene/components/`, `camera/` and `light/` folders go. [[Editor - Design]] names
-  `core/scene/components/` for `Name`, so that line changes with the move. A mechanical move for
-  a 🤖 Auto refactor: about 157 include lines in 69 files, plus the CMake source lists. Miguel,
-  Dec 6, at S12-T5's `/card-start`. **Trigger:** S12-T5 merged, because it edits the three light
-  headers. **Fired Dec 6:** S12-T5 merged as #256 (`b932722`), which edits `DirectionalLight.hpp`,
-  `PointLight.hpp` and `SpotLight.hpp`.
 
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
@@ -460,11 +441,6 @@ groups are kept, because they show where future work will land.
 
 ## client
 
-- #prio/low · **`FrameRendererTests` builds `ViewDraw` positionally**, so every field that a
-  `ViewDraw{...}` call leaves out warns with `-Wmissing-field-initializers`. S12-T6's
-  `drawShapes` and `drawGrid` started it, and S12-T7's `selection` added more (#253's
-  *Verification*). Designated initializers would silence it. **Trigger:** the next card that
-  adds a `ViewDraw` field, such as S12-T8's view mode.
 - #prio/low · **The pipeline has no depth bias**: `PipelineDescription` cannot offset depth, so
   the editor grid moves itself toward the camera by writing `gl_FragDepth` (`Grid.frag.glsl`),
   which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,
@@ -476,12 +452,6 @@ groups are kept, because they show where future work will land.
   `shutdown()` (`apps/clientapp/src/ClientApp.cpp:16-18`, `:52-54`, `:67-69`, S8-T19, #151).
   They were untested before the move too. **Trigger:** the next change to how `Client` reports
   a render failure, or to `ClientApp`'s handling of it.
-- #prio/low · **No test shows that an empty packet pool holds no upload back**: S11-T6's
-  `done:` asked for one, but no clientapp test exe exists, so only the call order in
-  `ClientApp::publishFrame` holds it (`exchangeUploads()` runs before `acquirePacket()`, #213).
-  A headless `ClientApp` case needs a client that starts without a GL context. **Trigger:** the
-  null render device is built, or the next change to `publishFrame`'s order. Card 3 of S12-D4's
-  cut for Sprint 13 takes this test ([[2026-11 Sprint 12 - Renderer Groundwork]]).
 - #prio/low · **No test reads back what `GeometryBuffers::place` writes**: S11-T7's tests are
   headless, so none checks the three `updateBuffer` writes, their offsets or the interleaved
   record on the GPU (#217). A `[gpu]` case would need `runOnContext`, which is `static` in
@@ -496,15 +466,6 @@ groups are kept, because they show where future work will land.
   pipelines, so the sort also has to settle how it meets the bucket split; choosing that is a
   Design card. **Trigger:** the first scene with overlapping blended surfaces, or the lit pass
   card.
-- #prio/low · **`beginRenderPass` does not check that its target's textures are alive**: a
-  target stores its color and depth handles (`engine/client/src/render/device/target/RenderTarget.hpp`),
-  but `GlRenderDevice::beginRenderPass` reads `depth` only to ask whether the target has depth, and
-  never reads `color`. If a texture is destroyed while its target lives, the pass draws into a
-  texture nobody can read, and nothing fires. Today `ViewTargets::destroyTarget` destroys the target
-  first, so no path does this. The fix is a `TE_CHECK` that both handles still resolve, refusing the
-  pass if one does not. Found on Dec 3, when the client sweep deleted `color` as dead and Miguel
-  stopped it (#250). **Trigger:** the next card that destroys a texture a render target uses, or a
-  pass that draws to a target with nothing visible.
 - #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 11, 2026
   ([[2026-12-11 14-09 Auto Run]]), and carried from Dec 3 ([[2026-12-03 14-09 Auto Run]]). The
   sweep's PRs (#250, #264) fixed what needed no decision. These need a new test header, a change to
@@ -590,13 +551,6 @@ groups are kept, because they show where future work will land.
   key reads before S12-T10 did the same. Whether the scene view's Global shortcuts give way while
   the game view has focus is the Play card's call. Found by S12-T10's `/card-review` (Dec 8).
   **Trigger:** E11's Play card.
-- #prio/low · **A stale engine shader asset is noticed only by a reload**: the startup import creates
-  missing engine shaders but never compares an existing `.teshader` with its `.glsl` sources. A
-  source edited without *Reload shaders* leaves the committed asset behind, and the bake packs the
-  old text. S12-T2's first run (Dec 4) found `Shape.teshader` stale since #252. The startup import
-  could re-import every engine shader the way *Reload shaders* does, writing only what changed
-  ([[Renderer - Design]] § *Shader reload as built*). **Trigger:** the next card that edits or adds
-  an engine shader, such as S12-T8's view modes or the lit pass.
 - #prio/med · **Export refuses a reference that no file holds**: since S11-T23 (#231), a scene
   that names a deleted asset opens with that reference missing, but `Project::exportTo` still
   returns `UnknownReference` when a reached asset names an unindexed id, so the project no longer
@@ -633,25 +587,6 @@ groups are kept, because they show where future work will land.
   1.5 m (`apps/editor/src/edit/camera/FlyCamera.hpp`, S11-T11, #222, Nov 20). A large model at scale 1,
   such as Sponza's root, frames from inside it. Framing the subtree's world bounds fixes it.
   **Trigger:** the first card that gives meshes bounds, such as culling or picking.
-- #prio/medium · **An adopted `Startup.tescene` opens empty and cannot be saved**: when the
-  startup load adopts an existing, indexed `Startup.tescene`, it points `project.toml` at it but
-  does not load it, so that launch shows an empty scene and refuses every save; the next launch
-  loads it. Since S10-B4 (#204, Nov 14) a manifest that names a scene no file holds reaches this
-  too, not only a manifest with no scene. The fix is to load the adopted file, as a created one is
-  ([[Editor - Design]] § *Decided*, "A created startup scene is loaded back"). Found at S10-B4's
-  build, Nov 14. **Trigger:** the next card on the startup load, or a missing startup scene seen
-  in use. **Fired Dec 1:** S12-T15 (#246) added the renderer settings load to
-  `EditorApp::simulationStartupLoad`. The adopting branch of `EditorApp::createStartupScene` still
-  sets the id without loading the scene or naming its file (`apps/editor/src/EditorApp.cpp:505-507`
-  at `b932722`).
-- #prio/low · **An unindexed `Startup.tescene` stops the editor at startup**: when the startup
-  load must create `Startup.tescene` and a file of that name exists but the asset index skipped
-  it, `EditorApp::requireNewAssetPath` stops the editor through `TE_CHECK` instead of logging.
-  Since S10-B4 (#204, Nov 14) a manifest that names a scene no file holds reaches this as well;
-  only the no-scene case has a test. Found at S10-B4's build, Nov 14. **Trigger:** the next card
-  on the startup load. **Fired Dec 1:** S12-T15 (#246) changed `EditorApp::simulationStartupLoad`,
-  and `requireNewAssetPath` still stops through `TE_CHECK` (`apps/editor/src/EditorApp.cpp:580-584`
-  at `b932722`).
 - #prio/low · **The hierarchy panel cannot reorder roots**: a drop between two roots draws no
   highlight, and a drop to the root always lands last. Since S10-B2 (#197, Nov 10) `Scene` can do
   both: `reorderChild` accepts a root, and `unparent(child, position, mode)` puts a child at a
@@ -670,7 +605,10 @@ groups are kept, because they show where future work will land.
   and ADR-027 first: if their rules already cover it, this is a section in [[Editor - Design]]
   and not a new ADR. It is a design card, not a build card. Found at S10-D7's `/card-start`
   ([[ADR-029 - Materials, surfaces and lobes]] §7). **Trigger:** the material inspector's card;
-  it does not block S10-T18 or S10-D11.
+  it does not block S10-T18 or S10-D11. A material edit that changes a texture reference is the
+  first `addDependency` on a `Material`, which is [[Known Issues]] D13's trigger, so the design
+  answers D13 too (S12-P3, Dec 9). **Fired:** cut as card 10 of Sprint 13's draft, then moved to
+  Sprint 14's prep by Miguel at the Dec 11 fit; S13-D3 carries it.
 - #prio/low · **The Euler cache is untested**: `InspectorPanel::syncEuler` holds a small state
   machine that no test reaches while it is private to the panel. It waits for the exact
   quaternion it sent in Local mode, and within 1e-4 per component in World mode (S10-T6, #188). Moving it into a class in `edit/` would make it testable. Found at S9-T17;
@@ -691,15 +629,6 @@ groups are kept, because they show where future work will land.
   resources, such as a RenderDoc integration. Sprint 12's visualizers and view modes took the
   debug-visualization half on Nov 24 ([[Renderer - Design]] § *Decided*). **Trigger:** a
   renderer to inspect (R2). **Kept 2026-11-24.**
-- #prio/medium · **The renderer's stats panel and GL debug groups**: the shared debug tooling in
-  [[Renderer - Design]] § *Decided*. Render fills a stats record each frame (draw commands,
-  instances, triangles, lights) and the editor's *Renderer* panel shows it, beside the view mode
-  in its *Debug* section (S12-T8, Dec 7). FPS and frame time already reach main through
-  `Client::renderTiming`, so only the counts need the new record. Each pass and buffer gets a GL
-  debug group or object label, so an Nsight capture names them. Each later renderer feature adds
-  its own rows. Decided at S12-D1 on Nov 27, 2026. **Trigger:** Sprint 13's lit pass; Miguel wants it cut into
-  Sprint 13 (Dec 7), and its card settles whether the counts are per frame or per view and whether
-  they ride on `core`'s `RenderTiming`.
 - #prio/medium · **The Profiler panel's build**: recording each Play session's tick, render and
   main-frame samples, a file per run under `editorSettings/profiler/`, and the panel that lists
   the runs and graphs the selected one. Designed by S10-D3 on Nov 3, 2026, in [[Editor -
@@ -734,12 +663,6 @@ groups are kept, because they show where future work will land.
   nothing in `FileAccess` lets a test fail one write. Found at S10-T15 (#194) on Nov 9, 2026.
   **Trigger:** S10-T19, which rewrites the import's mesh write. **Fired Nov 11, still true after
   #203 (Nov 14):** Story H added glTF, `.glb` and OBJ/MTL fixtures, and still no FBX one.
-- #prio/low · **Cancel an import**: closing the editor waits for every running import, so a large
-  source holds the close until assimp returns ([[Content Pipeline - Design]] § *The import*).
-  assimp's `ProgressHandler` can stop a read. Found at S10-T15 (#194) on Nov 9, 2026.
-  **Trigger:** the asset browser's import, or the first close that waits long enough to notice.
-  **Fired Nov 21:** S11-D3 left it out of the browser's first cut. Card 3 of S12-D5's cut for
-  Sprint 13 takes it ([[2026-11 Sprint 12 - Renderer Groundwork]]).
 - #prio/medium · **A showcase that shows Sponza must credit it**: S10-T16 (#196) added
   `Sponza.gltf`, `Sponza.bin` and its import to `projects/dev/assets/client`, about 14.5 MB, by
   Miguel's choice. Since S11-T1 (#220) the sample's `LICENSE.md` and `README.md` sit beside it in

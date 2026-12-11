@@ -1,0 +1,298 @@
+# 2026-12 · Sprint 13: Lit Frame
+
+- **Quarter:** [[2026-Q4]]
+- **Dates:** Saturday Dec 12 - Friday Dec 25, 2026.
+- **Epic:** E2 · First renderer, its third sprint ([[Roadmap]]). E2 goes on after this sprint, for
+  as long as its showcase needs (Miguel, Dec 8). Hubs: [[Lighting - Design]],
+  [[Renderer - Design]] and [[Editor - Design]].
+
+## Sprint goal
+
+E2's lit frame. The scene is lit by the sun and by point and spot lights through ADR-029's
+standard material, in an HDR image with exposure and a simple tonemap, and the sky image draws
+behind it. The renderer shows what it costs, through a GPU zone per pass and a stats panel.
+Camera paths have their brief and their design.
+
+Drafted by S12-D3's `/sprint-prep` and S12-D6 on Dec 8 ([[2026-11 Sprint 12 - Renderer
+Groundwork]] § *Sprint 13's cut*), checked by S12-P3 on Dec 9 ([[2026-12-09 09-07 Auto Run]]),
+and fitted on Dec 11 ([[2026-12-11 Sprint 12 Retrospective]]). The prep's goal also held the asset
+edit path design; Miguel moved it to Sprint 14 at the fit, with the sky's three cards, then brought
+L6 and L7 back the same day. L8, the sky as image-based light, stays for Sprint 14.
+
+## Artifact gate
+
+- **Decisions:** [[Lighting - Design]] (S12-D6) for Story A, [[Renderer - Design]] § *The null
+  device* for Story B, [[Editor - Design]] § *Background tasks* and [[Content Pipeline - Design]]
+  § *A create's progress* for Story C, and [[Renderer - Design]] § *Decided*, *The shared debug
+  tooling*, for Story D. Camera paths have no artifact yet, so Story E's cards are Design cards.
+- **Day-1 Design card:** none. S12-D6 closed in Sprint 12, so the lighting story is sized.
+- **Saved formats (Dec 11):** migration happens only between engine releases (ADR-016 §4, amended
+  Dec 11). S13-T2 and S13-T4 rewrite the dev project's files and ship no migration code.
+- **Briefs:** Cinematics has none, so S13-D1 runs `/brief cinematics` before S13-D2 designs it.
+- **Showcase:** none, because E2 does not end here. `/showcase E2` is owed before the sprint that
+  ends it.
+- **[[Known Issues]]:** S13-T7 fires D9's trigger, S13-T9 fixes it, and S13-T6 may be the first
+  run to report D9's race under TSan. S13-T14 fixes D11. D12 and D13 are not touched; D13 goes
+  with the asset edit path.
+- **Fired [[Backlog]] entries taken:** the stats panel (S13-T10), the component move (S13-T11),
+  both `Startup.tescene` entries (S13-T12), the stale engine shader, `ViewDraw` and
+  `beginRenderPass` entries (S13-T1), the window's GL version and the empty packet pool (S13-T6),
+  and *Cancel an import* (S13-T9). **Not taken**, at Miguel's call (Dec 11): *No test reads back
+  what `GeometryBuffers::place` writes*, and *Export refuses a reference that no file holds*,
+  declined for the second sprint. S12-D6 declined *Blended draws are not sorted*.
+
+## Stories & tasks
+
+### Story A: Lighting (Miguel)
+
+From [[Lighting - Design]], cut by S12-D6 as L1 to L8. L1 to L5 are S13-T1 to S13-T5, L6 and L7
+are S13-T13 and S13-T14, and L8 moved to Sprint 14.
+
+- [ ] **S13-T1** · The HDR image and GPU zones · P1 · 🟠 Moderate · 2-3h ·
+  done: each view's colour target is `Rgba16F`, single-sampled, and the forward pass scales by
+  the view camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the
+  sRGB encode, which leaves `Forward.frag.glsl`, and writes the window or the view's `Rgba8`
+  display texture. The card creates `client`'s `TE_PROFILER_GPU_*` macros (ADR-013 §8, amended
+  Dec 8), and every pass gets a GPU zone. Whichever of this card and S13-T6 lands second makes
+  the null device skip the zones. Its `/card-start` settles the simple curve and the scene view's
+  exposure ([[Lighting - Design]] § *Open questions*). Anti-aliasing is E2's final image card's,
+  not this one's. *From the Backlog:* `FrameRendererTests` builds `ViewDraw` with designated
+  initializers, so a missing field no longer warns; the startup import re-imports each engine
+  shader the way *Reload shaders* does, writing only what changed, so a stale `.teshader` is
+  caught at startup; and `GlRenderDevice::beginRenderPass` refuses a pass, through a `TE_CHECK`,
+  when its target's colour or depth handle no longer resolves. Shows itself: a GPU zone per
+  pass. Tests: the exposure factor at EV100 0 and 15, the final pass's output for known HDR
+  inputs (`[gpu]`), and a pass refused on a destroyed texture. After S13-T10.
+- [ ] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h ·
+  done: `.tematerial` version 2 stores `specular` (`f32`, default 0.5), and the material record
+  carries it in the padding at offset 84, so the record stays 96 bytes. Import writes 0.5, and
+  the card records whether assimp passes glTF's `KHR_materials_ior` and `KHR_materials_specular`
+  through. No migration ships (ADR-016 §4, amended Dec 11): the card rewrites every `.tematerial`
+  in `projects/dev` at version 2, those made with *Create Material* included, by a means it
+  chooses. The inspector edits the value once the asset edit path exists (Sprint 14). Tests: a
+  version 2 file round-trips, and the record's offsets hold. Before S13-T3.
+- [ ] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h ·
+  done: the forward fragment stage reads every input ADR-029 §7 lists, each beside its factor:
+  base colour, the packed occlusion, roughness and metallic map in glTF's channel order, the
+  tangent-space normal with the tangent and its sign passed on from the vertex stage, and
+  emissive, plus S13-T2's `specular`. One surface function fills one struct of inputs, which the
+  light loop reads (ADR-029 §1). It converts glTF's terms there, so the struct holds diffuse
+  albedo, F0 and F90, and the lobes never see metallic ([[Lighting - Design]] § *Decided: the
+  lit model*). Its `/card-start` settles emissive's unit ([[Lighting - Design]] § *Open
+  questions*). New view modes show Base Colour, Roughness, Metallic and Occlusion, and Normals
+  shows the mapped normal. Khronos's MetalRoughSpheres, MetalRoughSpheresNoTextures,
+  NormalTangentTest and NormalTangentMirrorTest join the dev project as test scenes, each with
+  its licence beside it. Shows itself: the view modes. Tests: the view modes seen in a window on
+  the Khronos scenes, with captures. After S13-T1 and S13-T2.
+- [ ] **S13-T4** · The lit model and the sun · P1 · 🟢 Deep · 4-6h ·
+  done: the forward fragment stage lights each pixel with the sun through ADR-029's lobes as
+  [[Lighting - Design]] writes them: GGX, the height-correlated Smith term, Schlick with
+  F0 = 0.08 × specular, Turquin's energy compensation, and Chan's diffuse with its gloss mapping.
+  The sun's specular uses its disk, and `DirectionalLight` gains an angular diameter (default
+  0.53°); the card rewrites any dev project scene that no longer loads, with no migration
+  (ADR-016 §4, amended Dec 11). The DFG table (128², `Rgba16F`, three channels) is rendered at
+  startup. A visibility factor of 1 marks where shadows enter, and unlit materials skip the loop.
+  Its `/card-start` settles the roughness floor, and which `DirectionalLight` is the sun when a
+  scene has none or several. Shows itself: the table's pass has a GPU zone, and the Lit view mode
+  shows the result. Tests: the table read back at a few points against a CPU integral (`[gpu]`),
+  and a before and after capture of Sponza and of MetalRoughSpheres. After S13-T3.
+- [ ] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h ·
+  done: the packet's point and spot lights go into one light buffer in [[Lighting - Design]]'s
+  units (I = Φ / 4π, and a spot's lumens over its cone's solid angle), with Frostbite's windowed
+  falloff and squared cone. Every pixel loops over every light, the stand-in that E2b's clusters
+  replace. Lights are interpolated by `Entity`, as instances are, and the card's `/card-start`
+  settles how a world matrix is interpolated, because a column-wise lerp shrinks a rotating spot
+  light's direction ([[Renderer - Design]] § *Open questions*). The renderer stats record counts
+  the lights. Tests: the unit conversions and the cone's scale and offset as headless helpers,
+  and light interpolation beside the instance cases. After S13-T4 and S13-T10.
+- [ ] **S13-T13** · Cubemaps in the device · P2 · 🟠 Moderate · 2-3h ·
+  done: the device creates `Rgba16F` cubemaps with mips and samples them seamlessly, and a render
+  target can name one face and one mip level. Whichever of this card and S13-T6 lands second
+  makes the null device keep cubemaps in its slot tables. Tests: a face and a mip rendered and
+  read back (`[gpu]`), and the null device's handles and misuse checks headless. Nothing in this
+  sprint draws through a cubemap yet; L8 is the first user, in Sprint 14.
+- [ ] **S13-T14** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h ·
+  done: `SkyLight` in `core/components/`, registered in both apps, names the sky texture and holds
+  an intensity scale and *Draw as background* (on). A scene has at most one active `SkyLight`,
+  kept the way the main camera is, and extraction puts it in the packet. With the flag on, the
+  view draws the image behind the opaque pass, scaled by the intensity and the exposure. The
+  background samples the 2D equirect image, because the cube is built by L8 in Sprint 14, which
+  decides whether the background moves to it. It answers *A sun inside the sky image*
+  ([[Lighting - Design]] § *Open questions*). [[Known Issues]] D11 is fixed and deleted. Shows
+  itself: a GPU zone on the background pass. Tests: the one-active rule, extraction, and D11's
+  cut-short file refused. After S13-T1 and S13-T11.
+
+### Story B: The null device (Miguel)
+
+From [[Renderer - Design]] § *The null device*, card 3 of S12-D4's cut. Cards 1 and 2 landed in
+Sprint 12 as S12-T16 and S12-T17.
+
+- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h ·
+  done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
+  and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
+  exes pass GL. A null client opens its window on the null platform and loads no GL.
+  `ImGuiBridge` skips ImGui's OpenGL backend on a null client. `RecordingImGuiHook` stops
+  querying GL, and its context check moves into the contract case `RenderThreadTests.cpp:37`. The
+  52 cases in [[B3 - Build & Testing Notes]] § *The interim* run on the null device and lose
+  `[gpu]`, and that table records it. The window cases that use no GL run on the null platform
+  and lose `[gpu]` too, which closes the window's GL-version entry. Whichever of this card and
+  S13-T1 or S13-T10 lands second adds the null device's half of their clauses. Tests: the null
+  device's handles, misuse checks and 60 Hz frames, and a headless `ClientApp` case showing that
+  an empty packet pool holds no upload back (`exchangeUploads()` runs before `acquirePacket()` in
+  `ClientApp::publishFrame`). The 52 cases will run on Windows and under TSan for the first time,
+  so expect failures nobody has seen, [[Known Issues]] D9's race among them; each one is fixed or
+  logged, never tagged `[gpu]` again to hide it. After S13-T11, because both touch `EditorApp.cpp`
+  and `RuntimeApp.cpp`.
+
+### Story C: Background tasks
+
+From [[Editor - Design]] § *Background tasks* and [[Content Pipeline - Design]] § *A create's
+progress*, S12-D5's cut.
+
+- [ ] **S13-T7** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h ·
+  done: `BackgroundTasks` in `apps/editor/src/edit/tasks/` holds one entry per running job,
+  written from any thread and copied by main each frame, and it replaces
+  `EditorApp::m_importBatches`: `shutdown()` waits on its batches, and `DeleteAssetsCommand` asks
+  it whether a task runs. Model, mesh and sky creates register a task and report the steps of
+  [[Content Pipeline - Design]] § *A create's progress*, assimp's read through a
+  `ProgressHandler`. A report from another thread wakes main once until main copies the board.
+  Nothing draws it yet. Tests: an entry goes from running to done, or to failed with its error;
+  two reports before a copy wake main once; a delete is refused while a task runs and accepted
+  after it ends; and a model create of a fixture reports each step in order and ends at a full
+  bar. It fires [[Known Issues]] D9's trigger; S13-T9 fixes it. **Not before S13-T11 is in
+  Done**: a fire before that leaves it in To Do.
+- [ ] **S13-T8** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h ·
+  done: the toasts, the "+N more" line, the *Window* menu and the *Background Tasks* window, by
+  [[Editor - Design]] § *The task toasts and window*. Tests, in `edit/`: the three oldest tasks
+  get toasts and the rest are counted, the next oldest moves up when a toast closes, a done entry
+  is removed 3 seconds after main first drew it, and a failed one stays until it is dismissed.
+  Miguel's windowed check, on a Sponza create and on four creates at once. After S13-T7.
+- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h ·
+  done: each toast and window row has a cancel button. A report returns whether the task goes on,
+  `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
+  and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
+  no longer holds the close until assimp returns. [[Known Issues]] D9 is fixed and deleted.
+  Tests: a cancel during the read and one during the encode both leave no folder, and the close
+  cancels a running create, run under TSan. After S13-T8 and S13-T6.
+
+### Story D: The renderer shows its cost (🤖 Claude)
+
+- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h ·
+  done: render fills a stats record each frame (draw commands, instances, triangles and lights),
+  and the editor's *Renderer* panel shows it in its *Debug* section. FPS and frame time already
+  reach main through `Client::renderTiming`, so only the counts are new. Each pass and buffer gets
+  a GL debug group or an object label through the device, so an Nsight capture names them;
+  whichever of this card and S13-T6 lands second makes the null device ignore them. By
+  [[Renderer - Design]] § *Decided*, *The shared debug tooling*. Whether the counts are per frame
+  or per view, and whether they ride on `core`'s `RenderTiming`, are the card's decisions, listed
+  in the PR. Tests: the record counts a known packet's commands, instances and triangles. *From
+  the Backlog.* **Merges before S13-T1 starts**, because both change `FrameRenderer`, so its PR
+  needs a fast review.
+
+### Story E: Camera paths (Miguel)
+
+- [ ] **S13-D1** · Cinematics brief · P1 · 🟡 Light · 1-2h ·
+  done: `/brief cinematics` writes the brief in `01 Product/Capabilities/` from the
+  [[Capability Map]] § *Cinematics*, with Miguel as product owner. Before S13-D2.
+- [ ] **S13-D2** · Design camera paths · P1 · 🟠 Moderate · 2-3h ·
+  done: a new cinematics design note decides how playback starts in the runtime and whether a
+  path's keys are child entities ([[Capability Map]] § *Cinematics*, *Open*), then the path's
+  component, its interpolation, the timeline panel and the line the scene view draws. Unity's
+  Timeline and Unreal's Sequencer are the baseline. It cuts T9's build cards for a later sprint.
+  After S13-D1.
+
+### Story F: The lane's cards (🤖 Auto)
+
+- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto ·
+  done: `Transform`, `Name` and `Hierarchy` (`scene/components/`), `Camera` (`camera/`), the
+  three lights (`light/`) and `MeshRenderer` (`mesh/`) move to
+  `include/TechEngine/core/components/`, and their `.cpp` files to `src/components/`. The emptied
+  `scene/components/`, `camera/` and `light/` folders go, and [[Editor - Design]]'s path for
+  `Name` follows. It is a mechanical move: about 157 include lines in 69 files, plus the CMake
+  source lists. **The sprint's first fire, Mon Dec 14 at 09:07**, before any of Miguel's
+  branches exist. *From the Backlog (Miguel, Dec 6).*
+- [ ] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto ·
+  done: when the startup load adopts an indexed `Startup.tescene`, it loads the file and makes it
+  the open scene file, as it does for a created one, and [[Editor - Design]]'s row *A created
+  startup scene is loaded back* drops its "adopted" clause. When a `Startup.tescene` exists that
+  the index skipped, `requireNewAssetPath` no longer stops the editor through `TE_CHECK`: it logs
+  an error, and the editor opens an empty scene with no scene file, as a created scene that does
+  not load back does. Tests: an adopted file opens with its entities and saves, and an unindexed
+  file logs and opens empty. *From the Backlog: both `Startup.tescene` entries.* **Not before
+  S13-T11 is in Done**: a fire before that leaves it in To Do.
+
+### Story G: Prepare Sprint 14 (standing)
+
+- [ ] **S13-D3** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h ·
+  done: `/sprint-prep` wrote Sprint 14's goal and draft cut into this sprint note. The cut carries
+  what this fit moved: L8, the sky as image-based light ([[2026-11 Sprint 12 - Renderer
+  Groundwork]] § *Sprint 13's cut: the cards*), and the asset edit path design, which is the [[Backlog]]'s
+  *Design the asset edit path* (Miguel, Dec 11). It runs in week 2, Tuesday to Thursday, so a
+  weekday fire follows it: planned for **Tue Dec 22**, because Dec 24 is Christmas Eve.
+- [ ] **S13-P1** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only ·
+  done: a run report reads Sprint 14's cut in this note against the design notes, the code, the
+  [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal
+  consumes with no card, open questions that block a card, fired Backlog entries the cut neither
+  took nor declined, Known Issues that touch a card, `done:` clauses with no referent, and
+  candidate 🤖 Claude features. It decides nothing. **Not before S13-D3 is in Done**: a fire
+  before that leaves it in To Do.
+
+**Sprint 13's order:** S13-T11 → S13-T12, S13-T7 and S13-T6. S13-T10 → S13-T1. S13-T1 and S13-T2
+→ S13-T3 → S13-T4 → S13-T5, and S13-T10 → S13-T5. S13-T7 → S13-T8 → S13-T9, and S13-T6 → S13-T9.
+S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1.
+
+## 🤖 Lanes
+
+- 🤖 Claude features: S13-T10 (the stats panel, which gates the lighting story) and S13-T7
+  (background tasks). Both were Miguel's picks on Dec 8. S13-T13 stays Miguel's, because the lane cannot run its
+  `[gpu]` readback test. S13-T2 was a candidate; it stays
+  Miguel's, because the week's lane PRs are already at four.
+- 🤖 Auto cards: S13-T11 and S13-T12, and S13-P1 (report-only).
+- Standing prep: S13-D3 (Tue Dec 22), then S13-P1 on the next fire.
+- PR load: four PR-producing lane cards, all ready in week 1, under the limit of about five a
+  week. Sweeps fill the free fires. Review costs about 2h, mostly S13-T10's and S13-T7's.
+- **Lane status:** enabled. It still owes its paste ([[Autonomous Lane - Routine Prompt]]
+  § *Routine configuration*), so S13-T7, S13-T12 and S13-P1 rely on their own text to wait.
+
+## Definition of Done
+
+- [ ] A dev project scene is lit by the sun and by point and spot lights through the standard
+  material, with before and after captures of Sponza and MetalRoughSpheres (S13-T4, S13-T5).
+- [ ] Every pass has a GPU zone, and the *Renderer* panel shows the stats record (S13-T1,
+  S13-T10).
+- [ ] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
+  device creates and renders into cubemaps (S13-T13).
+- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
+- [ ] The cinematics brief and the camera paths design exist (S13-D1, S13-D2).
+- [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
+  counted for the retro.
+- [ ] Sprint 14's draft cut is in this note (S13-D3), and S13-P1's check has run on it.
+
+## Capacity note
+
+Miguel's cards: 2 🟢, 10 🟠 and 1 🟡, about 7.5 slots, plus about 2h of lane review. S13-T13
+and S13-T14 came back from Sprint 14 at Miguel's call (Dec 11), adding about one slot.
+
+- **The first weekend is lost:** Sat Dec 12 is kart maintenance and Sun Dec 13 is karting. The
+  first work day is **Mon Dec 14**.
+- **Planned as a normal sprint, at Miguel's call (Dec 11):** week 2 most likely has one weekend
+  deep day, and Christmas Eve and Day (Dec 24-25) are probably off. Whatever does not finish
+  moves to Sprint 14.
+- **Fri Dec 11, before the sprint:** S13-D1 and S13-D2 touch only the vault, so they can run
+  today and leave Monday's tree free for S13-T11.
+- **Drop order:** S13-T9, then S13-T8, then S13-T13, then S13-D2. S13-T13 has no user until
+  L8, so it can wait for Sprint 14 with it. *Proposed at the fit; Miguel reorders.*
+- **Suggested order:** Dec 11, S13-D1 and S13-D2. Mon Dec 14, merge S13-T11, then S13-T2.
+  Tue Dec 15, review S13-T10 and S13-T12. Thu Dec 17, S13-T6. Fri Dec 18, S13-T1. Dec 19 or 20,
+  S13-T3 and S13-T4. Mon Dec 21, S13-T5. Tue Dec 22, S13-D3. Then S13-T14, S13-T13, S13-T8 and
+  S13-T9 as time allows.
+- **If a slot opens,** L8 (the sky lights the scene) is the first Sprint 14 card to pull
+  forward, after S13-T4, S13-T13 and S13-T14.
+
+## Sprint review (end)
+
+<!-- Keep this section while the sprint is active. Fill it at the end. -->
+
+- Link what shipped and the demo or artifact that proves it.
+
+Retrospective: [[07 Journal]]

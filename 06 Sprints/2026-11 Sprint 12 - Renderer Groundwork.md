@@ -523,8 +523,9 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 
 ## Definition of Done
 
-- [ ] The runtime and the editor draw with programs built from engine shader files, and no GLSL is
-  left in `client`'s sources (S12-T1).
+- [x] The runtime and the editor draw with programs built from engine shader files, and no GLSL is
+  left in `client`'s sources (S12-T1). Met by S12-T1, #247 (`43b51a3c`), Dec 1; the editor's
+  drawn frames through those programs were first seen in S12-T2's and S12-T8's windowed checks.
 - [x] The scene view draws every camera's and light's visualizer and moves the selection with the
   gizmo, with Miguel's windowed check (S12-T7, S12-T9). The visualizers half is met: S12-T7, #253
   (`4209d0af`), Dec 4, with Miguel's visual check the same day. The gizmo half is met: S12-T9, #255
@@ -532,8 +533,9 @@ S12-T3 → S12-T4 → S12-T6 → S12-T7, and S12-T3 before S12-T5. S12-T9 → S1
 - [x] Each view switches to at least unlit, wireframe and normals (S12-T8). Met by S12-T8, #258
   (`eda496d0`), Dec 7: the scene view switches from the editor's *Renderer* panel, and the game view
   and the runtime stay Lit by S12-D1. Miguel's windowed check saw Wireframe and Normals.
-- [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
-  counted for the retro.
+- [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
+  counted for the retro. S12-T3's 7 and S12-T7's 9 stand, with 0 reversed. S12-T13's 6 never
+  reached its PR and stand in [[Resources - Design]] ([[2026-12-11 Sprint 12 Retrospective]]).
 - [x] Sprint 13's draft cut is in this note (S12-D3), and S12-P3's check has run on it. The cut
   is in: S12-D3, vault `72bc4f3`, Dec 8, and its lighting story: S12-D6, vault `f54a25b`, Dec 8.
   S12-P3 checked it on Dec 9 ([[2026-12-09 09-07 Auto Run]]), with findings for `/sprint-plan`.
@@ -566,8 +568,43 @@ S12-T14 and S12-T15 (Nov 30); before it, the count was 4 🟢 and about 9 slots.
 
 ## Sprint review (end)
 
-<!-- Keep this section while the sprint is active. Fill it at the end. -->
+The goal was met on Dec 7 (S12-T8), and all 26 cards closed. The full Done entries, with their
+decisions and retro notes, were folded into the lines below on Dec 11; the design notes they
+link hold the decisions.
 
-- Link what shipped and the demo or artifact that proves it.
+- **S12-D1** · vault `c8d4379`, Nov 27: the visualizers are product, and the view modes are tools.
+- **S12-D2** · vault `d4b38d5`, Nov 30: engine assets read in place, and `[settings]` in the
+  manifest ([[Project - Design]], [[Resources - Design]]).
+- **S12-T13** · #243 (`c1dce18b`), Dec 1: the engine's asset folder, built attended.
+- **S12-T14** · #244 (`1f1fd32f`), Dec 1: the shader asset, with importer-resolved includes.
+- **S12-T15** · #246 (`5d2fe8d7`), Dec 1: the renderer's settings asset.
+- **S12-T1** · #247 (`43b51a3c`), Dec 1: the forward shader is an engine asset.
+- **S12-T2** · #254 (`db62a8a3`), Dec 4: *Tools → Reload shaders*, with Miguel's windowed check.
+- **S12-T3** · #240 (`7bcd307b`), Nov 30: the light components (🤖 Claude).
+- **S12-T4** · #251 (`34195d20`), Dec 3: every light and camera in the packet.
+- **S12-T5** · #256 (`b932722e`), Dec 6: field labels, a drawer table and a colour picker.
+- **S12-T6** · #252 (`56511d33`), Dec 3: the shape pass and the editor grid.
+- **S12-T7** · #253 (`4209d0af`), Dec 4: camera and light visualizers (🤖 Claude), checked in a
+  window.
+- **S12-T8** · #258 (`eda496d0`), Dec 7: view modes in the editor's *Renderer* panel; Wireframe
+  and Normals checked in a window.
+- **S12-T9** · #255 (`45930db8`), Dec 6: ImGuizmo moves the selection, with snapping; hover and
+  a move drag checked in a window.
+- **S12-T10** · #259 (`fca00a30`), Dec 8: the shortcut system, with two scopes.
+- **S12-T11** · #260 (`78931f43`), Dec 8: the editor scales with the display; the typeface went
+  to the [[Backlog]].
+- **S12-D4** · vault `8b4366b`, Dec 7: the null device, with ADR-028 §6 amended and 52 cases
+  leaving `[gpu]`.
+- **S12-D5** · vault `9a4587f`, Dec 8: background tasks, as toasts and a window.
+- **S12-P1** · vault `41fca02`, Dec 1: [[Renderer - Clustered Shading Report]].
+- **S12-T12** · #245 (`6b62a88b`), Dec 1: `logs/` is git-ignored.
+- **S12-P2** · #241 (`5428f153`), Nov 30: the prep check runs after the prep.
+- **S12-D3** · vault `72bc4f3`, Dec 8: Sprint 13's draft cut.
+- **S12-D6** · vault `f54a25b` and `a81c859`, Dec 8: [[Lighting - Design]], with ADR-013 §8
+  amended.
+- **S12-P3** · [[2026-12-09 09-07 Auto Run]], Dec 9: the check of Sprint 13's cut.
+- **S12-T16** · #263 (`6d9ef6d2`), Dec 10: the window opens on GLFW's null platform.
+- **S12-T17** · #262 (`c9feb8d6`), Dec 10: `IRenderDevice` and `GlRenderDevice`, which owns the
+  context.
 
-Retrospective: [[07 Journal]]
+Retrospective: [[2026-12-11 Sprint 12 Retrospective]]
