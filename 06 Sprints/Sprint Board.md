@@ -34,7 +34,6 @@ kanban-plugin: board
 
 ## Story D: The renderer shows its cost
 
-- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h · extra fire Fri Dec 11 · merges before S13-T1 starts
 
 
 ## Story E: Camera paths
@@ -61,6 +60,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · PR #266 (`S13-T10/renderer-stats`) · review and merge before S13-T1 starts; accept or reverse the 7 decisions in the PR
 
 
 ## ✅ Done: Sprint 13

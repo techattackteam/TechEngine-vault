@@ -868,6 +868,28 @@ reaches the shader*.
   `RendererPanel` edits it in its *Debug* section, and `SceneViewPanel::describeView` copies it into
   the request.
 
+### The stats record and debug names
+
+Built by S13-T10 (#266, open for review), by the row *The shared debug tooling*. The lane took
+the calls below; they stand until Miguel's review accepts or reverses them.
+
+- **The record.** `RenderStats` is a member of `core`'s `RenderTiming`, so it reaches main through
+  `Client::renderTiming` in the same copy, under the same lock, as the frame time.
+  `FrameRenderer` fills it: `prepare` counts the packet's lights and, once the frame is prepared,
+  the draw list's commands, draw instances (one per mesh slot drawn) and triangles; each `draw`
+  that draws the scene adds one to `views`.
+- **Per view, with a view count.** Every view draws the same prepared list, so the counts are
+  one view's, and the frame's total is the counts times `views`.
+- **Lights** are the packet's directional, point and spot lights. S13-T5 may count its light
+  buffer instead.
+- **The panel.** `RendererPanel` shows FPS, frame time and the record under *Stats* in its
+  *Debug* section. Main stays event-driven, so the numbers are as of its last redraw.
+- **Debug names** are fields of `BufferDescription` and `RenderPassDescription`, not device
+  calls. The GL device labels a named buffer at creation and opens a debug group for each pass
+  in `beginRenderPass`, closed by `endRenderPass`; an unnamed pass is "Render pass". The null
+  device ignores both fields. Named today: the `Window` and `View` passes, the frame streams,
+  the geometry block buffers and the material buffer.
+
 ### Build notes
 
 Mechanism sections land as the build cards are cut. Known build work:
