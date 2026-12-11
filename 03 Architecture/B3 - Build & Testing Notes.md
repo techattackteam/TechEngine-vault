@@ -451,6 +451,15 @@ cold run per leg saves a fresh snapshot. Bump `v2` to `v3` only to discard entri
 known to be bad. The prune treats `v2` and `v3` as different families, so after a bump the
 old `v2` entries on `master` have to be deleted by hand.
 
+### ccache on Windows is installed before the action (#261, Dec 10)
+
+`ccache-action` unpacks its Windows binary with `unzip`, which Git for Windows 2.56.1 stopped
+shipping, so the action fails on `windows-2022` images from 20261207 on
+(hendrikmuhs/ccache-action#487). The Windows jobs of `build-test` and `sanitizers` now download
+ccache 4.13.6 with PowerShell, check its SHA-256, extract it with `Expand-Archive` and put it on
+`PATH`. The action's default `install: detect` then finds it and skips its own install. The step
+goes once the action extracts without `unzip`; a ccache bump changes its version and checksum.
+
 ## Docs-only PRs (S4-P4, 2026-08-28)
 
 A change that cannot alter a build artifact does not get a build. `ci.yml` carries
@@ -519,13 +528,19 @@ price of a token permission and more moving parts.
 - No dispatch was triggered to show this, because on an unchanged `master` it would have
   repeated #120's push run.
 
-## Cached apt install (#112, 2026-10-01)
+## Cached apt install (#112, 2026-10-01; v2 since #261)
 
 **#112 (`8c32ea7b`) replaced `apt-get update && apt-get install` on all three Linux jobs**
-(`build-test`, `coverage`, `sanitizers`) with `awalsh128/cache-apt-pkgs-action@v1`, each step
+(`build-test`, `coverage`, `sanitizers`) with `awalsh128/cache-apt-pkgs-action`, each step
 capped by `timeout-minutes: 5`. The mirror was what stalled, and the action never touches it
-on a cache hit: it restores the `.deb`s, and package versions resolve against the lists baked
-into the runner image, because it never runs `apt-get update`.
+on a cache hit: it restores the `.deb`s. Only a miss runs `apt update` and installs.
+
+**#261 (`5b3e0dd`, Dec 10) moved all three steps from `@v1` to `@v2`.** `ubuntu-latest` now
+resolves to ubuntu-26.04, where v1's frozen resolver mis-resolved a package
+(awalsh128/cache-apt-pkgs-action#218), installed nothing, reported success and cached the empty
+install, so `linux-clang Release` failed with `glxinfo: not found`. v2 installs the names as
+given, runs `apt update` before a fresh install, and fails the step instead of caching a failed
+install. Its inputs are the same. Stay on v2.
 
 **`xorg-dev` became an explicit list**: `libx11-dev`, `libxrandr-dev`, `libxinerama-dev`,
 `libxcursor-dev`, `libxi-dev` and `libxext-dev`, which is exactly what GLFW 3.4's CMake checks
@@ -543,7 +558,7 @@ from Sep 15 to Oct 13, 21 before the merge and 25 after:
 
 A cache miss still costs a full install: the worst run since then took 56 s (Oct 8).
 
-**Open, and Miguel's call: pinning.** `@v1` is a third-party major tag that its owner can
+**Open, and Miguel's call: pinning.** `@v2` is a third-party major tag that its owner can
 move. It can be pinned to a release tag or to a full commit sha, and nothing has been decided.
 
 ## CI cost per code PR, re-measured (S8-P2, 2026-10-13)
