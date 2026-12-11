@@ -34,7 +34,7 @@ kanban-plugin: board
 
 ## Story D: The renderer shows its cost
 
-- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h · merges before S13-T1 starts
+- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h · extra fire Fri Dec 11 · merges before S13-T1 starts
 
 
 ## Story E: Camera paths
@@ -45,7 +45,7 @@ kanban-plugin: board
 
 ## Story F: The lane's cards
 
-- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto · the sprint's first fire, Mon Dec 14
+- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto · first scheduled fire, Mon Dec 14
 - [ ] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto · not before S13-T11 is in Done
 
 
@@ -64,6 +64,7 @@ kanban-plugin: board
 
 
 ## ✅ Done: Sprint 13
+
 
 
 

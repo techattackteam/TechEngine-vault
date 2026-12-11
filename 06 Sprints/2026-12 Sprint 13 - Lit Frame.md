@@ -187,7 +187,8 @@ progress*, S12-D5's cut.
   or per view, and whether they ride on `core`'s `RenderTiming`, are the card's decisions, listed
   in the PR. Tests: the record counts a known packet's commands, instances and triangles. *From
   the Backlog.* **Merges before S13-T1 starts**, because both change `FrameRenderer`, so its PR
-  needs a fast review.
+  needs a fast review. **The lane takes it on an extra fire on Fri Dec 11** (Miguel, Dec 11), so
+  its PR is ready for review before S13-T1.
 
 ### Story E: Camera paths (Miguel)
 
@@ -209,8 +210,8 @@ progress*, S12-D5's cut.
   `include/TechEngine/core/components/`, and their `.cpp` files to `src/components/`. The emptied
   `scene/components/`, `camera/` and `light/` folders go, and [[Editor - Design]]'s path for
   `Name` follows. It is a mechanical move: about 157 include lines in 69 files, plus the CMake
-  source lists. **The sprint's first fire, Mon Dec 14 at 09:07**, before any of Miguel's
-  branches exist. *From the Backlog (Miguel, Dec 6).*
+  source lists. **The first scheduled fire, Mon Dec 14 at 09:07**, before any of Miguel's
+  branches exist; S13-T10 takes an extra fire on Fri Dec 11 before it (Miguel, Dec 11). *From the Backlog (Miguel, Dec 6).*
 - [ ] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto ·
   done: when the startup load adopts an indexed `Startup.tescene`, it loads the file and makes it
   the open scene file, as it does for a created one, and [[Editor - Design]]'s row *A created
