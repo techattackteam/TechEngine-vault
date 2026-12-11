@@ -885,7 +885,7 @@ the calls below; they stand until Miguel's review accepts or reverses them.
 - **The panel.** `RendererPanel` shows FPS, frame time and the record under *Stats* in its
   *Debug* section. It holds a sample and takes a new one every 0.25 s of ImGui time, however
   often input redraws it, and while it shows the stats the editor calls
-  `ClientApp::requestMainFrameWithin` with the time left until the next sample. Otherwise main
+  `ClientApp::requestMainFrame` with the time left until the next sample. Otherwise main
   waits for events as before. The
   window title no longer carries FPS and TPS (Miguel, Dec 11 review), because it refreshed only
   when main woke.
