@@ -378,6 +378,15 @@ groups are kept, because they show where future work will land.
     spellings in sync.
   - `SerialExecutor` rebuilds every input notification for each node, in three loops
     (`engine/core/src/systems/SerialExecutor.cpp:129-147`). One per-Tick list and one loop, about 8 lines.
+  - **Outward, found by the `engine/client` sweep on Dec 11** ([[2026-12-11 14-09 Auto Run]]): seven
+    callers test `scene.isRegistered(componentTypeId<T>())` before querying or looking up `T`, because the
+    lookups go through `ComponentRegistry::getDenseId`, which `TE_CHECK`s registration
+    (`engine/core/src/scene/ComponentRegistry.cpp:26`). The copies are
+    `engine/client/src/render/FrameExtraction.cpp:20`, `:38` and `:59`,
+    `engine/core/src/camera/Camera.cpp:31`, `:65` and `:82`, and
+    `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`. A query of an unregistered type that
+    simply matches no entity would remove the guard; it changes `Scene`'s contract, so it is a
+    decision. About 10 lines.
   - `Scene::validateRead` and `validateWrite` differ only in `reads`/`writes` and the message
     (`engine/core/src/scene/Scene.cpp:619-633`). Merging them needs a flag argument at five call
     sites, about 6 lines.
@@ -496,26 +505,32 @@ groups are kept, because they show where future work will land.
   pass if one does not. Found on Dec 3, when the client sweep deleted `color` as dead and Miguel
   stopped it (#250). **Trigger:** the next card that destroys a texture a render target uses, or a
   pass that draws to a target with nothing visible.
-- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 3, 2026
-  ([[2026-12-03 14-09 Auto Run]]). The sweep's PR fixed what needed no decision. These need a new
-  test header, a change to the device's surface, or a `[gpu]` case the lane cannot run.
+- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 11, 2026
+  ([[2026-12-11 14-09 Auto Run]]), and carried from Dec 3 ([[2026-12-03 14-09 Auto Run]]). The
+  sweep's PRs (#250, #264) fixed what needed no decision. These need a new test header, a change to
+  the device's surface, a `[gpu]` case the lane cannot run, or a file Miguel is changing.
+  - `GlRenderDevice` writes the topology-to-GL-mode ternary three times
+    (`engine/client/src/render/device/GlRenderDevice.cpp:614`, `:625`, `:638`) and the texture
+    teardown (non-resident, then delete) twice (`:193-196`, `:738-741`). Two private members would
+    hold them, about 6 lines. Skipped on Dec 11 only because Miguel's `TE_CHECK` message rename
+    (`RenderDevice::` to `GlRenderDevice::`) sits unlanded in the same file. Take it once that lands.
   - Three test files stamp a packet's tick, time, fixed step and timeline by hand:
     `stamp` (`engine/client/tests/render/FramePacketPoolTests.cpp:25`) and two `packetAt`
     (`PacketMailboxTests.cpp:23`, `PacketHistoryTests.cpp:28`). One test header, about 12 lines.
-  - `runOnContext` is copied in five test files: `engine/client/tests/render/device/RenderDeviceTests.cpp:101`,
-    `FrameRendererTests.cpp:115`, `GpuCopiesTests.cpp:90`, `MaterialBufferTests.cpp:28` and
-    `ViewTargetsTests.cpp:57`. `uploadOf` is copied in `GpuCopiesTests.cpp:77` and
-    `FrameRendererTests.cpp:168`. The *No test reads back what `GeometryBuffers::place` writes*
+  - `runOnContext` is copied in five test files: `engine/client/tests/render/device/RenderDeviceTests.cpp:104`,
+    `FrameRendererTests.cpp:122`, `GpuCopiesTests.cpp:91`, `MaterialBufferTests.cpp:28` and
+    `ViewTargetsTests.cpp:59`. `uploadOf` is copied in `GpuCopiesTests.cpp:78` and
+    `FrameRendererTests.cpp:176`. The *No test reads back what `GeometryBuffers::place` writes*
     entry above already moves `runOnContext` to `tests/support`. About 70 lines.
-  - All twelve `RenderDeviceTests` cases open the same window in four lines. A local fixture, as
-    `RenderThreadTests` has, saves about 35 lines. They are `[gpu]` cases, so the lane cannot run
-    the change.
-  - Six places repeat "destroy if valid, then reset the handle": `FrameRenderer::destroyPrograms`
-    and `destroyStream` (`engine/client/src/render/FrameRenderer.cpp:172`, `:261`),
+  - 17 of the 19 `RenderDeviceTests` cases open the same window in four lines, up from 12. A local
+    fixture, as `RenderThreadTests` has, saves about 50 lines. They are `[gpu]` cases, so the lane
+    cannot run the change.
+  - Seven places repeat "destroy if valid, then reset the handle": `FrameRenderer::destroyPrograms`,
+    `destroyStream` and `destroyPassProgram` (`engine/client/src/render/FrameRenderer.cpp:229`, `:320`, `:387`),
     `GeometryBuffers::destroyBlockBuffers` (`GeometryBuffers.cpp:164`), `GpuCopies::destroyTexture`
     (`GpuCopies.cpp:165`), `MaterialBuffer::shutdown` (`MaterialBuffer.cpp:73`) and
     `ViewTargets::destroyTarget` (`ViewTargets.cpp:130`). A device call that takes the handle by
-    reference and resets it would serve all of them; it changes the device's surface. About 25 lines.
+    reference and resets it would serve all of them; it changes the device's surface. About 30 lines.
 
 ## app
 
