@@ -451,6 +451,12 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/low · **`GlRenderDevice`'s check messages still name `RenderDevice`**: S12-T17 (#262)
+  renamed the class, and 42 `TE_CHECK` messages in `GlRenderDevice.cpp` still begin
+  `"RenderDevice::…"` (`engine/client/src/render/device/GlRenderDevice.cpp:36` to `:703`). No test
+  matches on the text. Whether they say `GlRenderDevice::` or the interface's `IRenderDevice::` is
+  a choice. Found by the lane on Dec 11 ([[2026-12-11 09-09 Auto Run]]). **Trigger:** the null
+  device's card, which adds a second implementation, or the next edit to `GlRenderDevice.cpp`.
 - #prio/low · **`FrameRendererTests` builds `ViewDraw` positionally**, so every field that a
   `ViewDraw{...}` call leaves out warns with `-Wmissing-field-initializers`. S12-T6's
   `drawShapes` and `drawGrid` started it, and S12-T7's `selection` added more (#253's
@@ -871,6 +877,15 @@ groups are kept, because they show where future work will land.
 
 ## etc: cross-cutting
 
+- #prio/low · **[[B3 - Build & Testing Notes]] describes CI's caching as it was before #261**:
+  Miguel's two CI fixes rode in on the `engine/core` sweep PR (#261, `5b3e0dd`, Dec 10). § *Cached
+  apt install* still names `awalsh128/cache-apt-pkgs-action@v1` and says it never runs
+  `apt-get update`; all three steps are now on v2, which runs `apt update` before a fresh install
+  and fails the step instead of caching an empty install. The Windows jobs now download
+  ccache 4.13.6 with PowerShell before `ccache-action`, because the action's `unzip` is gone from
+  Git for Windows 2.56.1, and B3's § *ccache keys* does not mention it. The commit message holds
+  the reasons. Found by the lane's freshness check on Dec 11 ([[2026-12-11 09-09 Auto Run]]).
+  **Trigger:** the next `/weekly-review` or `/sprint-plan` drift check, or the next edit to `ci.yml`.
 - #prio/medium · **No CI leg runs an `[lfs]` test**: checkout does not fetch Git LFS files, so
   every leg excludes the tier (`.github/workflows/ci.yml`, the *Test tiers* comment), and such a
   test runs only on Miguel's machine. *The dev project exports into a folder the runtime opens
@@ -952,8 +967,7 @@ groups are kept, because they show where future work will land.
   cite a symbol instead of a line. **Trigger:** the next drift check that finds a moved citation
   by hand.
   **Fired Dec 8** ([[2026-12-08 09-07 Auto Run]]): these were wrong at `eda496d`, most of them moved by #257 and #258.
-  - Design notes: [[Renderer - Design]] `RenderDevice.cpp:669` is now `:670`;
-    [[Content Pipeline - Design]] `HierarchyPanel.cpp:423` is now `:421`, and `FrameRenderer.cpp:242-244`
+  - Design notes: [[Content Pipeline - Design]] `HierarchyPanel.cpp:423` is now `:421`, and `FrameRenderer.cpp:242-244`
     is now `:260-262`; [[B3 - Build & Testing Notes]] `RuntimeAppTests.cpp:547` is now `:552`.
   - This Backlog: *base*'s poll-loop citations were refreshed in place by the Dec 8 base sweep,
     which found the runtime loop at `RuntimeAppTests.cpp:1131`, not at `:964`; *client* `FrameRendererTests.cpp:115`
