@@ -48,7 +48,7 @@ L6 and L7 back the same day. L8, the sky as image-based light, stays for Sprint 
 From [[Lighting - Design]], cut by S12-D6 as L1 to L8. L1 to L5 are S13-T1 to S13-T5, L6 and L7
 are S13-T13 and S13-T14, and L8 moved to Sprint 14.
 
-- [ ] **S13-T1** · The HDR image and GPU zones · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T1** · The HDR image and GPU zones · P1 · 🟢 Deep · 4-6h ·
   done: each view's colour target is `Rgba16F`, single-sampled, and the forward pass scales by
   the view camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the
   sRGB encode, which leaves `Forward.frag.glsl`, and writes the window or the view's `Rgba8`
@@ -177,7 +177,7 @@ progress*, S12-D5's cut.
 
 ### Story D: The renderer shows its cost (🤖 Claude)
 
-- [ ] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h ·
+- [x] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h ·
   done: render fills a stats record each frame (draw commands, instances, triangles and lights),
   and the editor's *Renderer* panel shows it in its *Debug* section. FPS and frame time already
   reach main through `Client::renderTiming`, so only the counts are new. Each pass and buffer gets
@@ -259,8 +259,9 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1.
 
 - [ ] A dev project scene is lit by the sun and by point and spot lights through the standard
   material, with before and after captures of Sponza and MetalRoughSpheres (S13-T4, S13-T5).
-- [ ] Every pass has a GPU zone, and the *Renderer* panel shows the stats record (S13-T1,
-  S13-T10).
+- [x] Every pass has a GPU zone, and the *Renderer* panel shows the stats record (S13-T1,
+  S13-T10). The panel: Dec 11, `d8887e32`, #266. The zones: Dec 11, `ea44f329`, #267, in the
+  code; no Tracy capture of them has been seen yet.
 - [ ] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13).
 - [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
@@ -271,8 +272,11 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1.
 
 ## Capacity note
 
-Miguel's cards: 2 🟢, 10 🟠 and 1 🟡, about 7.5 slots, plus about 2h of lane review. S13-T13
-and S13-T14 came back from Sprint 14 at Miguel's call (Dec 11), adding about one slot.
+Miguel's cards: 3 🟢, 9 🟠 and 1 🟡, about 8 slots, plus about 2h of lane review. S13-T13
+and S13-T14 came back from Sprint 14 at Miguel's call (Dec 11), adding about one slot. S13-T1
+was retagged from 🟠 to 🟢 at its `/card-start` (Dec 11): it folds in three Backlog entries, two
+decisions its `/card-start` settled and a tonemap choice, and it rewrites the frame renderer's
+test harness. That adds about half a slot, which the drop order below absorbs.
 
 - **The first weekend is lost:** Sat Dec 12 is kart maintenance and Sun Dec 13 is karting. The
   first work day is **Mon Dec 14**.

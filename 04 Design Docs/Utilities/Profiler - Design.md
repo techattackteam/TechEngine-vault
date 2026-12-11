@@ -8,8 +8,9 @@
 
 **Module:** `base` (CPU) · `client` (GPU) · **Kind:** utility (global macros) ·
 **Status:** accepted. Build wiring (S3-T3), CPU macros (S3-T4), memory tracking (S3-T5) and
-the overhead number (S3-T6) have landed. GPU zones are owed by R1's lit pass (ADR-013 §8, amended
-2026-12-08).
+the overhead number (S3-T6) have landed. GPU zones landed with S13-T1 (#267, Dec 11; ADR-013 §8,
+amended 2026-12-08), and CI's private-plumbing guard names their two `client` headers as the only
+Tracy owners outside `base`. No Tracy capture of them has been seen yet.
 **ADRs:** [[ADR-013 - Profiler (Tracy-backed instrumentation)]] *(the decision)* ·
 [[ADR-006 - v2 core architecture & module layout]] §5, whose **`Profiler` row is superseded
 by ADR-013 §9**. The rest of §5 stands.
@@ -49,6 +50,7 @@ optimizing blind.
 | Memory tracking rides the profiler: a global `new`/`delete` replacement in `app`, plus each dependency's allocator hook. | ADR-013 §7 |
 | Every tracked allocation names its source's pool. There is no unnamed pair. | S7-T2 (#121, 2026-10-09), *Memory pools* below |
 | GPU zones live in **`client`**, not `base`, one per pass of the frame, and land with the lit pass. The null device skips them. | ADR-013 §8, amended 2026-12-08 |
+| The GL device owns the zones: it opens one per render pass from a literal source-location record that the pass's call site declares, so `FrameRenderer` calls no GL and the null device skips them by ignoring the record. | Miguel, Dec 11 (S13-T1 `/card-start`); [[Lighting - Design]] § *Decided* |
 | The Profiler is a **utility** of global macros, not an injected service. | ADR-013 §9 |
 | The unnamed frame stream has one owner; simulation and main instrumentation cannot interleave into render frames. | [[ADR-019 - Fixed simulation ticks, render interpolation and shared clock]] §6, Accepted |
 
@@ -76,7 +78,8 @@ flowchart LR
 | `TE_PROFILER_FRAME()` | `base` | `FrameMark` |
 | `TE_PROFILER_FRAME_NAMED(name)` | `base` | `FrameMarkNamed(name)` |
 | `TE_PROFILER_ALLOC(p, n, pool)` and `TE_PROFILER_FREE(p, pool)` | `base` | `TracyAllocN` and `TracyFreeN` |
-| `TE_PROFILER_GPU_CONTEXT()`, `_GPU_ZONE(name)`, `_GPU_COLLECT()` | `client` | `TracyGpuContext`, `TracyGpuZone`, `TracyGpuCollect` |
+| `TE_PROFILER_GPU_CONTEXT()`, `_GPU_COLLECT()` | `client`, the GL device only | `TracyGpuContext`, `TracyGpuCollect` |
+| `TE_PROFILER_GPU_SITE(variable, name)` | `client` | A `static constexpr tracy::SourceLocationData`, as `ZoneScopedN` declares; the GL device opens a `tracy::GpuCtxScope` on it per pass |
 
 Without `TE_PROFILE_ENABLED`, every macro expands to nothing and the header includes no
 third-party header at all.
@@ -200,7 +203,7 @@ This is instrumentation policy, not a frozen decision. Story D fills it in as ea
 | `SimulationThread::advance` | Function and catch-up-batch zones exist. Add a work zone per fixed tick so catch-up cost is visible separately. |
 | Simulation input/fixed work and renderer preparation/draw/presentation | Separate scopes on their owning threads; suggested renderer names live in [[Game Loop - Frame Flow]]. |
 | Task-graph levels, and each task | One scope per task, named from the task. See [[Task Graph - Execution Flow]]. |
-| Render passes | A GPU zone pair per pass, from the lit pass onwards ([[Lighting - Design]]). |
+| Render passes | A GPU zone per render pass, from the lit pass onwards, opened by the GL device ([[Lighting - Design]]). |
 
 A system born with zones costs nothing extra. Adding zones to twenty already-written systems
 is a sweep ([[Roadmap]] → *Why this shape*). That is why this lands at M1 rather than at the

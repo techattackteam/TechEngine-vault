@@ -7,9 +7,10 @@
 **Module:** `client` (the light loop, the passes, the sky's prefilter) · `core` (the light
 components and `SkyLight`)
 **Kind:** system
-**Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. Nothing is built yet;
-the light components exist as data and visualizers ([[Renderer - Design]] § *The light
-components as built*).
+**Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. The image and the GPU
+zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*). The lit model,
+the lights and the sky are not; the light components exist as data and visualizers
+([[Renderer - Design]] § *The light components as built*).
 **ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
 [[ADR-028 - Render device seam and frame packets]] §5 ·
 [[ADR-013 - Profiler (Tracy-backed instrumentation)]] §8, amended 2026-12-08
@@ -48,9 +49,12 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
 | Light interpolation | Lights are interpolated by `Entity`, as instances are. The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8 |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
+| The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` (version 4) names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. Editing the field itself waits for the asset edit path. | Miguel, Dec 11 (S13-T1 `/card-start`) |
+| Debug view modes and the image | Only the Lit view mode takes the exposure and the curve. Every other mode gets only the sRGB encode, so a mode that shows a material input shows its value, as Unity's debug views do. | Miguel, Dec 11 (S13-T1 `/card-start`) |
+| The scene view's exposure | The scene view takes the main camera's exposure, or 0 when the scene has no main camera, so lighting judged in the scene view matches the game view. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | The sky | A `SkyLight` component, as Unreal names it. It holds the sky image, an intensity scale and *Draw as background*, on by default. A scene has at most one active `SkyLight`, kept the way the main camera is kept. | Miguel, Dec 8 |
 | The sky's prefilter | At load, on the GPU, into an `Rgba16F` cubemap: one pass turns the equirect image into a cube, then each mip is filtered for a roughness by filtered importance sampling, and the same work yields 9 spherical harmonic coefficients for the diffuse. The device gains cubemaps and render targets of one face and one mip level. | S12-D6, Dec 8; § *The sky* |
-| GPU zones | They land with the lit pass's first card, one per pass on the ordered pass list. The null device skips them. | Miguel, Dec 8; ADR-013 §8, amended 2026-12-08 |
+| GPU zones | They land with the lit pass's first card, one per render pass. The GL device opens a zone in `beginRenderPass` and closes it in `endRenderPass`, on a static source-location record that the pass's call site declares and its description carries, so every zone name is a literal (ADR-013 §6). The null device skips them by ignoring that field. The grid and the shapes draw inside the view's pass, so they share its zone. | Miguel, Dec 8; the device as the owner, Dec 11 (S13-T1 `/card-start`); ADR-013 §8, amended 2026-12-08 |
 | The order | The image and the zones, then the surface, then the lit model with the sun, then local lights, then the sky. The clusters stay E2b's. | Miguel, Dec 8 |
 | The surface comes first | The forward pass reads every input of the standard material (ADR-029 §7) before any light uses them, and view modes show each input. Khronos's MetalRoughSpheres and normal tangent test models are the test scenes: fixed materials across the whole metallic and roughness grid, under lights that the inspector already edits live. | Miguel, Dec 8 |
 
@@ -202,12 +206,36 @@ depends only on the lit model. The DFG table holds the second part, once for the
   1 / (1.2 × 2^EV100). The 1.2 is 78 / (100 × 0.65), the saturation-based sensitivity with
   a lens attenuation of 0.65 (Frostbite `convertEV100ToExposure`, Filament § 8.1).
 - **The final pass** reads the HDR target and writes the window or the view's display
-  texture: a simple tonemap, then the sRGB encode that the forward fragment stage does today
+  texture: a simple tonemap, then the sRGB encode that the forward fragment stage did before
   ([[Renderer - Design]] § *Decided*, *Where linear becomes sRGB*). Blending then happens on
   linear values. E2's final image card replaces the curve and adds what else the finished
   image needs.
-- **What shows the cost:** one GPU zone per pass from the first card, so the final pass, the
-  forward pass, the grid and the shapes each show their own time.
+- **What shows the cost:** one GPU zone per render pass from the first card, so the final pass
+  and the view's pass each show their own time. The grid and the shapes are inside the view's
+  pass, so its zone includes them.
+
+## The image as built
+
+Built by S13-T1 (#267, `ea44f329`, Dec 11), by § *Decided: lights, the image and the sky*.
+
+- **The targets.** Each `ViewTarget` (`engine/client/src/render/ViewTargets.hpp`) holds a
+  resident `Rgba16F` image and its depth, which the forward pass draws, and an `Rgba8` display
+  texture, which the final pass writes and ImGui shows. The window has its own target with no
+  display texture, kept at the framebuffer's size by `ViewTargets::resizeWindowTarget`, and
+  freed while the window is minimized.
+- **The two passes.** `FrameRenderer::draw` runs `drawForward`, then `drawFinal`. The final pass
+  is one triangle that `texelFetch`es the image through its bindless handle and writes the
+  window or the display texture. It clears first, so a view shows the clear colour until the
+  final shader arrives.
+- **Exposure and the curve** apply only in the Lit view mode: the forward stage multiplies by
+  `FrameRenderer::getExposure`, and `Final.frag.glsl` applies the curve. The curves live in
+  `ColorSpace.glsl` beside `linearToSrgb`.
+- **The clear colour is never exposed,** but it goes through the curve in a Lit view, so a clear
+  of 1.0 no longer reaches 255.
+- **The zones.** A call site declares a static record with `TE_PROFILER_GPU_SITE` and the pass
+  description carries it. `GlRenderDevice` opens a `tracy::GpuCtxScope` on it in
+  `beginRenderPass`, creates the GPU context in `start` and collects in `present`. The passes
+  are named *Window*, *View* and *Final*. No Tracy capture of them has been seen yet.
 
 ## The sky
 
@@ -318,9 +346,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
   whether import reads `KHR_materials_emissive_strength`, is open. Owner: the surface card (L3).
 - **The roughness floor.** Frostbite clamps to 0.045 and Filament to 0.089. Owner: the lit
   model card.
-- **The simple tonemap's curve** until the final image card, and **the scene view's
-  exposure**, since the scene view's fly camera has no `Camera` to read one from. Owner: the
-  image card.
 - **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
   `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
   card.

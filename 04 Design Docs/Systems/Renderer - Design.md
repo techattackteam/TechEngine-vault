@@ -105,7 +105,7 @@ the render thread that draws packets through a small device.
 | How a draw finds its data | Each drawn instance has an 8-byte record: the index of its world and its material record. A command's `baseInstance` points at its first record, so the shader reads `gl_BaseInstance + gl_InstanceID`. Worlds upload once per instance, and no buffer is rebound between multi-draws. v1 did the same (`engine/client/src/renderer/Renderer.cpp:278` at `v1-reference`). | Miguel, 2026-11-20 (S11-T9); ADR-028 §2, amended 2026-11-20 |
 | What one draw command holds | One mesh slot in one geometry block and one bucket, with one material, and its instances. The material stays in the key because a bindless handle must be the same for every instance of a command, or GL leaves the sample undefined. v1 grouped by mesh only and relied on NVIDIA tolerating it. | Miguel, 2026-11-20 (S11-T9); § *Materials* |
 | A mirrored instance | A world with a negative determinant draws in its bucket's twin, a pipeline whose front face is clockwise. A double-sided bucket has no twin, because it culls nothing. E2 therefore has nine pipelines: each of the three alpha modes as single-sided, mirrored and double-sided. | Miguel, 2026-11-20 (S11-T9) |
-| Where linear becomes sRGB | As built, the forward pass's fragment shader encodes its output, so blending happens on encoded values. [[Lighting - Design]] moves the encode into a final pass after an `Rgba16F` view target, with the exposure and a simple tonemap, so blending moves to linear values. The window's framebuffer stays linear, so `platform` does not change. | Miguel, 2026-11-20 (S11-T9); the final pass, S12-D6, 2026-12-08 |
+| Where linear becomes sRGB | In a final pass after an `Rgba16F` view image, with the exposure and a simple tonemap, so the forward, grid and shape stages write linear values and blending happens on them ([[Lighting - Design]] § *The image as built*). Until S13-T1 the forward stage encoded its own output. The window's framebuffer stays linear, so `platform` does not change. | Miguel, 2026-11-20 (S11-T9); the final pass, S12-D6, 2026-12-08; built by S13-T1, #267 |
 | How blended materials draw | Last, after opaque and cut-outs, with the depth test on, depth writes off and no sorting. Batches run bucket first across every geometry block, so no block's opaque draws follow another block's blended ones. Overlapping blended surfaces blend in the wrong order until a sort lands ([[Backlog]] § *client*). | Miguel, 2026-11-20 (S11-T9) |
 | The camera's axes and depth | As in v1: a camera looks down its local −Z, its view is the inverse of its world matrix, and its projection is `glm::perspective`, with GL's −1 to 1 depth range and `Less`. Reversed-Z waits for a float depth target. | Miguel, 2026-11-20 (S11-T9); v1's `Camera::updateViewMatrix` at `v1-reference` |
 | Visualizers | A visualizer is a shape that represents a component in the scene view: a camera's frustum, the sphere a point light reaches, a spot light's cone and the sun's direction. They are not debug lines. Every camera and light shows its visualizer, and the selected ones are drawn brighter, as in v1. The game view and the runtime never draw them. A settings panel may make them customizable later. | Miguel, 2026-11-24 (S11-D4) |
@@ -696,7 +696,10 @@ flowchart LR
   uniforms. A null camera only clears.
 - **The window.** A client that never declared views draws the window through the main camera,
   so the runtime is unchanged. With views, the window is only cleared, and ImGui covers it.
-- **Targets** are `Rgba8` with `Depth32F`, keyed by the view's token. A changed size replaces
+  Since S13-T1 both go through the window's own HDR target and the final pass
+  ([[Lighting - Design]] § *The image as built*).
+- **Targets** are an `Rgba16F` image with `Depth32F` and an `Rgba8` display texture (S13-T1),
+  keyed by the view's token. A changed size replaces
   them, a size of 0 has none, and a hidden view keeps its target. A view that fails is left out,
   the others are still built, and the next frame retries it.
 - **Tokens** carry `VIEW_TEXTURE_TOKEN_BIT` (`RenderView.hpp`), so the editor's
@@ -767,8 +770,10 @@ Miguel took the upload path over handing render the source text at the card's `/
 *Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
 
 - **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
-  the header (`TERS`, version 3), the id, then the forward, shape and grid shaders as
-  `AssetRef<Shader>`s, in that order. Versions 1 and 2 are refused. It has no import block,
+  the header (`TERS`, version 4 since S13-T1), the id, then the forward, shape, grid and final
+  shaders as `AssetRef<Shader>`s, in that order, then the `tonemap` as one byte; a value past
+  the last curve is `Malformed`. Versions 1 to 3 are refused. The startup refresh keeps a
+  current file's tonemap and writes an older one at the default. It has no import block,
   because nothing imports it, and a null id is `Malformed`. A new engine shader adds a field and
   bumps the version.
 - **A shader may be unset.** The loader lists each set shader in field order, and
@@ -802,7 +807,8 @@ editor grid*.
 - **A view asks per pass:** `ViewRequest::drawShapes` and `drawGrid`, carried into `ViewDraw`. Only
   `SceneViewPanel::describeView` sets them.
 - **The frame uniforms carry the camera's position and far plane** (`ForwardCommon.glsl`), which
-  the grid reads. `linearToSrgb` is the include `ColorSpace.glsl`, shared by every fragment stage.
+  the grid reads. The grid and the shapes write linear colour; since S13-T1 only the final pass
+  includes `ColorSpace.glsl`, which holds `linearToSrgb` and the tonemap curves.
 - **The grid's depth nudge is `gl_FragDepth`** in `Grid.frag.glsl`, because the device has no depth
   bias ([[Backlog]] § *client*). Nobody has seen it against a floor on y = 0 yet.
 
@@ -870,8 +876,8 @@ reaches the shader*.
 
 ### The stats record and debug names
 
-Built by S13-T10 (#266, open for review), by the row *The shared debug tooling*. The lane took
-the calls below; they stand until Miguel's review accepts or reverses them.
+Built by S13-T10 (#266, `d8887e32`, Dec 11), by the row *The shared debug tooling*. The lane
+took the calls below, and Miguel's review accepted them.
 
 - **The record.** `RenderStats` is a member of `core`'s `RenderTiming`, so it reaches main through
   `Client::renderTiming` in the same copy, under the same lock, as the frame time.
@@ -892,8 +898,9 @@ the calls below; they stand until Miguel's review accepts or reverses them.
 - **Debug names** are fields of `BufferDescription` and `RenderPassDescription`, not device
   calls. The GL device labels a named buffer at creation and opens a debug group for each pass
   in `beginRenderPass`, closed by `endRenderPass`; an unnamed pass is "Render pass". The null
-  device ignores both fields. Named today: the `Window` and `View` passes, the frame streams,
-  the geometry block buffers and the material buffer.
+  device ignores both fields. Named today: the `Window`, `View` and `Final` passes (S13-T1), the
+  frame streams, the geometry block buffers and the material buffer. The same three passes carry
+  GPU zones ([[Lighting - Design]] § *The image as built*).
 
 ### Build notes
 
