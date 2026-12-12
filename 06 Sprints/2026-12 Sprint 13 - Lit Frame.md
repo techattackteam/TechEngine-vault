@@ -71,7 +71,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   in `projects/dev` at version 2, those made with *Create Material* included, by a means it
   chooses. The inspector edits the value once the asset edit path exists (Sprint 14). Tests: a
   version 2 file round-trips, and the record's offsets hold. Before S13-T3.
-- [ ] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h ·
   done: the forward fragment stage reads every input ADR-029 §7 lists, each beside its factor:
   base colour, the packed occlusion, roughness and metallic map in glTF's channel order, the
   tangent-space normal with the tangent and its sign passed on from the vertex stage, and

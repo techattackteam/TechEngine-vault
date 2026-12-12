@@ -104,7 +104,7 @@ the render thread that draws packets through a small device.
 | Which way V runs | Texture rows stay top first, and the geometry upload stores `1 - v` and negates the tangent's `w`, so the shader samples UV0 as it is. | Miguel, 2026-11-20 (S11-T8, #219); [[Content Pipeline - Design]] § *Texture rows and V* |
 | How a draw finds its data | Each drawn instance has an 8-byte record: the index of its world and its material record. A command's `baseInstance` points at its first record, so the shader reads `gl_BaseInstance + gl_InstanceID`. Worlds upload once per instance, and no buffer is rebound between multi-draws. v1 did the same (`engine/client/src/renderer/Renderer.cpp:278` at `v1-reference`). | Miguel, 2026-11-20 (S11-T9); ADR-028 §2, amended 2026-11-20 |
 | What one draw command holds | One mesh slot in one geometry block and one bucket, with one material, and its instances. The material stays in the key because a bindless handle must be the same for every instance of a command, or GL leaves the sample undefined. v1 grouped by mesh only and relied on NVIDIA tolerating it. | Miguel, 2026-11-20 (S11-T9); § *Materials* |
-| A mirrored instance | A world with a negative determinant draws in its bucket's twin, a pipeline whose front face is clockwise. A double-sided bucket has no twin, because it culls nothing. E2 therefore has nine pipelines: each of the three alpha modes as single-sided, mirrored and double-sided. | Miguel, 2026-11-20 (S11-T9) |
+| A mirrored instance | A world with a negative determinant draws in its bucket's twin, a pipeline whose front face is clockwise. A double-sided bucket has a twin too: it culls nothing, but its front face decides `gl_FrontFacing`, which the surface reads to flip a back face's normal ([[Lighting - Design]] § *The surface as built*). E2 therefore has twelve pipelines: each of the three alpha modes as single-sided, mirrored, double-sided and both. | Miguel, 2026-11-20 (S11-T9); the double-sided twin, S13-T3 (#269), Dec 12 |
 | Where linear becomes sRGB | In a final pass after an `Rgba16F` view image, with the exposure and a simple tonemap, so the forward, grid and shape stages write linear values and blending happens on them ([[Lighting - Design]] § *The image as built*). Until S13-T1 the forward stage encoded its own output. The window's framebuffer stays linear, so `platform` does not change. | Miguel, 2026-11-20 (S11-T9); the final pass, S12-D6, 2026-12-08; built by S13-T1, #267 |
 | How blended materials draw | Last, after opaque and cut-outs, with the depth test on, depth writes off and no sorting. Batches run bucket first across every geometry block, so no block's opaque draws follow another block's blended ones. Overlapping blended surfaces blend in the wrong order until a sort lands ([[Backlog]] § *client*). | Miguel, 2026-11-20 (S11-T9) |
 | The camera's axes and depth | As in v1: a camera looks down its local −Z, its view is the inverse of its world matrix, and its projection is `glm::perspective`, with GL's −1 to 1 depth range and `Less`. Reversed-Z waits for a float depth target. | Miguel, 2026-11-20 (S11-T9); v1's `Camera::updateViewMatrix` at `v1-reference` |
@@ -116,7 +116,7 @@ the render thread that draws packets through a small device.
 | Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose sources changed, then `ResourceCache::reload` swaps them behind their handles, only while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2); built by S12-T2 (#254), § *Shader reload as built* |
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass, which land with the lit pass ([[Lighting - Design]], ADR-013 §8 amended 2026-12-08); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups are S13-T10 ([[2026-12 Sprint 13 - Lit Frame]]). | Miguel, 2026-11-27 (S12-D1) |
-| How a view mode reaches the shader | A view's record names a `ViewMode`, which render writes into the frame uniforms as a number, and the forward fragment stage branches on it. The three forward programs stay three, and a new mode is one value and one branch, as v1's heat map was one `uniform bool` (`geometryFragment.glsl` at `v1-reference`). Wireframe is also pipeline state: a second set of the nine forward pipelines with a Line fill mode, which the device applies on every bind. It draws only the edges, depth-tested, over the clear colour, as Unity's *Wireframe* does. The grid and the visualizers draw in every mode. Only the scene view picks a mode, in the *Debug* section of the editor's *Renderer* panel, which is also the home of the stats panel in the row above; the scene view's toolbar has none, and the renderer's settings asset holds none, because it ships to the runtime and applies to every view. A define per mode was turned down because it multiplies the programs by the modes and *Reload shaders* rebuilds them all. | Miguel, 2026-12-07 (S12-T8 `/card-start`) |
+| How a view mode reaches the shader | A view's record names a `ViewMode`, which render writes into the frame uniforms as a number, and the forward fragment stage branches on it. The three forward programs stay three, and a new mode is one value and one branch, as v1's heat map was one `uniform bool` (`geometryFragment.glsl` at `v1-reference`). Wireframe is also pipeline state: a second set of the forward pipelines, twelve since S13-T3, with a Line fill mode, which the device applies on every bind. It draws only the edges, depth-tested, over the clear colour, as Unity's *Wireframe* does. The grid and the visualizers draw in every mode. Only the scene view picks a mode, in the *Debug* section of the editor's *Renderer* panel, which is also the home of the stats panel in the row above; the scene view's toolbar has none, and the renderer's settings asset holds none, because it ships to the runtime and applies to every view. A define per mode was turned down because it multiplies the programs by the modes and *Reload shaders* rebuilds them all. | Miguel, 2026-12-07 (S12-T8 `/card-start`) |
 
 ## Design
 
@@ -666,7 +666,7 @@ flowchart LR
   another block's blended ones.
 - **Three programs from one fragment stage.** Forward, cut-out (`TE_ALPHA_CUTOUT`, which discards
   under the cutoff) and blended (`TE_ALPHA_BLENDED`). Only the blended one writes the material's alpha;
-  the others write 1, as glTF's opaque and mask modes require. The nine pipelines pick from them.
+  the others write 1, as glTF's opaque and mask modes require. The twelve pipelines pick from them.
 - **Per-frame buffers** are `Dynamic`, and grow to the larger of the data and twice their size. A
   frame with no batch only clears, and a failed write skips that frame's draws with one error.
 - **The material buffer is bound with `getBufferSize()`**, the GPU buffer's size, because
@@ -856,19 +856,21 @@ builds the forward programs*.
 ### The view modes as built
 
 Built by S12-T8 (#258, merged Dec 7 at `eda496d0`), by the rows *View modes* and *How a view mode
-reaches the shader*.
+reaches the shader*. S13-T3 (#269, Dec 12) added the data modes.
 
-- **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`) is in `RenderView.hpp`, on
-  `ViewRequest` and `ViewDraw`. Its values are repeated as constants in `ForwardCommon.glsl`, and
-  nothing checks that the two match.
+- **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`, then `Roughness`, `Metallic`
+  and `Occlusion`) is in `RenderView.hpp`, on `ViewRequest` and `ViewDraw`. Its values are
+  repeated as constants in `ForwardCommon.glsl`, and nothing checks that the two match.
 - **The uniforms.** `viewMode` follows `farPlane` in `FrameUniforms`, and the C++ struct pads it to
   96 bytes, the std140 block's size.
-- **Wireframe** is `FillMode::Line` on a second set of the nine forward pipelines
+- **Wireframe** is `FillMode::Line` on a second set of the twelve forward pipelines
   (`ForwardPrograms::wireframePipelines`), built and destroyed with the first. `bindPipeline` calls
   `glPolygonMode` on every bind, so the grid and shape passes still fill.
-- **Normals** writes the normalized world normal as `n * 0.5 + 0.5`, without the sRGB encode, after
-  the cut-out discard. The vertex stage takes the inverse transpose of the world's 3x3 for every
-  vertex in every mode, a cost the lit pass needs anyway. A blended material draws opaque in it.
+- **The data modes** (Normals, Roughness, Metallic, Occlusion) write the surface's value after
+  the cut-out discard, decoded from sRGB so that it leaves the final pass as its own byte
+  ([[Lighting - Design]] § *Decided*, *A data view's byte*). Normals shows the mapped normal as
+  `n * 0.5 + 0.5`. A blended material draws opaque in them. The vertex stage takes the inverse
+  transpose of the world's 3x3 for every vertex in every mode, a cost the lit pass needs anyway.
 - **Lit and Unlit** both draw the base colour until the lit pass.
 - **The editor.** `PanelsManager` owns the scene view's mode, as it owns `TransformSpace`.
   `RendererPanel` edits it in its *Debug* section, and `SceneViewPanel::describeView` copies it into

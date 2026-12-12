@@ -8,8 +8,9 @@
 components and `SkyLight`)
 **Kind:** system
 **Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. The image and the GPU
-zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*). The lit model,
-the lights and the sky are not; the light components exist as data and visualizers
+zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*), and so is the
+surface (S13-T3, #269, `98ce54e6`, Dec 12; § *The surface as built*). The lit model, the lights
+and the sky are not; the light components exist as data and visualizers
 ([[Renderer - Design]] § *The light components as built*).
 **ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
 [[ADR-028 - Render device seam and frame packets]] §5 ·
@@ -32,7 +33,9 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The specular lobe | GGX with α = perceptual roughness², the height-correlated Smith visibility term in its full form with two square roots, and Schlick's Fresnel with f90 = 1. The cheaper form without roots stays out: Filament keeps it for mobile, and Heitz shows the separable form always overestimates shadowing. | S12-D6, Dec 8; § *The lit model's formulas* |
 | A dielectric's reflectance | A `specular` value from 0 to 1 on the material, default 0.5, with F0 = 0.08 × specular, as in Unreal's Default Lit. A metal's F0 is its base colour. The value fits in the material record's spare padding at offset 84, so the record stays 96 bytes. `.tematerial` version 2 stores it as the file's last field, and a version 1 file is refused, because migration happens only between engine releases (ADR-016 §4, amended Dec 11). | Miguel, Dec 8; as built, S13-T2 (#268) |
 | glTF's specular and IOR at import | Import writes `specular` = 0.5 and reads neither `KHR_materials_specular` nor `KHR_materials_ior`, although assimp v6.0.5 passes both through, as `AI_MATKEY_SPECULAR_FACTOR` (with `AI_MATKEY_COLOR_SPECULAR`) and `AI_MATKEY_REFRACTI`. A later reader must check that the source is glTF, because OBJ and FBX fill the same keys with other meanings. It must also know that assimp adds no specular keys when the factor is 0 and the colour is white, so an explicit 0 looks like an absent extension. | S13-T2, Dec 12 |
-| What the lobes see | The surface function converts glTF's terms before lighting: diffuse albedo = base colour × (1 − metallic), F0 = lerp(0.08 × specular, base colour, metallic), and F90 = 1. The lobes read diffuse albedo, F0, F90, roughness, the normal, occlusion and emissive, and never metallic. Those are a Substrate slab's inputs, so a later layered material extends this struct instead of rewriting the lobes; the slab tree itself waits for the ADR that ADR-029's consequences name. Filament converts at the same point. | Miguel, Dec 8 |
+| What the lobes see | The engine converts glTF's terms before lighting: diffuse albedo = base colour × (1 − metallic), F0 = lerp(0.08 × specular, base colour, metallic), and F90 = 1. The lobes read diffuse albedo, F0, F90, roughness, the normal, occlusion and emissive, and never metallic. Those are a Substrate slab's inputs, so a later layered material extends this struct instead of rewriting the lobes; the slab tree itself waits for the ADR that ADR-029's consequences name. Filament converts at the same point. | Miguel, Dec 8 |
+| Two structs, not one | The surface fills `SurfaceInputs` in glTF's terms, ADR-029 §1's list plus `specular`. The engine's `toShadingInputs` converts it into `ShadingInputs`, which the lobes read. The card asked for one converted struct, but ADR-029 §1 gives a surface metallic, and the Metallic view mode reads it. A developer surface (E11) then never writes the conversion. | Miguel, Dec 12 (S13-T3 `/card-start`) |
+| Emissive's unit | cd/m², the sky's unit, scaled by the camera's exposure like every light. A factor of 1.0 shows in a scene view at EV 0 and vanishes under a sun at EV 15. Import multiplies `KHR_materials_emissive_strength` into the factor, as it has since S10-T23 (#203). | Miguel, Dec 12 (S13-T3 `/card-start`) |
 | The diffuse lobe | Chan's multiscattering diffuse from *Call of Duty: WWII* (2018), not Lambert. It flattens rough surfaces and rounds smooth ones, and it removes the energy the specular takes. | Miguel, Dec 8; § *Chan's diffuse* |
 | Energy compensation for the lights | Turquin's scaled lobe: the specular is multiplied by 1 + F0 × (1/Ess − 1), with Ess from the DFG table. It is Filament's form. | S12-D6, Dec 8 |
 | Energy compensation for the sky | Fdez-Agüera's split for the sky's specular, from the same table. The sky's diffuse skips its `Ed` correction, because Chan's fit already removes the specular's share. | S12-D6, Dec 8 |
@@ -52,6 +55,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
 | The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` (version 4) names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. Editing the field itself waits for the asset edit path. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | Debug view modes and the image | Only the Lit view mode takes the exposure and the curve. Every other mode gets only the sRGB encode, so a mode that shows a material input shows its value, as Unity's debug views do. | Miguel, Dec 11 (S13-T1 `/card-start`) |
+| A data view's byte | Roughness, Metallic, Occlusion and Normals show data, not colour, so the forward stage writes the value decoded from sRGB and the final pass's encode returns it as its own byte: 0.5 shows as 128, the byte the packed map holds. There is no Base Colour mode, because Unlit already shows the base colour. | Miguel, Dec 12 (S13-T3 `/card-start`) |
 | The scene view's exposure | The scene view takes the main camera's exposure, or 0 when the scene has no main camera, so lighting judged in the scene view matches the game view. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | The sky | A `SkyLight` component, as Unreal names it. It holds the sky image, an intensity scale and *Draw as background*, on by default. A scene has at most one active `SkyLight`, kept the way the main camera is kept. | Miguel, Dec 8 |
 | The sky's prefilter | At load, on the GPU, into an `Rgba16F` cubemap: one pass turns the equirect image into a cube, then each mip is filtered for a roughness by filtered importance sampling, and the same work yields 9 spherical harmonic coefficients for the diffuse. The device gains cubemaps and render targets of one face and one mip level. | S12-D6, Dec 8; § *The sky* |
@@ -124,6 +128,27 @@ formats are [[Content Pipeline - Design]] § *Texture import*'s.
 - **glTF's own reference BRDF** (Appendix B) is GGX with the height-correlated Smith term, our
   specular, over a Lambertian diffuse with F0 = 0.04 for dielectrics. Ours differs on purpose in
   the diffuse (Chan) and in F0 (the `specular` value, whose default 0.5 gives the same 0.04).
+
+## The surface as built
+
+Built by S13-T3 (#269, `98ce54e6`, Dec 12), by § *The surface's formulas* and the rows *Two
+structs, not one*, *Emissive's unit* and *A data view's byte*.
+
+- **The files.** `evaluateSurface` (`engine/assets/client/shaders/StandardSurface.glsl`) is the
+  standard surface. `Surface.glsl` holds both structs and `toShadingInputs`. `Forward.frag.glsl`
+  includes the surface directly, because no program assembly exists yet (ADR-029 §5).
+- **A missing texture is skipped by its handle**, never sampled: the factor stands alone, the
+  vertex normal is the normal, and occlusion is 1.
+- **The tangent frame.** The vertex stage passes the tangent with its sign, and flips the sign on
+  a mirrored instance, because a negative determinant reverses the bitangent that
+  cross(N, T) × w builds. Z is rebuilt with `max(0, …)` under the square root.
+- **A back face flips the final normal** (`gl_FrontFacing`). Only double-sided materials reach it,
+  and a mirrored double-sided instance now has its own bucket so that the flag is right
+  ([[Renderer - Design]] § *Decided*, *A mirrored instance*).
+- **Lit still shows the exposed base colour**, and nothing reads `toShadingInputs` or emissive
+  until the lit model card. No view mode shows emissive.
+- **Tests** are `[gpu][viewmodes]` cases in `FrameRendererTests` on solid BC5 and BC7 blocks built
+  by hand. The Khronos test scenes are not in the project yet, so no capture has been seen.
 
 ## Chan's diffuse
 
@@ -342,9 +367,10 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 
 ## Open questions
 
-- **How bright emissive is.** glTF's emissive factor has no unit, so 1.0 is a faint glow beside a
-  sun of 100,000 lux once the exposure divides by 1.2 × 2^15. Whether emissive is in cd/m², and
-  whether import reads `KHR_materials_emissive_strength`, is open. Owner: the surface card (L3).
+- **A normalized or a raw tangent frame.** The surface normalizes the interpolated normal and
+  tangent before it builds the frame. MikkTSpace's own notes, read from memory and not checked,
+  ask for the raw interpolated vectors so the result matches the tools that bake the maps. The
+  two differ slightly on smooth meshes. Owner: whoever first sees NormalTangentTest in a window.
 - **The roughness floor.** Frostbite clamps to 0.045 and Filament to 0.089. Owner: the lit
   model card.
 - **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
@@ -354,7 +380,8 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 ## References
 
 - The forward stages the lit model card rewrites:
-  `engine/assets/client/shaders/Forward.frag.glsl`, `ForwardCommon.glsl`.
+  `engine/assets/client/shaders/Forward.frag.glsl`, `ForwardCommon.glsl`, and the structs it
+  reads in `Surface.glsl`.
 - The light components: `engine/core/include/TechEngine/core/light/`.
 - The view targets: `engine/client/src/render/ViewTargets.cpp:111` (`Rgba8` today).
 - The exposure that nothing reads yet: `engine/core/include/TechEngine/core/camera/Camera.hpp:22`.

@@ -11,7 +11,6 @@ kanban-plugin: board
 
 ## Story A: Lighting
 
-- [ ] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h · after S13-T1 and S13-T2
 - [ ] **S13-T4** · The lit model and the sun · P1 · 🟢 Deep · 4-6h · after S13-T3
 - [ ] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h · after S13-T4 and S13-T10
 - [ ] **S13-T13** · Cubemaps in the device · P2 · 🟠 Moderate · 2-3h
@@ -61,6 +60,12 @@ kanban-plugin: board
 
 
 ## ✅ Done: Sprint 13
+
+- [x] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h: #269 (`98ce54e6`), **Dec 12**, the same day as S13-T2. The forward stage reads every input of the standard material, and view modes show roughness, metallic, occlusion and the mapped normal ([[Lighting - Design]] § *The surface as built*). S13-T4 now waits on nothing.
+	- **Two of the card's clauses changed at `/card-start`:** the card's one struct became two, because ADR-029 §1 gives a surface metallic and the Metallic view needs it. The Base Colour view mode was dropped, because Unlit already shows the base colour. The note's open question became a decision: emissive is in cd/m². Its other half, whether import reads the emissive strength, had been answered in code since #203.
+	- **The back-face flip exposed a bug in [[Renderer - Design]]'s row *A mirrored instance*:** a double-sided bucket had no mirrored twin, so `gl_FrontFacing` was backwards on a mirrored double-sided instance. Three new buckets fix it, so E2 now has twelve pipelines.
+	- **Not done:** the four Khronos test scenes and their captures are not in `projects/dev`, although the card's `done:` clause required them. S13-T4's MetalRoughSpheres capture needs them.
+	- *Retro:* the session's review caught three defects before merge: a shader that did not compile, a normal map sampled with no texture, and `packed`, a GLSL reserved word. The merged `Forward.teshader` was built before the last two edits, so it still holds the stub `toShadingInputs`. Nothing reads that function before S13-T4, which rebuilds the asset. The PR has no review conversation.
 
 - [x] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h: #268 (`2ee67649`), **Dec 12**, the sprint's first day, two days before its planned Mon Dec 14. `.tematerial` version 2 stores `specular` as its last field, and the GPU record carries it at byte 84 ([[Lighting - Design]] § *Decided: the lit model*). S13-T3 now waits on nothing.
 	- **The design note disagreed with the card:** its row said a version 1 file reads 0.5, written before ADR-016 §4's Dec 11 amendment. `/card-start` caught it; the code refuses version 1 as the card says, and the row now matches.
