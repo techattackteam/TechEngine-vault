@@ -63,7 +63,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   when its target's colour or depth handle no longer resolves. Shows itself: a GPU zone per
   pass. Tests: the exposure factor at EV100 0 and 15, the final pass's output for known HDR
   inputs (`[gpu]`), and a pass refused on a destroyed texture. After S13-T10.
-- [ ] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h ·
   done: `.tematerial` version 2 stores `specular` (`f32`, default 0.5), and the material record
   carries it in the padding at offset 84, so the record stays 96 bytes. Import writes 0.5, and
   the card records whether assimp passes glTF's `KHR_materials_ior` and `KHR_materials_specular`

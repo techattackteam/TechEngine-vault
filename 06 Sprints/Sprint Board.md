@@ -11,7 +11,6 @@ kanban-plugin: board
 
 ## Story A: Lighting
 
-- [ ] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h
 - [ ] **S13-T3** · The surface reads the whole standard material · P1 · 🟠 Moderate · 2-3h · after S13-T1 and S13-T2
 - [ ] **S13-T4** · The lit model and the sun · P1 · 🟢 Deep · 4-6h · after S13-T3
 - [ ] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h · after S13-T4 and S13-T10
@@ -63,12 +62,16 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 13
 
+- [x] **S13-T2** · The material's specular value · P2 · 🟠 Moderate · 2-3h: #268 (`2ee67649`), **Dec 12**, the sprint's first day, two days before its planned Mon Dec 14. `.tematerial` version 2 stores `specular` as its last field, and the GPU record carries it at byte 84 ([[Lighting - Design]] § *Decided: the lit model*). S13-T3 now waits on nothing.
+	- **The design note disagreed with the card:** its row said a version 1 file reads 0.5, written before ADR-016 §4's Dec 11 amendment. `/card-start` caught it; the code refuses version 1 as the card says, and the row now matches.
+	- **The dev project's 50 materials were rewritten by a byte patch**, not a re-import: no path re-imports a model, and a re-import would mint new IDs. Putting `specular` last made the patch a version change plus 0.5f appended. The one-off script was not committed.
+	- **The assimp question is answered:** v6.0.5 passes both glTF extensions through, and import ignores them on purpose. The note's open question became a *Decided* row, with the two traps a later reader would hit.
+	- *Retro:* the PR has no review conversation, because the review ran in the session and found no defects. Its body still says the assimp finding is "to be recorded at card close" and has no verification section; CI was green on every leg.
 - [x] **S13-T1** · The HDR image and GPU zones · P1 · 🟢 Deep · 4-6h: #267 (`ea44f329`), **Dec 11**, a week ahead of its plan and the day before the sprint opened. Views draw an `Rgba16F` image that a final pass tonemaps and encodes ([[Lighting - Design]] § *The image*). S13-T3 now waits only on S13-T2, and S13-T14 only on S13-T11.
 	- **The GPU zones landed against the note as written.** It said "one per pass on the ordered pass list"; the GL device now opens one per render pass on a literal site record, so the grid and the shapes share the view's zone. The first proposal used runtime names, which ADR-013 §6 forbids, and was caught before any code. CI's private-plumbing guard predated ADR-013 §8's amendment and had to name the two client headers.
 	- **Scope grew at `/card-start`:** Miguel added the tonemap choice in `.terenderer` with a scene-view preview, and *None* at review. *Retro:* the card was cut 🟠 from its headline and retagged 🟢 mid-card, because three folded Backlog entries and two settled decisions were not counted.
 	- **Caught before merge:** PBR Neutral's desaturation was 0.5, not 0.15, which the final-pass case would have failed; the snapshot passed `hasMainCamera` as `findMainCamera`'s warning flag, which inverted it and crashed about 120 editor cases; and the startup re-import exposed a read past `#endif` in the shader importer, there since #244, now fixed.
 	- *Retro:* the PR body still says "Final test run: <fill in>". No Tracy capture of the three zones and no side-by-side view of the four curves has been seen yet.
-
 - [x] **S13-T10** · The renderer's stats panel and GL debug groups · P1 · 🤖 Claude · 2-3h: #266 (`d8887e32`), **Dec 11**, the day before the sprint opened, on an extra lane fire. The counts are one view's with a view count, the record rides on `RenderTiming`, and debug names are fields of the buffer and pass descriptions ([[Renderer - Design]] § *The stats record and debug names*). Story D ends here, and S13-T1 now waits on nothing.
 	- **Review reversed one decision:** the lane's separate `ClientApp::requestMainFrameWithin` became a `withinSeconds` argument on `requestMainFrame`, defaulting to 0. The other decisions in the PR stood.
 	- **Review added scope:** the panel samples its stats every 0.25 s whatever input does, through a timed wait on main, and the window title lost FPS and TPS, because it refreshed only when main woke. TPS is now shown nowhere.

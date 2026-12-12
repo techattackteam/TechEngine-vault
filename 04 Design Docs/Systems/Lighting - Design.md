@@ -30,7 +30,8 @@ local lights wait for E2b's clusters, and shadows for E3.
 | What | Call | Ref |
 |---|---|---|
 | The specular lobe | GGX with α = perceptual roughness², the height-correlated Smith visibility term in its full form with two square roots, and Schlick's Fresnel with f90 = 1. The cheaper form without roots stays out: Filament keeps it for mobile, and Heitz shows the separable form always overestimates shadowing. | S12-D6, Dec 8; § *The lit model's formulas* |
-| A dielectric's reflectance | A `specular` value from 0 to 1 on the material, default 0.5, with F0 = 0.08 × specular, as in Unreal's Default Lit. A metal's F0 is its base colour. The value fits in the material record's spare padding at offset 84, so the record stays 96 bytes; the material file takes one version step, and a version 1 file reads 0.5. | Miguel, Dec 8 |
+| A dielectric's reflectance | A `specular` value from 0 to 1 on the material, default 0.5, with F0 = 0.08 × specular, as in Unreal's Default Lit. A metal's F0 is its base colour. The value fits in the material record's spare padding at offset 84, so the record stays 96 bytes. `.tematerial` version 2 stores it as the file's last field, and a version 1 file is refused, because migration happens only between engine releases (ADR-016 §4, amended Dec 11). | Miguel, Dec 8; as built, S13-T2 (#268) |
+| glTF's specular and IOR at import | Import writes `specular` = 0.5 and reads neither `KHR_materials_specular` nor `KHR_materials_ior`, although assimp v6.0.5 passes both through, as `AI_MATKEY_SPECULAR_FACTOR` (with `AI_MATKEY_COLOR_SPECULAR`) and `AI_MATKEY_REFRACTI`. A later reader must check that the source is glTF, because OBJ and FBX fill the same keys with other meanings. It must also know that assimp adds no specular keys when the factor is 0 and the colour is white, so an explicit 0 looks like an absent extension. | S13-T2, Dec 12 |
 | What the lobes see | The surface function converts glTF's terms before lighting: diffuse albedo = base colour × (1 − metallic), F0 = lerp(0.08 × specular, base colour, metallic), and F90 = 1. The lobes read diffuse albedo, F0, F90, roughness, the normal, occlusion and emissive, and never metallic. Those are a Substrate slab's inputs, so a later layered material extends this struct instead of rewriting the lobes; the slab tree itself waits for the ADR that ADR-029's consequences name. Filament converts at the same point. | Miguel, Dec 8 |
 | The diffuse lobe | Chan's multiscattering diffuse from *Call of Duty: WWII* (2018), not Lambert. It flattens rough surfaces and rounds smooth ones, and it removes the energy the specular takes. | Miguel, Dec 8; § *Chan's diffuse* |
 | Energy compensation for the lights | Turquin's scaled lobe: the specular is multiplied by 1 + F0 × (1/Ess − 1), with Ess from the DFG table. It is Filament's form. | S12-D6, Dec 8 |
@@ -349,8 +350,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 - **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
   `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
   card.
-- **Whether assimp passes glTF's `KHR_materials_ior` and `KHR_materials_specular` through.**
-  Until someone checks, import writes `specular` = 0.5. Owner: the material specular card.
 
 ## References
 
