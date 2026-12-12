@@ -131,6 +131,24 @@ any other. They are not a parallel process running beside it.
 
 So type the task first, then apply the gate below.
 
+### A card keeps to its headline
+
+A task is sized by its headline, and its `done:` clauses stay inside that headline. Work beside
+it becomes its own card instead of a clause. Decided by Miguel on 2026-12-12, after S13-T1: cut
+🟠, retagged 🟢 mid-card, and judged at its close to be a light card buried under the rest.
+
+- **A fired [[Backlog]] entry is its own card**, usually 🟡 and often 🤖 Auto (§ *The 🤖 Auto
+  gate*). It joins another card only when it is a few lines in code that card already rewrites.
+- **A clause that changes every test of a system**, such as a type that all its cases build, is
+  work of its own. Cut it as a separate card, before or after.
+- **`/card-start` settles an open question with the option that adds the least structure**, and
+  says so when an option adds plumbing.
+- **Scope that arrives mid-card is a new card.** It goes through `/triage` when the
+  [[Capability Map]] lacks it. The card in progress does not grow.
+
+`/sprint-prep` and `/sprint-plan` apply this when they draft and fit the cut, so a draft that
+names a fired entry carries that entry alone.
+
 ## The gate
 
 For each item, ask three things. Is there a decision here? How reversible is it? How wide does
