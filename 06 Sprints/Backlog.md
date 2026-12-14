@@ -978,3 +978,12 @@ groups are kept, because they show where future work will land.
   `/triage` comes first. The manifest already holds one id per system, so it needs a create
   command and UI that writes `[settings]`, not a format change; both sit beside *Design the asset
   edit path*.
+- **Directional lights other than the sun light the scene**: today only the `DirectionalLight`
+  whose `sun` flag is set lights anything, and any other one is drawn and edited but has no
+  effect, with nothing to tell the user ([[Lighting - Design]] § *Decided: lights, the image and
+  the sky*, *Which light is the sun*). Unreal, Unity and Godot all light the scene with the
+  other directional lights too, and keep the sun special only for the sky and the shadows. A
+  moon (E3's day and night) and a fill light for a shot are the first users. Raised at S13-T5's
+  `/card-start` (Dec 14). It reverses a *Decided* row and is not on the [[Capability Map]], so
+  `/triage` comes first. Those lights stay out of the local light buffer, which E2b's clusters
+  cull. **Trigger:** E3's Design card.
