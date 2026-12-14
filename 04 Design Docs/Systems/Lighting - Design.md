@@ -9,8 +9,9 @@ components and `SkyLight`)
 **Kind:** system
 **Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. The image and the GPU
 zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*), and so is the
-surface (S13-T3, #269, `98ce54e6`, Dec 12; § *The surface as built*). The lit model, the lights
-and the sky are not; the light components exist as data and visualizers
+surface (S13-T3, #269, `98ce54e6`, Dec 12; § *The surface as built*), and so is the lit model
+with the sun (S13-T4, #270, `180dc00a`, Dec 12; § *The lit model as built*). The local lights and
+the sky are not; their components exist as data and visualizers
 ([[Renderer - Design]] § *The light components as built*).
 **ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
 [[ADR-028 - Render device seam and frame packets]] §5 ·
@@ -40,6 +41,8 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Energy compensation for the lights | Turquin's scaled lobe: the specular is multiplied by 1 + F0 × (1/Ess − 1), with Ess from the DFG table. It is Filament's form. | S12-D6, Dec 8 |
 | Energy compensation for the sky | Fdez-Agüera's split for the sky's specular, from the same table. The sky's diffuse skips its `Ed` correction, because Chan's fit already removes the specular's share. | S12-D6, Dec 8 |
 | The DFG table | 128 × 128, `Rgba16F`, rendered at startup by one fragment pass, with no compute. Red and green hold the specular's scale and bias, blue holds Chan's diffuse integrated over the hemisphere, and alpha is free. The lit pass card builds it. | S12-D6, Dec 8; § *The DFG table* |
+| The DFG table's shader | `.terenderer`'s fifth shader field, `dfgShader` (version 5), filled from a `Dfg` shader by the startup refresh, as `Final` arrived with S13-T1. The table is rendered whenever that shader arrives, so at startup and again on *Reload shaders*. | Miguel, Dec 12 (S13-T4 `/card-start`) |
+| The roughness floor | Perceptual roughness 0.045, applied in `toShadingInputs`, so the data view modes still show the material's value. The shader math is in 32-bit floats, which is Frostbite's case for 0.045; Filament's document asks for 0.089 because its math is in half floats. The colour target is half float, though: a mirror metal facing a 100,000 lux sun at EV 15 peaks near 49,000, close to the format's 65,504. So the lit colour is clamped to 65,504 before it is written, and an Inf never reaches the tonemap. | Miguel, Dec 12 (S13-T4 `/card-start`) |
 | Shadows | None in E2 ([[Renderer - Brief]] § *Decided*). The light loop multiplies each light by a visibility factor that is 1 in E2, which is where E3's shadows enter (ADR-029 §2). E3 gets its own Design card, which adds § *Shadows* to this note. | Miguel, Dec 8 |
 
 ## Decided: lights, the image and the sky
@@ -50,6 +53,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Spot light units | I = Φ / (2π(1 − cos θ)), with θ the component's outer half angle, so a narrower cone is brighter, as in Unreal. Frostbite's Φ / π was turned down. | Miguel, Dec 8 |
 | Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
+| Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) is its own card, shared with `Camera` and `SkyLight` ([[Backlog]]). | Miguel, Dec 12 (S13-T4 `/card-start`) |
 | Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
 | Light interpolation | Lights are interpolated by `Entity`, as instances are. The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8 |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
@@ -102,8 +106,7 @@ Each formula below was checked against its source on Dec 8 (§ *Sources*).
   uniform sky and poor for narrow lights, which is why the lights use Turquin's form. Its
   listing also swaps F0 for a roughness-dependent Fresnel, kS = F0 + (max(1 − roughness, F0) − F0)
   × (1 − NoV)⁵, in FssEss; Eq. 16 uses F0. The sky card picks one and says which.
-- **Roughness has no floor yet.** Filament clamps to 0.089 for half floats and Frostbite to
-  0.045 in full floats (§ *Open questions*).
+- **Roughness has a floor of 0.045** before any lobe reads it (§ *Decided: the lit model*).
 
 ## The surface's formulas
 
@@ -145,10 +148,32 @@ structs, not one*, *Emissive's unit* and *A data view's byte*.
 - **A back face flips the final normal** (`gl_FrontFacing`). Only double-sided materials reach it,
   and a mirrored double-sided instance now has its own bucket so that the flag is right
   ([[Renderer - Design]] § *Decided*, *A mirrored instance*).
-- **Lit still shows the exposed base colour**, and nothing reads `toShadingInputs` or emissive
-  until the lit model card. No view mode shows emissive.
+- **No view mode shows emissive** on its own; Lit adds it (§ *The lit model as built*).
 - **Tests** are `[gpu][viewmodes]` cases in `FrameRendererTests` on solid BC5 and BC7 blocks built
   by hand. The Khronos test scenes are not in the project yet, so no capture has been seen.
+
+## The lit model as built
+
+Built by S13-T4 (#270, `180dc00a`, Dec 12), by § *The lit model's formulas*, § *Chan's diffuse*,
+§ *The DFG table* and the rows *The DFG table's shader*, *The roughness floor* and *Which light is
+the sun*.
+
+- **The files.** `Lobes.glsl` holds D, V, F, the gloss mapping and Chan's Fd. Both
+  `Forward.frag.glsl` and `Dfg.frag.glsl` include it, so the table integrates the same function
+  the lights evaluate. Fd is returned without the albedo and the 1/π, which the caller applies.
+- **The sun.** Extraction sets `hasSun` and `sunIndex`, an index into the directional lights.
+  `writeViewUniforms` turns that light into the direction to the sun (its transform's +Z, since
+  a light shines along −Z), illuminance × colour, and the disk's radius in radians.
+- **The disk** moves only the specular's light direction (Frostbite's Listing 6). The diffuse,
+  the illuminance and NoL stay on the sun's centre.
+- **Before the table exists,** Lit reads DFG as (1, 0, 1), so the energy compensation is 1.
+- **The table** takes 1024 samples per channel pair, with each value at its texel's centre, so a
+  linear read at (NoV, roughness) needs no remapping. The size is a constant in both
+  `FrameRenderer.cpp` and `Dfg.frag.glsl`.
+- **`lightSurface`** holds the visibility factor of 1, and an unlit material never calls it.
+- **Tests:** `[dfg]` reads nine texels back against a CPU grid integral (tolerance 0.02), and
+  `[lit]` covers the sun's direction and the half-float clamp. The units check at EV 15, the
+  MetalRoughSpheres capture and the DFG zone in a Tracy capture have not been seen.
 
 ## Chan's diffuse
 
@@ -208,7 +233,7 @@ depends only on the lit model. The DFG table holds the second part, once for the
 
 | Light | The component holds | The loop uses |
 |---|---|---|
-| `DirectionalLight` | `illuminance` in lux, `color`, an angular diameter (new, default 0.53°) | E⊥ × NoL; the specular's direction moved onto the disk |
+| `DirectionalLight` | `illuminance` in lux, `color`, an angular diameter (new, default 0.53°), a `sun` flag (new) | E⊥ × NoL; the specular's direction moved onto the disk |
 | `PointLight` | `luminousPower` in lumens, `range` | I = Φ / 4π |
 | `SpotLight` | the point light's fields, inner and outer half angles | I = Φ / (2π(1 − cos θ_outer)) |
 
@@ -371,8 +396,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
   tangent before it builds the frame. MikkTSpace's own notes, read from memory and not checked,
   ask for the raw interpolated vectors so the result matches the tools that bake the maps. The
   two differ slightly on smooth meshes. Owner: whoever first sees NormalTangentTest in a window.
-- **The roughness floor.** Frostbite clamps to 0.045 and Filament to 0.089. Owner: the lit
-  model card.
 - **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
   `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
   card.

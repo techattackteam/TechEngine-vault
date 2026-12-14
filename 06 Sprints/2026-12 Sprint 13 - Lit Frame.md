@@ -84,7 +84,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   NormalTangentTest and NormalTangentMirrorTest join the dev project as test scenes, each with
   its licence beside it. Shows itself: the view modes. Tests: the view modes seen in a window on
   the Khronos scenes, with captures. After S13-T1 and S13-T2.
-- [ ] **S13-T4** · The lit model and the sun · P1 · 🟢 Deep · 4-6h ·
+- [x] **S13-T4** · The lit model and the sun · P1 · 🟢 Deep · 4-6h ·
   done: the forward fragment stage lights each pixel with the sun through ADR-029's lobes as
   [[Lighting - Design]] writes them: GGX, the height-correlated Smith term, Schlick with
   F0 = 0.08 × specular, Turquin's energy compensation, and Chan's diffuse with its gloss mapping.
@@ -212,7 +212,7 @@ progress*, S12-D5's cut.
   `Name` follows. It is a mechanical move: about 157 include lines in 69 files, plus the CMake
   source lists. **The first scheduled fire, Mon Dec 14 at 09:07**, before any of Miguel's
   branches exist; S13-T10 takes an extra fire on Fri Dec 11 before it (Miguel, Dec 11). *From the Backlog (Miguel, Dec 6).*
-- [ ] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto ·
+- [x] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto ·
   done: when the startup load adopts an indexed `Startup.tescene`, it loads the file and makes it
   the open scene file, as it does for a created one, and [[Editor - Design]]'s row *A created
   startup scene is loaded back* drops its "adopted" clause. When a `Startup.tescene` exists that

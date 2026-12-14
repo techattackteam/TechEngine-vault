@@ -532,6 +532,21 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/high · **The editor keeps one flagged component per scene**: `Camera::main`,
+  `DirectionalLight::sun` (S13-T4) and `SkyLight`'s active flag (S13-T14) each allow one per
+  scene, but only the camera's editor half exists, and it is written for the camera alone:
+  `SetFieldCommand` finds the field by `CAMERA_MAIN_FIELD = 4`, `AddComponentCommand` unticks a
+  second camera, and `SceneAsset` warns on a load with two. One shared version covers all three.
+  Until it lands, two ticked suns behave like two main cameras: the first in hierarchy order wins
+  ([[Lighting - Design]] § *Decided*, *Which light is the sun*). Split from S13-T4 at its
+  `/card-start` (Miguel, Dec 12). **Trigger:** S13-T14 starts, because its `SkyLight` needs it.
+
+- #prio/low · **An unindexed `Triangle.temesh` still stops the editor**: S13-T12 (#272) made the
+  startup load log and open empty when an unindexed `Startup.tescene` exists, through
+  `checkNewAssetPath`. `EditorApp::createAsset` still asserts on that check, so a
+  `Triangle.temesh` the index skipped stops the editor through `TE_CHECK` on the first launch.
+  Left out of S13-T12 because its card named only `Startup.tescene`. **Trigger:** the next card
+  that touches the startup load or `createAsset`.
 - #prio/low · **The editor loads a real typeface**: S12-T11 scales ImGui's built-in vector font,
   which is still Proggy. A proper UI typeface, such as Inter or Roboto, would be a `.ttf` in
   `engine/editor/`, read as `engine://editor/...` ([[Project - Design]] § *Engine assets*).
