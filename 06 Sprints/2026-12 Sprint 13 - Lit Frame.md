@@ -204,7 +204,7 @@ progress*, S12-D5's cut.
 
 ### Story F: The lane's cards (🤖 Auto)
 
-- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto ·
+- [x] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto ·
   done: `Transform`, `Name` and `Hierarchy` (`scene/components/`), `Camera` (`camera/`), the
   three lights (`light/`) and `MeshRenderer` (`mesh/`) move to
   `include/TechEngine/core/components/`, and their `.cpp` files to `src/components/`. The emptied
