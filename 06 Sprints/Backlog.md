@@ -821,6 +821,13 @@ groups are kept, because they show where future work will land.
   made to the active one; Center would move the active one the same way, so the command side
   changes little. **Trigger:** the first card that gives a mesh its bounds, such as picking or
   frustum culling.
+- #prio/low · **The scene view's exposure is invisible**: the scene view takes the main camera's
+  EV100 (`apps/editor/src/ui/panels/SceneViewPanel.cpp:92`), and nothing in the view or the
+  *Renderer* panel shows it. At S13-T5 an 800 lm light looked broken because the main camera
+  was at a daylight exposure, where a bulb is too dim to see, and finding that took a units
+  calculation. A readout of the view's EV, or the final image card's automatic exposure, would
+  answer it. Found at S13-T5 (Dec 14). **Trigger:** E2's final image card, or the next light
+  that looks missing.
 
 ## etc: cross-cutting
 

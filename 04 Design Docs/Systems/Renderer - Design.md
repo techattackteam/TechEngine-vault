@@ -888,8 +888,9 @@ took the calls below, and Miguel's review accepted them.
   that draws the scene adds one to `views`.
 - **Per view, with a view count.** Every view draws the same prepared list, so the counts are
   one view's, and the frame's total is the counts times `views`.
-- **Lights** are the packet's directional, point and spot lights. S13-T5 may count its light
-  buffer instead.
+- **Lights** are the lights that light the frame: the sun, when the scene has one, plus the
+  local light buffer (S13-T5, Dec 14). Other directional lights, and lights left out of the
+  buffer, are not counted.
 - **The panel.** `RendererPanel` shows FPS, frame time and the record under *Stats* in its
   *Debug* section. It holds a sample and takes a new one every 0.25 s of ImGui time, however
   often input redraws it, and while it shows the stats the editor calls
@@ -943,11 +944,13 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **Whether instance interpolation moves to the GPU.** From E2 the CPU interpolates every
   instance each frame (§ *Decided*). The GPU could do it from both packets' buffers instead.
   Owner: E2b, measured against the stress scene.
-- **How a world matrix is interpolated.** S11-T4 shipped a column-wise lerp of the matrix
-  (`engine/client/src/render/PacketHistory.cpp`), which is exact for a translation but shrinks
-  a mesh partway through a rotation. A slerp needs the packet to carry position, rotation and
+- **How a mesh's world matrix is interpolated.** S11-T4 shipped a column-wise lerp of the
+  matrix (`engine/client/src/render/PacketHistory.cpp`), which is exact for a translation but
+  shrinks a mesh partway through a rotation, and skews the camera's view while it turns. Lights
+  keep the lerp and normalize their axis ([[Lighting - Design]] § *Decided*, *Light
+  interpolation*; S13-T5, Dec 14). A slerp needs the packet to carry position, rotation and
   scale beside the matrix. The camera's field of view and planes follow the current packet, as
-  shipped. Owner: the first card that shows something rotating, or E2b.
+  shipped. Owner: E2b, with the question of moving interpolation to the GPU.
 - **The lighting's open questions** live in [[Lighting - Design]] § *Open questions*. S12-D6
   answered four that were here on Dec 8: the lit model's terms, how the sky image becomes
   lighting, whether lights are interpolated (yes, by `Entity`; the other cameras stay as

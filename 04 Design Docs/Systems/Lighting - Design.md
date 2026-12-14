@@ -10,9 +10,8 @@ components and `SkyLight`)
 **Status:** designed on 2026-12-08 (S12-D6) against engine `78931f43`. The image and the GPU
 zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*), and so is the
 surface (S13-T3, #269, `98ce54e6`, Dec 12; § *The surface as built*), and so is the lit model
-with the sun (S13-T4, #270, `180dc00a`, Dec 12; § *The lit model as built*). The local lights and
-the sky are not; their components exist as data and visualizers
-([[Renderer - Design]] § *The light components as built*).
+with the sun (S13-T4, #270, `180dc00a`, Dec 12; § *The lit model as built*), and so are the local
+lights (S13-T5, #273, `ef5c069e`, Dec 14; § *The local lights as built*). The sky is not.
 **ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
 [[ADR-028 - Render device seam and frame packets]] §5 ·
 [[ADR-013 - Profiler (Tracy-backed instrumentation)]] §8, amended 2026-12-08
@@ -55,7 +54,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
 | Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) is its own card, shared with `Camera` and `SkyLight` ([[Backlog]]). | Miguel, Dec 12 (S13-T4 `/card-start`) |
 | Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
-| Light interpolation | Lights are interpolated by `Entity`, as instances are. The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8 |
+| Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction; how a mesh's matrix is interpolated stays open ([[Renderer - Design]] § *Open questions*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
 | The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` (version 4) names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. Editing the field itself waits for the asset edit path. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | Debug view modes and the image | Only the Lit view mode takes the exposure and the curve. Every other mode gets only the sRGB encode, so a mode that shows a material input shows its value, as Unity's debug views do. | Miguel, Dec 11 (S13-T1 `/card-start`) |
@@ -174,6 +173,33 @@ the sun*.
 - **Tests:** `[dfg]` reads nine texels back against a CPU grid integral (tolerance 0.02), and
   `[lit]` covers the sun's direction and the half-float clamp. The units check at EV 15, the
   MetalRoughSpheres capture and the DFG zone in a Tracy capture have not been seen.
+
+## The local lights as built
+
+Built by S13-T5 (#273, `ef5c069e`, Dec 14), by § *Light units and falloff* and the rows *Local
+lights before the clusters* and *Light interpolation*.
+
+- **The buffer.** `LightList::build` (`engine/client/src/render/LightList.cpp`) runs in
+  `FrameRenderer::prepare` and writes one 48-byte `GpuLight` per point light, then per spot
+  light: candela × colour, 1/range², the cone's scale and offset, the position from `world[3]`
+  and the direction from `-world[2]`. A point light keeps a scale of 0 and an offset of 1, so
+  the shader's loop has no branch. It is std430 binding 3, and `lightCount` sits in the frame
+  uniforms; with no lights, nothing is bound.
+- **Left out of the buffer:** a light whose range is 0, and a spot light whose entity is scaled
+  to 0 along Z, because it has no direction. A spot's outer angle has a floor of 0.5°, so its
+  intensity stays finite. These were S13-T5's calls (Miguel, Dec 14).
+- **The shader.** `lightLocal` applies the window and the squared cone, then calls
+  `evaluateLobes`, which `lightSun` now shares; a local light passes one direction for both
+  lobes, and only the sun passes its disk's direction for the specular.
+- **Interpolation.** `PacketHistory::interpolateWorlds` is one template for instances and the
+  three light kinds, and `FrameView` holds one interpolated world per light.
+- **The stats** count the sun, when there is one, plus the buffer's lights
+  ([[Renderer - Design]] § *The stats record and debug names*).
+- **The formula comments** in `Lobes.glsl` and `Forward.frag.glsl` name their source papers,
+  which `CONVENTIONS.md` § *Comments* allows in GLSL since #273.
+- **Seen in a window:** Sponza lit by point and spot lights at EV 5.4, with a 100 lux sun, and
+  MetalRoughSpheres. The tests (`[lights]`, `[history][lights]` and a `[gpu][lit]` case) were not
+  reported run in the session; CI is their proof.
 
 ## Chan's diffuse
 

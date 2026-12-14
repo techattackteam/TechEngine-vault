@@ -96,7 +96,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   scene has none or several. Shows itself: the table's pass has a GPU zone, and the Lit view mode
   shows the result. Tests: the table read back at a few points against a CPU integral (`[gpu]`),
   and a before and after capture of Sponza and of MetalRoughSpheres. After S13-T3.
-- [ ] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h ·
   done: the packet's point and spot lights go into one light buffer in [[Lighting - Design]]'s
   units (I = Φ / 4π, and a spot's lumens over its cone's solid angle), with Frostbite's windowed
   falloff and squared cone. Every pixel loops over every light, the stand-in that E2b's clusters

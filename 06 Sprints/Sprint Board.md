@@ -49,8 +49,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h · after S13-T4 and S13-T10
-
 
 ## 👀 Review / Demo
 
@@ -58,6 +56,11 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 13
 
+- [x] **S13-T5** · Local lights · P1 · 🟠 Moderate · 2-3h: #273 (`ef5c069e`), **Dec 14**, a week before its planned Mon Dec 21. Point and spot lights light the scene through one light buffer and the sun's lobes ([[Lighting - Design]] § *The local lights as built*). Story A's L1 to L5 are done; S13-T13 and S13-T14 remain.
+	- **`/card-start` settled the matrix:** lights keep the column-wise lerp and normalize their axis, and a mesh's interpolation stays open for E2b ([[Lighting - Design]] row *Light interpolation*). It also found that the sun read its uninterpolated world, and the stats now count the sun plus the buffer instead of every light in the packet.
+	- **Review changed two things before merge:** a spot light scaled to 0 along Z is left out, because its direction was NaN, and the sun test became one member. The shader's formula comments were kept by adding a GLSL row to `CONVENTIONS.md` § *Comments*, with `CLAUDE.md` and `te-review.md`; a house rule changed inside a card PR.
+	- **Not done:** only "after" captures exist, Sponza and MetalRoughSpheres seen in the editor, so the sprint's first *Definition of Done* line stays open. MetalRoughSpheres is now in `projects/dev`, one of S13-T3's four Khronos scenes.
+	- *Retro:* the first test looked fully black because the main camera sat at a daylight exposure, which is correct physics with nothing on screen to say so ([[Backlog]]). The PR body is empty, so the drafted description with its decisions and verification never reached the PR page, and no test run was reported in the session.
 - [x] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto: #272 (`38420b81`), **Dec 14**, merged the evening of the day it opened. An adopted `Startup.tescene` now opens with its entities and can be saved, and an unindexed one logs an error and opens empty instead of stopping on `TE_CHECK`. [[Editor - Design]]'s two rows followed in the lane's own fire. No card waits on it.
 	- **The lane's one reading was kept:** the unindexed case leaves `project.toml` untouched, because there is no id to write. The card did not say, and #272 merged with that reading.
 	- **Scope held to the card:** `createAsset` keeps its `TE_CHECK`, so an unindexed `Triangle.temesh` still stops the editor. That is now a [[Backlog]] entry.
