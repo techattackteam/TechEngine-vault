@@ -382,6 +382,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 - The forward stages the lit model card rewrites:
   `engine/assets/client/shaders/Forward.frag.glsl`, `ForwardCommon.glsl`, and the structs it
   reads in `Surface.glsl`.
-- The light components: `engine/core/include/TechEngine/core/components/`.
+- The light components: `engine/core/include/TechEngine/core/components/light/`.
 - The view targets: `engine/client/src/render/ViewTargets.cpp:111` (`Rgba8` today).
 - The exposure that nothing reads yet: `engine/core/include/TechEngine/core/components/Camera.hpp:22`.

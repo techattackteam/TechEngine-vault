@@ -745,7 +745,7 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 
 Built by S12-T3 (#240, merged Nov 30 at `7bcd307b`), by the row *The light components*. The fields
 are the lane's calls, listed in #240, and Miguel merged them all as written. The components are plain data in
-`engine/core/include/TechEngine/core/components/`, and extraction copies them into the packet (§ *The frame packet*).
+`engine/core/include/TechEngine/core/components/light/`, and extraction copies them into the packet (§ *The frame packet*).
 
 | Component | Fields (units) |
 |---|---|

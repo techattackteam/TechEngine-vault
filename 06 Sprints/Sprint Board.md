@@ -56,7 +56,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
-- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto: #271, branch `S13-T11/core-components`, opened Mon Dec 14 by the morning fire. Green on `linux-debug` here (1694 of 1694). Two commits: the move, and the six component tests moved to `tests/components/`, which the card did not name; revert the second to keep them where they were. The design notes' and Backlog's paths already follow.
+- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto: #271, branch `S13-T11/core-components`, opened Mon Dec 14 by the morning fire. Green on `linux-debug` here (1694 of 1694). Three commits: the move; the six component tests moved to `tests/components/`, which the card did not name (revert it to keep them where they were); and the lights grouped under `components/light/` at Miguel's review (Dec 14). The design notes' and Backlog's paths already follow.
 
 
 ## ✅ Done: Sprint 13
