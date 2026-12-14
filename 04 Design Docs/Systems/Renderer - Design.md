@@ -745,7 +745,7 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 
 Built by S12-T3 (#240, merged Nov 30 at `7bcd307b`), by the row *The light components*. The fields
 are the lane's calls, listed in #240, and Miguel merged them all as written. The components are plain data in
-`engine/core/include/TechEngine/core/light/`, and extraction copies them into the packet (§ *The frame packet*).
+`engine/core/include/TechEngine/core/components/`, and extraction copies them into the packet (§ *The frame packet*).
 
 | Component | Fields (units) |
 |---|---|
@@ -920,14 +920,14 @@ Mechanism sections land as the build cards are cut. Known build work:
   always, not only on CI, and the cases that draw or load GL are a `[gpu]` tier that CI runs on
   Linux only ([[ADR-008 - v2 build & testing baseline]]'s Nov 14 amendment, S11-D5).
 - **The camera component** (S11-T5, #208, `4e05985`, merged Nov 16). `Camera` lives in
-  `engine/core/include/TechEngine/core/camera/Camera.hpp`. The field of view is in degrees, the
+  `engine/core/include/TechEngine/core/components/Camera.hpp`. The field of view is in degrees, the
   exposure is EV100 (the frame is scaled by `1 / (1.2 * 2^EV100)`, default 0), `main` defaults
   to true, and near and far default to 0.1 and 1000. `findMainCamera` takes the caller's
   warn-once flag and clears it when it finds a camera, so each view keeps its own flag. These
   were the lane's calls, listed in #208; Miguel merged it with none reversed.
 - **One main camera per scene** (S11-T4, #210). `Camera::findMainCamera`, `setMainCamera` and
   `countMainCameras` are static members of `Camera`
-  (`engine/core/src/camera/Camera.cpp`). The lookup counts main cameras with a const query
+  (`engine/core/src/components/Camera.cpp`). The lookup counts main cameras with a const query
   and walks the tree through `getChildren` only when two or more tie, so a normal scene never
   walks. The inspector's `main` tick and the add-component command go through them
   (`apps/editor/src/edit/scene/InspectorCommands.cpp`), and `SceneAsset::read` warns on two.

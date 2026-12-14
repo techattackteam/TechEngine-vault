@@ -310,7 +310,7 @@ groups are kept, because they show where future work will land.
     differ only in the transition map and the signature edit. About 8 lines.
   - `Scene::fromWorldToLocal` (`Scene.cpp:255-259`) and `setParent(…, ReparentMode)`
     (`:348-355`) repeat the determinant check and the inverse-and-decompose. About 5 lines.
-  - `Scene.cpp:32`'s `transformMatrix` repeats `Transform::toMatrix` (`engine/core/src/scene/Transform.cpp:69`),
+  - `Scene.cpp:32`'s `transformMatrix` repeats `Transform::toMatrix` (`engine/core/src/components/Transform.cpp:69`),
     which #261 made private. `decomposeLocalMatrix` (`Scene.cpp:96`) is a free function, so it cannot
     call the private member: it and `approximateLocalMatrix` would first become private `Scene`
     members. `apps/editor/tests/edit/scene/GizmoEditCommandTests.cpp:43` builds the same matrix by
@@ -364,7 +364,7 @@ groups are kept, because they show where future work will land.
     lookups go through `ComponentRegistry::getDenseId`, which `TE_CHECK`s registration
     (`engine/core/src/scene/ComponentRegistry.cpp:26`). The copies are
     `engine/client/src/render/FrameExtraction.cpp:20`, `:38` and `:59`,
-    `engine/core/src/camera/Camera.cpp:31`, `:65` and `:82`, and
+    `engine/core/src/components/Camera.cpp:31`, `:65` and `:82`, and
     `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`. A query of an unregistered type that
     simply matches no entity would remove the guard; it changes `Scene`'s contract, so it is a
     decision. About 10 lines.
@@ -389,7 +389,7 @@ groups are kept, because they show where future work will land.
   - Appending a child as the last one is written as
     `setParent(child, parent, scene.getChildren(parent).size())`, which builds the child vector
     only to count it: `apps/editor/src/edit/scene/PlaceModelCommand.cpp:164`,
-    `engine/core/tests/camera/CameraTests.cpp:36` and
+    `engine/core/tests/components/CameraTests.cpp:36` and
     `engine/client/tests/render/FrameExtractionTests.cpp:56`. An append position on `setParent`, or
     a child count, is a new public symbol. About 3 lines, and one allocation per call. Found by the
     `engine/client` sweep on Nov 20.
@@ -432,7 +432,7 @@ groups are kept, because they show where future work will land.
   nothing; S10-B2 left the walk out on purpose. S10-T18 (#199, Nov 10) added a fifth, breadth-first:
   the whole-scene `rebuildMaterialSlots` (`apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`), so
   the first trigger has fired. S11-T5 (#208, Nov 16) added the sixth, depth-first and stopping
-  at the first match: `findMainCamera` (`engine/core/src/camera/Camera.cpp`). Since S11-T4 (#210,
+  at the first match: `findMainCamera` (`engine/core/src/components/Camera.cpp`). Since S11-T4 (#210,
   Nov 16) it walks only when two cameras are main. S11-T15 (#215, Nov 18) made
   `rebuildMaterialSlots` a `MeshRenderer` query, so five walks are left, all ordered; its PR lists
   them with current lines (`EditSession.cpp:101`, `RuntimeApp.cpp:101`, `SceneAsset.cpp:36` and

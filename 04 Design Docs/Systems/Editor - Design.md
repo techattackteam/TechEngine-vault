@@ -315,7 +315,7 @@ loader for `T` (S10-T8). Each registered component gains two
 walks in its registry record, beside `visitReferences`: `visitFields` walks the component in
 place, and `editFields` walks a copy and assigns it back with the component's own `operator=`.
 The copy is what keeps derived state right, because `Transform`'s assignment re-propagates its
-subtree (`engine/core/src/scene/Transform.cpp:8`). Neither walk refuses a zero scale, which
+subtree (`engine/core/src/components/Transform.cpp:8`). Neither walk refuses a zero scale, which
 `setLocal` does.
 
 | Kind | Inspector widget |
@@ -627,7 +627,7 @@ Design]] § *A create's progress*. Nothing of it is built.
 
 ## Entity names
 
-A `Name` component in `core/scene/components/` holds one `std::string`. `App` registers it
+A `Name` component in `core/components/` holds one `std::string`. `App` registers it
 with `Hierarchy` and `Transform`, and every new entity carries it, named `Entity`. The type is
 `Name` rather than v1's `Tag`, because `tag` already means a component's type tag
 (`MeshRenderer::tag`), and v1's `Tag` also carried a uuid, which stays opt-in under ADR-007 §1.

@@ -283,7 +283,7 @@ As built (S10-T18, #199): `Writer`, `Reader`, `ReferenceVisitor` and `FieldVisit
 of a visited type element by element, and a bare vector of `Entity` or `AssetRef` still fails to
 compile (`engine/core/include/TechEngine/core/serialization/Writer.hpp:99`, `Reader.hpp:113`,
 `ReferenceVisitor.hpp:39`, `FieldVisitor.hpp:128`). The rebuild is `MeshRenderer::rebuildSlots`
-(`engine/core/src/mesh/MeshRenderer.cpp`), and the editor acquires each new default in
+(`engine/core/src/components/MeshRenderer.cpp`), and the editor acquires each new default in
 `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp`.
 
 From memory: Unity's renderer holds a full material array indexed by submesh, and Unreal's
@@ -920,7 +920,7 @@ rejects, and it wrote zero UVs where TEMesh v2 writes no stream. The last fix ow
 ## References
 
 - v1's merge baked every material into one atlas and never worked; the per-slot merge avoids it.
-- `engine/core/include/TechEngine/core/mesh/MeshRenderer.hpp:13-40`: the renderer holds its mesh
+- `engine/core/include/TechEngine/core/components/MeshRenderer.hpp:13-40`: the renderer holds its mesh
   and one `MaterialSlot` per mesh slot.
 - `apps/editor/src/ui/panels/InspectorPanel.cpp:265-277`: the inspector draws the slot list's walked
   fields as one row per slot.

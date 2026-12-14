@@ -41,7 +41,6 @@ kanban-plugin: board
 
 ## Story F: The lane's cards
 
-- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto · first scheduled fire, Mon Dec 14
 - [ ] **S13-T12** · The startup load opens an existing `Startup.tescene` · P2 · 🤖 Auto · not before S13-T11 is in Done
 
 
@@ -57,6 +56,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S13-T11** · Move every core component into `core/components/` · P2 · 🤖 Auto: #271, branch `S13-T11/core-components`, opened Mon Dec 14 by the morning fire. Green on `linux-debug` here (1694 of 1694). Two commits: the move, and the six component tests moved to `tests/components/`, which the card did not name; revert the second to keep them where they were. The design notes' and Backlog's paths already follow.
 
 
 ## ✅ Done: Sprint 13

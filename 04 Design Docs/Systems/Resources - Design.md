@@ -539,7 +539,7 @@ with S9-T6, and the bake's walk with S9-T7.
   assigns the mesh only on success. `Mesh::loadPayload` names no dependencies (#156 made the
   loader hooks members of their payload types). The editor registers it (S9-T6), and so does the runtime, with `MeshRenderer` (S9-T7).
 - **The mesh component as built** (S9-T5, #158, 2026-10-25): `MeshRenderer` in
-  `core/mesh/MeshRenderer.hpp` holds one `AssetRef<Mesh>`. The name follows v1, whose
+  `core/components/MeshRenderer.hpp` holds one `AssetRef<Mesh>`. The name follows v1, whose
   `MeshRenderer` paired a mesh with a material. Since S10-T18 (#199, Nov 10) it also holds one
   material per mesh slot ([[Content Pipeline - Design]] § *Materials per slot*). The editor registers it in `configureSimulation()`.
   When the editor creates the startup scene, it writes the triangle as
