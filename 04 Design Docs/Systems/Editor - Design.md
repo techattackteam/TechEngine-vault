@@ -21,7 +21,8 @@ sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`). The scen
 built (S12-T9, #255 `45930db8`), and its toolbar now sets Local or World for the inspector too.
 Panels declare their shortcuts as data (S12-T10, #259 `fca00a30`).
 Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08) against engine
-`eda496d0`, and nothing of them is built.
+`eda496d0`. The board is built (S13-T7, #274, in review); the toasts and the window are not
+(§ *Background tasks as built*).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -576,7 +577,7 @@ every build, with or without `TE_PROFILE`.
 
 Designed by S12-D5 on 2026-12-08 with Miguel. The first users are the asset browser's creates,
 which today show nothing until their files appear; what a create reports is [[Content Pipeline -
-Design]] § *A create's progress*. Nothing of it is built.
+Design]] § *A create's progress*. The board is built (§ *Background tasks as built*).
 
 - **Baseline** (from memory). Unreal shows background work as toasts in the bottom-right corner,
   with progress and a cancel button, and keeps `FScopedSlowTask`'s modal dialog for work that
@@ -605,6 +606,22 @@ Design]] § *A create's progress*. Nothing of it is built.
 - **Cancel is its own card**, after the toasts: a cancel button on each toast and window row, a
   report that returns whether the task goes on, and a close that cancels every task before it
   waits. That card fixes D9.
+
+## Background tasks as built
+
+Built by S13-T7 (#274, in review). The lane took these calls, each listed in the PR for Miguel to
+accept or reverse:
+
+- **The board submits the job.** `BackgroundTasks::start(title, job)` registers the entry, submits
+  the job and records its batch, and the job receives its task id
+  (`apps/editor/src/edit/tasks/BackgroundTasks.hpp`). A create's title is *Creating <name>*.
+- **A task runs until its job calls `finish()`**, not until its batch is done. The delete refusal
+  reads that state through `isRunning()`, so `JobSystem` left the delete commands.
+- **Done fills the bar; failed keeps it** where it stopped, and holds the `std::error_code`
+  rather than its message, which allocates.
+- **Every change wakes main**, a registration included, because main never writes the board yet.
+- **Entries never leave the board** until S13-T8 removes them. Main copies it into
+  `EditorApp::m_taskList` beside the console drain, and nothing reads that list yet.
 
 ## The task toasts and window
 

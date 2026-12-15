@@ -122,3 +122,7 @@ be the first run to report this race.
 destroys an editor without `shutdown()`. Card 1 of S12-D5's cut for Sprint 13 replaces the
 import batches with a task board whose reports wake main the same way, and card 3 of that cut,
 which cancels a task, carries the fix ([[2026-11 Sprint 12 - Renderer Groundwork]]).
+
+**The trigger fired with S13-T7 (#274, in review).** The task board wakes main through the same
+virtual call as the console, so a job's progress report is a second way into this race. The fix
+is still S13-T9's.

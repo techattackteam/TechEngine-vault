@@ -22,7 +22,6 @@ kanban-plugin: board
 
 ## Story C: Background tasks
 
-- [ ] **S13-T7** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h · not before S13-T11 is in Done
 - [ ] **S13-T8** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h · after S13-T7
 - [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · after S13-T8 and S13-T6
 
@@ -52,6 +51,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S13-T7** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h: PR #274, branch `S13-T7/background-tasks`, opened Dec 15 by the lane. Linux build and `ctest` green (1726 of 1726). Miguel to review and merge, and to accept or reverse the eleven *Decisions I took* in the PR ([[2026-12-15 09-09 Auto Run]]).
 
 
 ## ✅ Done: Sprint 13

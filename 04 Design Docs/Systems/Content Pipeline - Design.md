@@ -46,8 +46,8 @@ The asset browser is designed (2026-11-21, S11-D3) against `a4c65ce`, and nothin
 The same card removed re-import from the design: a create always writes a new copy
 (§ *The asset browser*). S11-T17 (#224, 2026-11-21) removed the re-import code.
 
-A create's progress is designed (S12-D5, 2026-12-08) against `eda496d0`, and nothing of it is
-built (§ *A create's progress*).
+A create's progress is designed (S12-D5, 2026-12-08) against `eda496d0`, and built by S13-T7
+(#274, in review; § *A create's progress as built*).
 
 **ADRs:** [[ADR-025 - Content packs (.tepack and the runtime load path)]] §6 ·
 [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §9 (amended 2026-11-09) ·
@@ -762,6 +762,23 @@ what is being read or written. The board, the toasts and the window are [[Editor
 - **Cancel joins later**, as its own card. The report points are where a cancel is seen, and
   `ProgressHandler::Update` returning false stops a read. A cancelled create removes its claimed
   folder through `removeUnfinishedFolder`, as a failed one does.
+
+### A create's progress as built
+
+Built by S13-T7 (#274, in review). The importers report through `ImportProgress`
+(`apps/editor/src/assets/import/ImportProgress.hpp`), a defaulted last argument of `importFile`,
+`importSky` and `MaterialImporter::write`; a default one reports nothing. The lane's calls:
+
+- **A report names the item it starts**, with the bar where that item starts, so the last report
+  of a model sits just under full and the task's end fills the bar.
+- **Writing counts the materials, the meshes and the root asset**, in write order.
+  `MaterialImporter::write` reports the materials as Writing items and the textures as Encoding
+  items. Encoding names a texture's stem; Writing names a file with its extension.
+- **A merged mesh bakes per node-mesh instance**, so `readMergedParts` walks the nodes first and
+  reads the instances after.
+- **A sky reports two step starts**, Decoding at 0 and Encoding at 0.5, with no item per mip.
+- **assimp's "unknown" report (`Update(-1)`) is dropped**, and `Update` always returns true until
+  cancel (S13-T9).
 
 ### Dragging from the browser
 
