@@ -107,7 +107,7 @@ completed, and an import starts only from the asset browser's menus, while the s
 that skips `shutdown()` reaches the race: a test that bootstraps an editor and destroys it, or a
 new entry point. Outside TSan it is undefined behaviour with no symptom.
 
-`apps/editor/src/EditorApp.cpp:63-68` at `9c93b8f4`.
+`apps/editor/src/EditorApp.cpp:80-86` at `4992a1c5`.
 
 **Fix:** not decided. The job could stop logging through the app before the app dies, or the
 editor's imports could be owned by a member destroyed before the app's virtual calls end.
@@ -123,6 +123,6 @@ destroys an editor without `shutdown()`. Card 1 of S12-D5's cut for Sprint 13 re
 import batches with a task board whose reports wake main the same way, and card 3 of that cut,
 which cancels a task, carries the fix ([[2026-11 Sprint 12 - Renderer Groundwork]]).
 
-**The trigger fired with S13-T7 (#274, in review).** The task board wakes main through the same
+**The trigger fired with S13-T7 (#274 `4992a1c5`, Dec 15).** The task board wakes main through the same
 virtual call as the console, so a job's progress report is a second way into this race. The fix
 is still S13-T9's.

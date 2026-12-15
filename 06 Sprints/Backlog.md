@@ -689,6 +689,16 @@ groups are kept, because they show where future work will land.
   over several frames needs a decision on a placement that is still waiting when the scene is
   saved, cleared or replaced. Found at S10-T16 on Nov 10, 2026. **Trigger:** a measured stall,
   or R1 if render then waits on the simulation thread.
+- #prio/medium · **A model create encodes its textures one at a time**: a create is one job on one
+  pool worker, and `MaterialImporter::write` decodes, mips and BC7-encodes each texture in turn
+  (`MaterialImporter.cpp:75-94`). Sponza's 69 textures make the create visibly slow, now that
+  S13-T8's toasts show it. The textures are independent, but the create cannot fan them out:
+  `JobSystem::wait()` refuses on a pool worker (`JobSystem.cpp:80`), and a worker that runs other
+  jobs while it waits is ADR-015's P2. Either each create runs on its own thread, which may wait,
+  or `wait()` learns to run queued jobs, which amends ADR-015. The pool's four workers cap the
+  gain near 4×. Nothing is measured yet, and the importer has no profiler scope. Found by Miguel
+  on Dec 15, 2026, during S13-T8. **Trigger:** a Tracy capture of a Sponza create, in an
+  optimized build, that shows the Encoding step dominates.
 
 - #prio/low · **The console repeats `Log.cpp`'s `localTime`**: `ConsolePanel.cpp` formats a
   record's local time with its own copy of the reentrant `localtime_s` / `localtime_r` helper,

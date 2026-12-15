@@ -21,8 +21,9 @@ sink (S10-T11, #187 `db72fe6`) and its panel (S10-T12, #189 `4a8af74`). The scen
 built (S12-T9, #255 `45930db8`), and its toolbar now sets Local or World for the inspector too.
 Panels declare their shortcuts as data (S12-T10, #259 `fca00a30`).
 Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08) against engine
-`eda496d0`. The board is built (S13-T7, #274, in review); the toasts and the window are not
-(§ *Background tasks as built*).
+`eda496d0`. The board is built (S13-T7, #274 `4992a1c5`), and so are the toasts and the window
+(S13-T8, #275 `b6f70cba`) (§ *Background tasks as built*, § *The task toasts and window as
+built*).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -108,7 +109,7 @@ message. This note says how those messages are shaped.
 | One transform space for the editor | The scene view's toolbar sets Local or World, and the gizmo and the inspector's `Transform` both follow it. The inspector has no switch of its own, so S10-T6's *Mode* row is gone. | Miguel, 2026-12-06 (S12-T9), § *The gizmo as built* |
 | Shortcuts are data on their panel | A panel declares each shortcut as a chord, a scope and an action (`Panel::addShortcut`), the way it declares style vars. `Panel::draw` runs them through `ImGui::Shortcut` after `Begin` and before `onDraw`, and only while the panel is visible, so a hidden tab's shortcuts never fire. There are two scopes: Focused (the panel or a window inside it has focus) and Global. A hover scope waits for a shortcut that needs one, because ImGui has no hover route. Shortcuts that belong to no panel, such as Ctrl+S, are in `PanelsManager`'s own list. ImGui drops a letter chord with no modifier while a text field is active and matches modifiers exactly, so an action checks only its own state. A shortcut with a visible label, such as a tooltip or a menu item, names its chord in one constant that both read. ImGui's per-item `SetNextItemShortcut` is not used: it would split shortcuts between widgets and lists, and its tooltip flag is still beta in 1.93. | Miguel, 2026-12-08 (S12-T10 `/card-start`) |
 | Background tasks report to a board | A job that runs for the editor (a create, for now) registers an entry on one `BackgroundTasks` board, reports its steps there and finishes it. Main copies the board each frame, and a report wakes main once until main copies it, as the console does. The board replaces `m_importBatches` as the list of running jobs. Progress never goes through the snapshot, so a step costs no publish. | Miguel, 2026-12-08 (S12-D5), § *Background tasks* |
-| Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
+| Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written, how long the task has run, and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5); the elapsed time Miguel, 2026-12-15 (S13-T8), § *The task toasts and window as built* |
 | A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
 
 ## Threads and channels
@@ -203,7 +204,8 @@ start runs inside that call and initializes `imgui_impl_opengl3` against the con
 - **Asking for a frame posts nothing.** `ClientApp::requestMainFrame()` sets a main-only flag,
   and the next `mainThreadUpdate()` clears it and polls events instead of waiting (S9-T21). The
   poll also drains the empty events that other threads posted through `wakeMainThread()`. No
-  wake is lost, because the frame after the poll takes the newest snapshot.
+  wake is lost, because the frame after the poll takes the newest snapshot. With a time, the next
+  update waits at most that long; of two times asked in one frame, the sooner holds (S13-T8).
 - **Shutdown order.** `imgui_impl_glfw` shuts down first, while the window still exists. Then
   `ClientApp::stopClient()` stops the render thread, which runs the hook's stop. Last, the context
   is destroyed. `stopClient()` never throws, unlike `ClientApp::shutdown()`, so `~EditorApp` can
@@ -595,10 +597,11 @@ Design]] § *A create's progress*. The board is built (§ *Background tasks as b
   board, through an atomic flag set and cleared under the mutex, as `ConsoleLog` does
   (§ *The console*). A job that reports every texture cannot make main build more frames than
   it drains.
-- **The bar moves only on a report.** It never animates on its own, so a running task costs
-  main no frame between two reports, and a long step shows a still bar.
+- **The bar moves only on a report.** It never animates on its own, and a long step shows a
+  still bar. The elapsed time does tick, so a running task costs main one frame a second
+  (S13-T8, § *The task toasts and window as built*).
 - **It replaces `m_importBatches`.** `shutdown()` waits for every batch the board holds, and the
-  delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:49`). The batch
+  delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:48`). The batch
   list never shrank during a session; an entry leaves the board once main has shown its end.
 - **The wake has D9's race.** A job that reports while `~EditorApp` runs calls into the app
   through its vptr, as a job's log line does ([[Known Issues]] D9). `shutdown()` waits first, so
@@ -609,8 +612,8 @@ Design]] § *A create's progress*. The board is built (§ *Background tasks as b
 
 ## Background tasks as built
 
-Built by S13-T7 (#274, in review). The lane took these calls, each listed in the PR for Miguel to
-accept or reverse:
+Built by S13-T7 (#274 `4992a1c5`, Dec 15). The lane took these calls, and Miguel accepted them as
+merged on Dec 15, with no reversal:
 
 - **The board submits the job.** `BackgroundTasks::start(title, job)` registers the entry, submits
   the job and records its batch, and the job receives its task id
@@ -619,9 +622,12 @@ accept or reverse:
   reads that state through `isRunning()`, so `JobSystem` left the delete commands.
 - **Done fills the bar; failed keeps it** where it stopped, and holds the `std::error_code`
   rather than its message, which allocates.
-- **Every change wakes main**, a registration included, because main never writes the board yet.
-- **Entries never leave the board** until S13-T8 removes them. Main copies it into
-  `EditorApp::m_taskList` beside the console drain, and nothing reads that list yet.
+- **Every change from a job wakes main**, a registration included. Main's own `remove()` wakes
+  nobody (S13-T8).
+- **Entries leave the board through `remove()`** (S13-T8), once a *Done* toast has shown for 3
+  seconds or a failed task is dismissed. It refuses a running task, and it waits for the task's
+  batch before erasing it: `finish()` is not the job's last instruction, and `waitForAll()` cannot
+  see a batch whose entry is gone.
 
 ## The task toasts and window
 
@@ -641,6 +647,34 @@ accept or reverse:
   it. The console keeps the job's log line either way.
 - **Which task gets a toast is `edit/` logic**, testable without ImGui: the order, the three,
   the count and the 3 seconds, measured from the frame main first drew the end. `ui/` only draws.
+
+## The task toasts and window as built
+
+Built by S13-T8 (#275 `b6f70cba`, Dec 15), with these calls:
+
+- **`TaskList` replaces `EditorApp::m_taskList`** (`apps/editor/src/edit/tasks/TaskList.hpp`). It
+  is main's copy of the board plus what only main knows about each task: when main first listed
+  it, when main first saw it end, and when its toast first showed that end. `copy()` replaces the
+  whole list each frame, so that state could not live in a plain copy.
+- **One update a frame, after `NewFrame`**, because `ImGui::GetTime()` before it is the last
+  frame's time, which an idle editor may have slept far past. It removes the expired tasks from
+  the board, copies the board, and merges by id in one pass: the board lists oldest first and
+  only appends.
+- **Only a toast starts the 3 seconds.** A done task beyond the first three waits for a toast,
+  whether or not the window shows it.
+- **The elapsed time** runs from the update that first lists a task to the one that first sees
+  it end, in main's frame time, so it can be one frame late. It reads *42s*, *1m 42s* or
+  *1h 02m*. Added mid-card at Miguel's request. `TaskList::getNextChange` returns the sooner of
+  the first *Done* toast closing and a running clock's next whole second, and main passes it to
+  `requestMainFrame`, which keeps the sooner of two requests (§ *The ImGui frame on main*).
+- **The window is the first closable panel.** `Panel::makeClosable()` adds the close button;
+  such a panel starts closed, and its open state is not saved with the layout.
+- **The toasts** use one ImGui window per slot, not per task, because ImGui never forgets a
+  window. Each frame they move to the front, except while a popup is open, or they would hide
+  the popup and take its clicks. Their background is a step lighter than the panels (gray 0.20
+  against the theme's 0.15), and the step line wraps, so a toast grows a line for a long name.
+- **The bar** is the theme's accent (`PlotHistogram` in `EditorTheme.cpp`), with the percentage
+  drawn by the widget in the middle, because ImGui's own overlay follows the fill.
 
 ## Entity names
 

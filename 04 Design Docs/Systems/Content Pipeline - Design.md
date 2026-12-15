@@ -47,7 +47,7 @@ The same card removed re-import from the design: a create always writes a new co
 (§ *The asset browser*). S11-T17 (#224, 2026-11-21) removed the re-import code.
 
 A create's progress is designed (S12-D5, 2026-12-08) against `eda496d0`, and built by S13-T7
-(#274, in review; § *A create's progress as built*).
+(#274 `4992a1c5`; § *A create's progress as built*).
 
 **ADRs:** [[ADR-025 - Content packs (.tepack and the runtime load path)]] §6 ·
 [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §9 (amended 2026-11-09) ·
@@ -765,9 +765,10 @@ what is being read or written. The board, the toasts and the window are [[Editor
 
 ### A create's progress as built
 
-Built by S13-T7 (#274, in review). The importers report through `ImportProgress`
+Built by S13-T7 (#274 `4992a1c5`, Dec 15). The importers report through `ImportProgress`
 (`apps/editor/src/assets/import/ImportProgress.hpp`), a defaulted last argument of `importFile`,
-`importSky` and `MaterialImporter::write`; a default one reports nothing. The lane's calls:
+`importSky` and `MaterialImporter::write`; a default one reports nothing. The lane's calls, which
+Miguel accepted as merged on Dec 15, with no reversal:
 
 - **A report names the item it starts**, with the bar where that item starts, so the last report
   of a model sits just under full and the task's end fills the bar.

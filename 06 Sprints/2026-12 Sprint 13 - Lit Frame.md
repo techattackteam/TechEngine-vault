@@ -149,7 +149,7 @@ Sprint 12 as S12-T16 and S12-T17.
 From [[Editor - Design]] § *Background tasks* and [[Content Pipeline - Design]] § *A create's
 progress*, S12-D5's cut.
 
-- [ ] **S13-T7** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h ·
+- [x] **S13-T7** · Background tasks report their progress · P3 · 🤖 Claude · 4-6h ·
   done: `BackgroundTasks` in `apps/editor/src/edit/tasks/` holds one entry per running job,
   written from any thread and copied by main each frame, and it replaces
   `EditorApp::m_importBatches`: `shutdown()` waits on its batches, and `DeleteAssetsCommand` asks
@@ -161,7 +161,7 @@ progress*, S12-D5's cut.
   after it ends; and a model create of a fixture reports each step in order and ends at a full
   bar. It fires [[Known Issues]] D9's trigger; S13-T9 fixes it. **Not before S13-T11 is in
   Done**: a fire before that leaves it in To Do.
-- [ ] **S13-T8** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T8** · The task toasts and the Background Tasks window · P3 · 🟠 Moderate · 2-3h ·
   done: the toasts, the "+N more" line, the *Window* menu and the *Background Tasks* window, by
   [[Editor - Design]] § *The task toasts and window*. Tests, in `edit/`: the three oldest tasks
   get toasts and the rest are counted, the next oldest moves up when a toast closes, a done entry
@@ -266,8 +266,9 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1.
   device creates and renders into cubemaps (S13-T13).
 - [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
 - [ ] The cinematics brief and the camera paths design exist (S13-D1, S13-D2).
-- [ ] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
-  counted for the retro.
+- [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
+  counted for the retro. S13-T10: Dec 11, `d8887e32`, #266, one reversed. S13-T7: Dec 15,
+  `4992a1c5`, #274, all eleven accepted as merged.
 - [ ] Sprint 14's draft cut is in this note (S13-D3), and S13-P1's check has run on it.
 
 ## Capacity note
