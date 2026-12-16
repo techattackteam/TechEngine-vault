@@ -649,6 +649,12 @@ groups are kept, because they show where future work will land.
   the runs and graphs the selected one. Designed by S10-D3 on Nov 3, 2026, in [[Editor -
   Design]] § *The Profiler panel*; it opens with how the producers' buffers reach main at Stop.
   About two 🟠 cards. **Trigger:** Play in the editor (E11, [[Editor - Brief]]).
+- #prio/low · **The Profiler panel's rationale cites a title FPS that is gone**: [[Editor - Design]]
+  § *The Profiler panel* says the window title "already shows the render's FPS", but #266
+  (S13-T10) removed FPS and TPS from the title, and the render's FPS now lives in
+  `RendererPanel`'s *Stats* ([[Renderer - Design]] § *The stats record and debug names*). Found
+  by the vault freshness check on Dec 16, 2026 ([[2026-12-16 09-09 Auto Run]]). **Trigger:** the
+  next edit of that section, or the Profiler panel's build above, whichever comes first.
 - #prio/medium · **Project launcher UI**: list, open and create projects inside the
   editor executable. [[Project - Design]] records the placement and open storage choice.
   **Trigger:** T5 packaging ([[Editor - Brief]], 2026-10-25).
