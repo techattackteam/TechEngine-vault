@@ -337,8 +337,9 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
   Miguel's, because the week's lane PRs are already at four. S13-T15 (a refused command) was
   pulled on Dec 16 (Miguel), for week 2.
 - 🤖 Auto cards: S13-T11 and S13-T12, and S13-P1 (report-only). S13-B1 was added on Dec 16
-  (Miguel), on the next free fire before S13-T14 starts. It adds one PR in week 2, about 15
-  minutes of review, and takes the place of one afternoon sweep. S13-T16 (a request of the
+  (Miguel), for a free fire before S13-T14 starts; Miguel then had it built in the attended
+  session the same day (#277), so the lane does not take it. It adds one PR in week 2, about 15
+  minutes of review. S13-T16 (a request of the
   wrong type) was added the same day (Miguel), on a free fire, and takes another sweep's place.
 - Standing prep: S13-D3 (Tue Dec 22), then S13-P1 on the next fire.
 - PR load: four PR-producing lane cards, all ready in week 1, under the limit of about five a

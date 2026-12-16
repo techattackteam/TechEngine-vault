@@ -47,7 +47,6 @@ kanban-plugin: board
 
 ## Story H: Defects
 
-- [ ] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 · 🤖 Auto · before S13-T14 starts
 
 
 ## Story I: A refused command
@@ -65,6 +64,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 · 🤖 Auto: #277, branch `S13-B1/world-edit-order`, opened Dec 16 from the attended session at Miguel's call, not by the lane. Green on `linux-debug` here (648 of 648 non-`[gpu]` editor cases), and the three new cases fail on `master`'s command. One decision to accept or reverse: a child no longer swings with a selected parent in a World rotation or scale edit. S13-T14 waits on its merge.
 
 
 ## ✅ Done: Sprint 13
