@@ -55,6 +55,11 @@ kanban-plugin: board
 - [ ] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h
 
 
+## Story J: A request of the wrong type
+
+- [ ] **S13-T16** · A typed request for an asset of another type fails the same way, loaded or not · P3 · 🤖 Auto
+
+
 ## 🔨 In Progress
 
 

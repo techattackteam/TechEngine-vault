@@ -297,6 +297,34 @@ time, so none of Miguel's cards moves.
   second click, and the dialog leaves its waiting line. **It stays out of `EditorApp.cpp`
   (S13-T6) and the import commands and task board (S13-T9).**
 
+### Story J: A request of the wrong type (🤖 Auto)
+
+Added mid-sprint on Dec 16 at Miguel's call, from the [[Backlog]]'s *An id that names an asset
+of another type stops the process*
+([[2026-12-16 TechEngine Code and Architecture Review#R05 Cache history changes type validation|Review R05]]).
+Miguel's triage counts it a direct fix. It uses lane time, so none of Miguel's cards moves.
+
+- [ ] **S13-T16** · A typed request for an asset of another type fails the same way, loaded or
+  not · P3 · 🤖 Auto ·
+  done: a `ResourceCache::request<T>` for an id whose file holds another type returns
+  `ReadError::BadMagic`, the code a reload already returns when an asset's kind changed, whether
+  or not the asset is already loaded, and nothing stops on `TE_CHECK`. Not loaded yet: the load
+  ends `Failed` with `BadMagic`, and the loading phase returns it, where today the load job stops
+  on `TE_CHECK` (`engine/core/src/resources/ResourceCache.cpp:346`). Already loaded as another
+  type: the request returns `BadMagic` and acquires nothing, where today a cache hit takes it
+  without a check (`:76-82`) and the first `resolve` stops (`:133`). `resolve<T>` keeps its
+  `TE_CHECK`, because a handle resolved as the wrong type is still a programming error
+  ([[Resources - Design]] § *The cache as built*). So a renderer settings id that names a mesh
+  ends in the error `EditorApp` already logs (`apps/editor/src/EditorApp.cpp:214-221`). **Not in
+  it:** a hit on an entry whose type is not known yet, because only a dependency requested it,
+  and export's check of a settings asset's type; both moved to the Backlog's *Design the
+  resource lifecycle and its dependency contracts*. Tests, headless, in
+  `engine/core/tests/resources/ResourceCacheTests.cpp`: a typed request for an asset of another
+  type, cold and warm, returns `BadMagic` and leaves the acquire counts as they were; a request of
+  the right type still acquires. [[Resources - Design]] § *The cache as built* gains the rule. It
+  changes only `engine/core/src/resources/` and its tests, which no attended card in this sprint
+  touches.
+
 **Sprint 13's order:** S13-T11 → S13-T12, S13-T7 and S13-T6. S13-T10 → S13-T1. S13-T1 and S13-T2
 → S13-T3 → S13-T4 → S13-T5, and S13-T10 → S13-T5. S13-T7 → S13-T8 → S13-T9, and S13-T6 → S13-T9.
 S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 → S13-T14.
@@ -310,11 +338,13 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
   pulled on Dec 16 (Miguel), for week 2.
 - 🤖 Auto cards: S13-T11 and S13-T12, and S13-P1 (report-only). S13-B1 was added on Dec 16
   (Miguel), on the next free fire before S13-T14 starts. It adds one PR in week 2, about 15
-  minutes of review, and takes the place of one afternoon sweep.
+  minutes of review, and takes the place of one afternoon sweep. S13-T16 (a request of the
+  wrong type) was added the same day (Miguel), on a free fire, and takes another sweep's place.
 - Standing prep: S13-D3 (Tue Dec 22), then S13-P1 on the next fire.
 - PR load: four PR-producing lane cards, all ready in week 1, under the limit of about five a
   week. Sweeps fill the free fires. Review costs about 2h, mostly S13-T10's and S13-T7's. Week
-  2 adds S13-B1 and S13-T15 (Dec 16): two PRs, about 1h of review together.
+  2 adds S13-B1, S13-T15 and S13-T16 (Dec 16): three PRs, about 1h15 of review together, still
+  under the weekly limit.
 - **Lane status:** enabled. It still owes its paste ([[Autonomous Lane - Routine Prompt]]
   § *Routine configuration*), so S13-T7, S13-T12 and S13-P1 rely on their own text to wait.
 

@@ -262,9 +262,11 @@ appending a new set.
 - **R04:** Backlog, editor: *A failed export can leave packs from two exports*. The export
   reports its own failure, so this is not a Known Issue. Also an open question in
   [[Resources - Design]], for planning there (Dec 16).
-- **R05:** Backlog, core: *An id that names an asset of another type stops the process*. A cold
-  request and a warm one both end in `TE_CHECK`, at different times. Only a hand-edited file
-  reaches it, and it is loud, so it is not a bug card.
+- **R05:** carded as S13-T16, 🤖 Auto, in Sprint 13's Story J (Miguel, Dec 16), and moved out
+  of the Backlog. A cold request and a warm one both end in `TE_CHECK`, at different times. Only a
+  hand-edited file reaches it, and it is loud, so it is not a bug card. Its untyped-dependency
+  case and export's type check stay in *Design the resource lifecycle and its dependency
+  contracts*.
 - **R06a (toast retention):** deliberate, by [[Editor - Design]]'s row *A finished toast closes
   itself*. No action.
 - **R06b (batch ID):** real in the source

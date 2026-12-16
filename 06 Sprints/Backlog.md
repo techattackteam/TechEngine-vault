@@ -215,18 +215,6 @@ groups are kept, because they show where future work will land.
   `std::error_code`) before a `SceneError` can exist. **Trigger:** the first caller that has to
   tell two of those reasons apart, likely the editor's hierarchy panel.
 
-- #prio/low · **An id that names an asset of another type stops the process**: a typed request
-  for an id whose file holds another type ends in `TE_CHECK`. A cold request stops in the load
-  job (`engine/core/src/resources/ResourceCache.cpp:346`); a warm one is accepted, because a
-  cache hit does not check the type (`:76-82`), and stops at the first `resolve` (`:133`).
-  `project.toml`'s renderer settings are one such id: export checks only that the asset exists
-  and ships (`apps/editor/src/project/Project.cpp:322-339`), and `EditorApp` means to log a
-  settings id that does not load (`apps/editor/src/EditorApp.cpp:214-221`). Only a hand-edited
-  manifest or scene reaches it today. Found by
-  [[2026-12-16 TechEngine Code and Architecture Review#R05 Cache history changes type validation|Review R05]]
-  (Dec 16). **Trigger:** the first editor path that writes a settings id, or the next card that
-  changes `requestEntry`.
-
 - #prio/high · **Design the resource lifecycle and its dependency contracts**: `ResourceState`
   holds one state per entry, and three other dimensions live beside it with no contract: whether
   the dependencies an entry needs are ready (R09), whether render's copy matches the payload and
@@ -238,6 +226,10 @@ groups are kept, because they show where future work will land.
   Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause
   in *Design the asset edit path*
   ([[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
+  Left here by S13-T16, which makes a typed request refuse an asset of another type (R05): a hit
+  on an entry whose type is not known yet, because only a dependency requested it, so the first
+  `resolve` still stops on `TE_CHECK`; and export, which checks that a settings asset exists and
+  ships but not its type (`apps/editor/src/project/Project.cpp:322-339`).
 
 - #prio/high · **A scene load does not notice a reference that was already Failed**: the
   load's loading phase reports only the errors it drains, so a dependency that failed before
