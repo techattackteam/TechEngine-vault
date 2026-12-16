@@ -105,7 +105,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   light's direction ([[Renderer - Design]] § *Open questions*). The renderer stats record counts
   the lights. Tests: the unit conversions and the cone's scale and offset as headless helpers,
   and light interpolation beside the instance cases. After S13-T4 and S13-T10.
-- [ ] **S13-T13** · Cubemaps in the device · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T13** · Cubemaps in the device · P2 · 🟠 Moderate · 2-3h ·
   done: the device creates `Rgba16F` cubemaps with mips and samples them seamlessly, and a render
   target can name one face and one mip level. Whichever of this card and S13-T6 lands second
   makes the null device keep cubemaps in its slot tables. Tests: a face and a mip rendered and
@@ -253,7 +253,7 @@ Added mid-sprint on Dec 16 from
 [[2026-12-16 TechEngine Code and Architecture Review#R03 Selection order changes world transforms|Review R03]],
 at Miguel's call. It displaces one free afternoon sweep fire, not one of Miguel's cards.
 
-- [ ] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 ·
+- [x] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 ·
   🤖 Auto ·
   done: a World-mode `Transform` edit over a selection that holds an entity and its descendant
   leaves every selected entity at the typed world value on the edited axis, with the world values
@@ -357,7 +357,7 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
   S13-T10). The panel: Dec 11, `d8887e32`, #266. The zones: Dec 11, `ea44f329`, #267, in the
   code; no Tracy capture of them has been seen yet.
 - [ ] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
-  device creates and renders into cubemaps (S13-T13).
+  device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
 - [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
 - [ ] The cinematics brief and the camera paths design exist (S13-D1, S13-D2).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are

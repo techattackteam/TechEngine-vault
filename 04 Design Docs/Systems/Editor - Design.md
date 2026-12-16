@@ -385,7 +385,11 @@ across the panel, so labels line up between components. Shared widgets live in `
   is not saved, and it applies to the whole selection. The snapshot carries the active entity's world values with per-axis mixed flags.
   A World edit sends `SetWorldAxisCommand`, which replaces one axis of each entity's current
   world TRS and calls `setWorld` on the simulation thread, and leaves one
-  `LocalTransformRecord` per entity, because `setWorld` can change all three parts. An edit that
+  `LocalTransformRecord` per entity, because `setWorld` can change all three parts. Since S13-B1
+  (#277) the command takes every entity's target from the world values before the edit, then
+  writes them ancestors first, so a parent and its child selected together end at the typed
+  value in either click order. A selected child therefore keeps its world position when its
+  selected parent is rotated or scaled in World mode, instead of swinging with it. An edit that
   would need shear is approximated since S10-B3 ([[Scene - Design]] § *Transform propagation*);
   only an entity under a zero scale axis is still skipped and logged. In World
   mode the Euler cache accepts a returned rotation within 1e-4 per quaternion component.
