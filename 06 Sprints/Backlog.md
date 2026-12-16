@@ -712,11 +712,11 @@ groups are kept, because they show where future work will land.
   `base` would serve both. Found at S10-T12 (#189) on Nov 6, 2026. **Trigger:** a third place
   that formats a record's time, or the next change to the console's row format.
 
-- #prio/medium · **Code sweep leftovers: apps**: Found by the code sweep on Dec 7, 2026
-  ([[2026-12-07 14-09 Auto Run]]), and carried from Nov 25 ([[2026-11-25 14-09 Auto Run]]) and
-  Nov 10 ([[2026-11-10 14-12 Auto Run]]). #195, #237 and the Dec 7 sweep PR fixed what needed no
-  decision. The source items' lines were re-checked at engine `b932722` on Dec 7; the older test
-  items' lines were not.
+- #prio/medium · **Code sweep leftovers: apps**: Found by the code sweep on Dec 16, 2026
+  ([[2026-12-16 14-09 Auto Run]]), and carried from Dec 7 ([[2026-12-07 14-09 Auto Run]]), Nov 25
+  ([[2026-11-25 14-09 Auto Run]]) and Nov 10 ([[2026-11-10 14-12 Auto Run]]). #195, #237, #257 and
+  the Dec 16 sweep PR fixed what needed no decision. The source items' lines were re-checked at
+  engine `b932722` on Dec 7; the older test items' lines were not.
   - Nine commands open their entity loop with the same two guards, an `!entity.valid()` warning and
     a `!scene.contains(entity)` warning (`apps/editor/src/edit/scene/HierarchyCommands.cpp:36`,
     `:171`, and `ReparentEntityCommand` at `:66` with `child`; `apps/editor/src/edit/scene/InspectorCommands.cpp:70`,
@@ -752,6 +752,12 @@ groups are kept, because they show where future work will land.
   - `SkyImportResult` (`apps/editor/src/assets/import/TextureImporter.hpp:35`) holds a vector that
     always holds one record, and its only caller reads `records[0]` (`ImportSkyCommand.cpp:32`).
     A single `AssetRecord` changes about 15 assertions.
+  - `ImportModelCommand::apply` and `ImportSkyCommand::apply` are the same shape: the name check,
+    the *Creating <name>* title, the `ImportProgress` that forwards to `report`, the `finish` on
+    failure, the refresh submit and the final `finish`
+    (`apps/editor/src/edit/assets/ImportModelCommand.cpp:27-60`, `ImportSkyCommand.cpp:21-48`, from
+    #274). Only the importer, the step count and the log lines differ. A shared helper needs a home
+    in a shared header, which is a decision. About 15 lines.
   - Test copies in the editor's test executable, about 230 lines together:
     - The triangle `meshBytes` (`apps/editor/tests/project/ProjectTests.cpp:639`,
       `apps/editor/tests/edit/scene/AssetEditHarness.hpp:159`), and a hand-built mesh at
@@ -784,11 +790,11 @@ groups are kept, because they show where future work will land.
     - The two import App probes (`ImportModelCommandTests.cpp:45`, `ImportSkyCommandTests.cpp:42`)
       and their 30-second run-until-registered controllers are the same apart from the request and
       command types. Sharing them needs a template in a new header. About 55 lines.
-    - `AssetBrowserPanelTests`' `HeadlessBrowser` still sets up its own headless ImGui context
-      (`apps/editor/tests/ui/AssetBrowserPanelTests.cpp:53-79`). Since #259 (Dec 8) that is the
-      shared `ImGuiTestContext` (`apps/editor/tests/ui/ImGuiTestContext.hpp:8`), which
-      `SceneViewPanelTests` and `ShortcutListTests` already use, so the fix is a member of that type
-      and needs no new header. About 15 lines. *Updated Dec 10 ([[2026-12-10 09-07 Auto Run]]).*
+    - The task board's two test fixtures both write `startIdle` and a board copy
+      (`apps/editor/tests/edit/tasks/BackgroundTasksTests.cpp:29`, `:36`;
+      `apps/editor/tests/edit/tasks/TaskListTests.cpp:30`, `:53`), and both import probes write the
+      same `taskList()` (`ImportModelCommandTests.cpp:77`, `ImportSkyCommandTests.cpp:73`). Sharing
+      them needs a new test header. About 20 lines.
     - Two export SECTIONs read a packed entry and compare it with the disk file the same way
       (`apps/editor/tests/EditorAppTests.cpp:381`, `:401`). A static helper. About 8 lines.
     - `EditorCommandsTests` builds `EditorCommands` three times through four probe getters
