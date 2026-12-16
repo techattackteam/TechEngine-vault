@@ -35,6 +35,37 @@ Not a backlog. A [[Backlog]] entry is a **want**; an entry here is a **known wro
 
 ---
 
+### D16: A save drops a component block whose tag is not registered
+
+`SceneAsset::read` skips a block whose tag the registry does not know, logs a warning, and still
+returns success (`engine/core/src/scene/SceneAsset.cpp:159-163` at `b6f70cba`). `write` walks only
+the registered types (`:65-67`), so the next save rewrites the file without that block
+(`apps/editor/src/edit/project/SaveSceneCommand.cpp:26-27`).
+[[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §8 says such a block passes
+through a save unchanged, and that half was never built. Found by
+[[2026-12-16 TechEngine Code and Architecture Review#R01 Scene round-trip|Review R01]], from the
+source, not reproduced.
+
+**Not reached today** (checked Dec 16): the editor and the runtime register the same components
+(`apps/editor/src/EditorApp.cpp:165-169`, `apps/runtime/src/RuntimeApp.cpp:49-53`), each tag is a
+fixed type name such as `TechEngine::Camera`, and `projects/dev` holds one scene. A registered
+block whose payload does not match its length is skipped and lost on save too, but ADR-024 §8
+accepts that one.
+
+**Silent because** the load succeeds, the scene looks whole apart from one missing component,
+and the save that destroys the data reports success. The only sign is one warning in the
+console at load.
+
+**Fix:** not decided. The read could keep each unknown block as bytes beside its entity, which
+must survive the row renumbering a save does, or the editor could refuse to save over a file
+whose read skipped a block. Choosing is a small design decision, with no ADR expected (Miguel,
+Dec 16).
+
+**Trigger:** the first component type removed or renamed; the first component that a project
+or a script registers on its own (E11); or a scene saved by a build that registers a component
+this one does not, such as a `Startup.tescene` carried uncommitted from S13-T14's `SkyLight`
+branch to a branch without it.
+
 ### D13: A dependency added after an upload never reaches render
 
 An upload carries the dependency slots its entry held when it turned Ready

@@ -120,7 +120,7 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   decides whether the background moves to it. It answers *A sun inside the sky image*
   ([[Lighting - Design]] § *Open questions*). [[Known Issues]] D11 is fixed and deleted. Shows
   itself: a GPU zone on the background pass. Tests: the one-active rule, extraction, and D11's
-  cut-short file refused. After S13-T1 and S13-T11.
+  cut-short file refused. After S13-T1, S13-T11 and S13-B1.
 
 ### Story B: The null device (Miguel)
 
@@ -172,8 +172,17 @@ progress*, S12-D5's cut.
   `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
   and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
   no longer holds the close until assimp returns. [[Known Issues]] D9 is fixed and deleted.
+  **Added Dec 16 (Miguel):** `TaskState` (`apps/editor/src/edit/tasks/BackgroundTasks.hpp:14`)
+  becomes `Submitting`, `Running`, `Cancelling`, `Succeeded`, `Failed` and `Cancelled`, owned by
+  `BackgroundTasks`, whose transition functions refuse an illegal transition. An entry stays
+  `Submitting` until its batch is stored, so neither a removal nor the shutdown wait can see it
+  without its batch
+  ([[2026-12-16 TechEngine Code and Architecture Review#R06 Job lifetime versus notification lifetime|Review R06]]).
+  A toast's visibility stays the task list's own, apart from the task's state.
   Tests: a cancel during the read and one during the encode both leave no folder, and the close
-  cancels a running create, run under TSan. After S13-T8 and S13-T6.
+  cancels a running create, run under TSan; a job that finishes before `start()` stores its batch
+  is still waited on, and an illegal transition is refused. Its `/card-start` re-weighs it,
+  because the states make it larger. After S13-T8 and S13-T6.
 
 ### Story D: The renderer shows its cost (🤖 Claude)
 
@@ -238,20 +247,74 @@ progress*, S12-D5's cut.
   candidate 🤖 Claude features. It decides nothing. **Not before S13-D3 is in Done**: a fire
   before that leaves it in To Do.
 
+### Story H: Defects (🤖 Auto)
+
+Added mid-sprint on Dec 16 from
+[[2026-12-16 TechEngine Code and Architecture Review#R03 Selection order changes world transforms|Review R03]],
+at Miguel's call. It displaces one free afternoon sweep fire, not one of Miguel's cards.
+
+- [ ] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 ·
+  🤖 Auto ·
+  done: a World-mode `Transform` edit over a selection that holds an entity and its descendant
+  leaves every selected entity at the typed world value on the edited axis, with the world values
+  it had before the edit on its other axes, whatever order the entities were clicked in. Today a
+  parent at world X 0 and an unrotated, unit-scale child at X 2, selected child first and set to
+  X 10, end with the child at 20: `SetWorldAxisCommand::apply` walks the selection in click order,
+  and each `setWorld` moves the subtree at once
+  (`apps/editor/src/edit/scene/InspectorCommands.cpp:354-391`,
+  `engine/core/src/components/Transform.cpp:41-53`), while the selection keeps click order
+  (`apps/editor/src/ui/panels/HierarchyPanel.cpp:148`). Found by reading the code, not reproduced
+  in a window. The gizmo's relative move of the topmost selection is not part of it. Tests, in
+  `apps/editor/tests/edit/scene/InspectorCommandsTests.cpp`: both click orders of a parent and
+  its child, a three-level chain selected bottom-up, the axes left untouched, and one
+  `LocalTransformRecord` per changed entity holding its local values from before the edit. It
+  changes `InspectorCommands.cpp`, which the Backlog's *The editor keeps one flagged component
+  per scene* also changes if S13-T14 takes it, so **it runs before S13-T14 starts**.
+
+### Story I: A refused command (🤖 Claude)
+
+Pulled mid-sprint on Dec 16 at Miguel's call, from the [[Backlog]]'s *A command the simulation
+refuses leaves its panel waiting*, which this card replaces
+([[2026-12-16 TechEngine Code and Architecture Review#R08 Rejected commands leave unanswered requests|Review R08]]).
+Miguel's triage counts it a direct fix: submission errors reach their callers. It uses lane
+time, so none of Miguel's cards moves.
+
+- [ ] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h ·
+  done: `EditorCommands` returns the command queue's `std::error_code` to its caller instead of
+  only logging it, and a panel waits for an answer only after its command was accepted. Today the
+  queue refuses a command when it is full (256) or closed (`engine/app/src/CommandQueue.cpp:13-24`),
+  and `EditorCommands::submit` only logs it (`apps/editor/src/edit/EditorCommands.cpp:122-127`).
+  The hierarchy has already raised its selection sequence, so it ignores every later snapshot's
+  selection until the next click (`apps/editor/src/ui/panels/HierarchyPanel.cpp:113-119`,
+  `:171-174`). The delete dialog shows *Finding the files that use it...* with Delete disabled
+  until it is cancelled (`AssetBrowserPanel.cpp:538-543`, `:562-566`). After this card, a refused
+  selection leaves the hierarchy on the selection the session last confirmed, and a refused
+  preview does not leave the dialog waiting. What each panel shows on a refusal is the card's
+  decision, listed in the PR and recorded in [[Editor - Design]] § *Commands and the idle
+  simulation*. **Not in it:** a create whose refresh is refused (R07), which belongs to the
+  Backlog's *Design the editor operation lifecycle*. Tests: a refused selection and a refused
+  preview, through a closed or a full queue; the hierarchy then adopts the next snapshot without a
+  second click, and the dialog leaves its waiting line. **It stays out of `EditorApp.cpp`
+  (S13-T6) and the import commands and task board (S13-T9).**
+
 **Sprint 13's order:** S13-T11 → S13-T12, S13-T7 and S13-T6. S13-T10 → S13-T1. S13-T1 and S13-T2
 → S13-T3 → S13-T4 → S13-T5, and S13-T10 → S13-T5. S13-T7 → S13-T8 → S13-T9, and S13-T6 → S13-T9.
-S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1.
+S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 → S13-T14.
 
 ## 🤖 Lanes
 
 - 🤖 Claude features: S13-T10 (the stats panel, which gates the lighting story) and S13-T7
   (background tasks). Both were Miguel's picks on Dec 8. S13-T13 stays Miguel's, because the lane cannot run its
   `[gpu]` readback test. S13-T2 was a candidate; it stays
-  Miguel's, because the week's lane PRs are already at four.
-- 🤖 Auto cards: S13-T11 and S13-T12, and S13-P1 (report-only).
+  Miguel's, because the week's lane PRs are already at four. S13-T15 (a refused command) was
+  pulled on Dec 16 (Miguel), for week 2.
+- 🤖 Auto cards: S13-T11 and S13-T12, and S13-P1 (report-only). S13-B1 was added on Dec 16
+  (Miguel), on the next free fire before S13-T14 starts. It adds one PR in week 2, about 15
+  minutes of review, and takes the place of one afternoon sweep.
 - Standing prep: S13-D3 (Tue Dec 22), then S13-P1 on the next fire.
 - PR load: four PR-producing lane cards, all ready in week 1, under the limit of about five a
-  week. Sweeps fill the free fires. Review costs about 2h, mostly S13-T10's and S13-T7's.
+  week. Sweeps fill the free fires. Review costs about 2h, mostly S13-T10's and S13-T7's. Week
+  2 adds S13-B1 and S13-T15 (Dec 16): two PRs, about 1h of review together.
 - **Lane status:** enabled. It still owes its paste ([[Autonomous Lane - Routine Prompt]]
   § *Routine configuration*), so S13-T7, S13-T12 and S13-P1 rely on their own text to wait.
 

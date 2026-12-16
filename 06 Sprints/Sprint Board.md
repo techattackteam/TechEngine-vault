@@ -12,7 +12,7 @@ kanban-plugin: board
 ## Story A: Lighting
 
 - [ ] **S13-T13** · Cubemaps in the device · P2 · 🟠 Moderate · 2-3h
-- [ ] **S13-T14** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h · after S13-T1 and S13-T11
+- [ ] **S13-T14** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h · after S13-T1, S13-T11 and S13-B1
 
 
 ## Story B: The null device
@@ -43,6 +43,16 @@ kanban-plugin: board
 
 - [ ] **S13-D3** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h · Tue Dec 22
 - [ ] **S13-P1** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only · not before S13-D3 is in Done
+
+
+## Story H: Defects
+
+- [ ] **S13-B1** · A world edit of a parent and its child depends on the click order · P2 · 🤖 Auto · before S13-T14 starts
+
+
+## Story I: A refused command
+
+- [ ] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h
 
 
 ## 🔨 In Progress

@@ -943,14 +943,24 @@ Mechanism sections land as the build cards are cut. Known build work:
 
 - **Whether instance interpolation moves to the GPU.** From E2 the CPU interpolates every
   instance each frame (§ *Decided*). The GPU could do it from both packets' buffers instead.
-  Owner: E2b, measured against the stress scene.
+  Owner: E2b, measured against the stress scene. The same measurement can cover the CPU's
+  matching, which falls back to scanning the previous list when an entity's position changes,
+  so a reordered packet costs quadratic time
+  (`engine/client/src/render/PacketHistory.cpp:84-103`; unmeasured,
+  [[2026-12-16 TechEngine Code and Architecture Review#R19 Quadratic packet matching fallback|Review R19]]).
 - **How a mesh's world matrix is interpolated.** S11-T4 shipped a column-wise lerp of the
   matrix (`engine/client/src/render/PacketHistory.cpp`), which is exact for a translation but
   shrinks a mesh partway through a rotation, and skews the camera's view while it turns. Lights
   keep the lerp and normalize their axis ([[Lighting - Design]] § *Decided*, *Light
   interpolation*; S13-T5, Dec 14). A slerp needs the packet to carry position, rotation and
   scale beside the matrix. The camera's field of view and planes follow the current packet, as
-  shipped. Owner: E2b, with the question of moving interpolation to the GPU.
+  shipped. A half turn in one tick is the worst case: halfway between identity and a 180° turn
+  about Y, the rotation part is diag(0, 1, 0), which
+  `engine/assets/client/shaders/Forward.vert.glsl:19` inverts for the normals, and a spot light
+  turning that way is left out for that frame. The main camera also blends across a switch to
+  another camera entity (`engine/client/src/render/PacketHistory.cpp:123-130`;
+  [[2026-12-16 TechEngine Code and Architecture Review#R17 A half-turn collapses an interpolated transform|Review R17]]).
+  Owner: E2b, with the question of moving interpolation to the GPU.
 - **The lighting's open questions** live in [[Lighting - Design]] § *Open questions*. S12-D6
   answered four that were here on Dec 8: the lit model's terms, how the sky image becomes
   lighting, whether lights are interpolated (yes, by `Entity`; the other cameras stay as

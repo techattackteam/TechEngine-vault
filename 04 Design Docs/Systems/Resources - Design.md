@@ -439,7 +439,8 @@ following ADR-024 §10's vocabulary.
 - **A component is written when its type has a `visit` for both archives.** Registration fills
   the record's adapters automatically. `Hierarchy` has none, so it is rebuilt from parent rows.
 - **A block with an unregistered tag is skipped with a warning.** Keeping it as raw bytes for
-  the next save moved to Sprint 09 with T1's scene save. A registered block whose payload does
+  the next save, which ADR-024 §8 requires, did not land with T1's scene save (S9-T18), so a save
+  drops it ([[Known Issues]] D16). A registered block whose payload does
   not consume exactly its length is also skipped with a warning; until T1 adds per-type
   versions, its data is lost on the next save.
 - **The reader takes an empty `Scene` and leaves it empty on any failure.** A table that breaks
@@ -823,6 +824,13 @@ lane wrote and Miguel changed in review so that Run exports first.
 
 - **Whether `PackReader::open` rejects non-zero `flags`.** Today it ignores them, so a future
   compressed pack would be read as raw bytes. Owner: whoever adds compression behind `flags`.
+- **What an export guarantees when it fails partway.** Packs are replaced one at a time, so a
+  failed export can leave packs from two exports, and the reader cannot tell
+  ([[Backlog]]'s *A failed export can leave packs from two exports*). Whether an export publishes
+  a whole generation or nothing, and how a reader proves its packs belong together, need planning
+  here (Miguel, Dec 16;
+  [[2026-12-16 TechEngine Code and Architecture Review#R04 Mixed export generations|Review R04]]).
+  Owner: T5's distributable.
 - **The editor's stopped, playing and paused states.** Decided Oct 10: only Play ticks; stopped
   and paused do not, and the simulation thread stays alive and idle between commands. ADR-027 §4-5
   (Oct 25) adds that Play ticks a copy of the scene and Stop discards it. Stopped is built: the

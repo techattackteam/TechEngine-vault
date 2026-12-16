@@ -425,6 +425,15 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 - **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
   `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
   card.
+- **Which cone boundaries a spot light accepts.** The intensity floors the outer angle at 0.5°
+  (`engine/client/src/render/LightList.hpp:31`), but the cone's scale floors cos inner − cos
+  outer at 0.001 (`LightList.cpp:66-68`). So an outer angle under about 2.56° lights its own axis
+  at less than full strength: about 2% at 1°, although the component says the light is full
+  inside the inner angle. Whether a narrow cone is full on its axis, what a zero width means, and
+  where a hard edge belongs are to be agreed; a small design decision, no ADR (Miguel, Dec 16).
+  It meets the [[Backlog]]'s *Rules across two fields of a component* at reversed angles
+  ([[2026-12-16 TechEngine Code and Architecture Review#R18 Spotlight intensity and attenuation disagree|Review R18]]).
+  Owner: none yet.
 
 ## References
 

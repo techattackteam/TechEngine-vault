@@ -215,11 +215,43 @@ groups are kept, because they show where future work will land.
   `std::error_code`) before a `SceneError` can exist. **Trigger:** the first caller that has to
   tell two of those reasons apart, likely the editor's hierarchy panel.
 
-- #prio/medium · **A scene load does not notice a reference that was already Failed**: the
+- #prio/low · **An id that names an asset of another type stops the process**: a typed request
+  for an id whose file holds another type ends in `TE_CHECK`. A cold request stops in the load
+  job (`engine/core/src/resources/ResourceCache.cpp:346`); a warm one is accepted, because a
+  cache hit does not check the type (`:76-82`), and stops at the first `resolve` (`:133`).
+  `project.toml`'s renderer settings are one such id: export checks only that the asset exists
+  and ships (`apps/editor/src/project/Project.cpp:322-339`), and `EditorApp` means to log a
+  settings id that does not load (`apps/editor/src/EditorApp.cpp:214-221`). Only a hand-edited
+  manifest or scene reaches it today. Found by
+  [[2026-12-16 TechEngine Code and Architecture Review#R05 Cache history changes type validation|Review R05]]
+  (Dec 16). **Trigger:** the first editor path that writes a settings id, or the next card that
+  changes `requestEntry`.
+
+- #prio/high · **Design the resource lifecycle and its dependency contracts**: `ResourceState`
+  holds one state per entry, and three other dimensions live beside it with no contract: whether
+  the dependencies an entry needs are ready (R09), whether render's copy matches the payload and
+  survives a failed replacement (R10, and [[Known Issues]] D13), and which slot a dependency fills,
+  which loaders and render each work out from field order (R12). Ownership, the acquire counts and
+  the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
+  enum, and plan it properly, because it crosses serialization, loading and rendering and may
+  amend ADR-024. Its entries here: *A scene load does not notice a reference that was already
+  Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause
+  in *Design the asset edit path*
+  ([[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
+
+- #prio/high · **A scene load does not notice a reference that was already Failed**: the
   load's loading phase reports only the errors it drains, so a dependency that failed before
   this load and is still held elsewhere produces no error, and its handle is filled with a
   Failed entry. It cannot happen at startup, where the cache starts empty. Found while pairing
-  on S9-T3, Oct 25. **Trigger:** T1's scene reload, or any second scene load in one process.
+  on S9-T3, Oct 25. A dependency that fails after its holder slips through the same way:
+  `publishCompletion` marks a mesh Ready before its materials load
+  (`engine/core/src/resources/ResourceCache.cpp:287`), and a material that fails later leaves the
+  mesh Ready. The editor's placement and asset assignment check only their direct target after
+  their phase (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:137-145`,
+  `InspectorCommands.cpp:201-212`), and a refused attempt keeps the dependencies it added to the
+  scene's entry, so a retry meets the same Failed entry
+  ([[2026-12-16 TechEngine Code and Architecture Review#R09 Payload readiness versus dependency readiness|Review R09]],
+  Dec 16). **Trigger:** T1's scene reload, or any second scene load in one process.
 
 - #prio/low · **Remove call-site access and ordering from `Schedule::add`**: S7-T3 moves
   declarations into `ISystem::init`, but `add<T>(DeclareAccess<…>)` and the returned
@@ -466,6 +498,16 @@ groups are kept, because they show where future work will land.
   pipelines, so the sort also has to settle how it meets the bucket split; choosing that is a
   Design card. **Trigger:** the first scene with overlapping blended surfaces, or the lit pass
   card.
+- #prio/low · **Loaders and render agree on dependency order only by repeating it**: a material,
+  a mesh and the renderer settings list their dependencies in field order and skip the empty
+  ones (`engine/core/src/material/Material.cpp:99`, `mesh/Mesh.cpp:165`,
+  `renderer/RendererSettings.cpp:71`). `GpuCopies` works out which slot is which by walking the
+  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:281`, `:332`, `:351`).
+  Reordering one side alone would swap bindings with the count unchanged, and nothing would
+  fail. No swap exists today. Found by
+  [[2026-12-16 TechEngine Code and Architecture Review#R12 Dependency order duplicated across CPU and GPU|Review R12]]
+  (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
+  with optional dependencies.
 - #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 11, 2026
   ([[2026-12-11 14-09 Auto Run]]), and carried from Dec 3 ([[2026-12-03 14-09 Auto Run]]). The
   sweep's PRs (#250, #264) fixed what needed no decision. These need a new test header, a change to
@@ -573,6 +615,36 @@ groups are kept, because they show where future work will land.
   shipped build never lacks content, is Miguel's call. Found by [[2026-11-24 09-08 Auto Run]].
   **Trigger:** #231 merges, or S11-T24's delete lands. **Fired by S11-T24 (#239, Nov 27):** a
   delete from the browser now leaves a project that does not export.
+- #prio/low · **A failed export can leave packs from two exports**: `Project::exportTo` replaces
+  the runtime, then writes each pack in turn (`apps/editor/src/project/Project.cpp:259`,
+  `:269-277`). If `client.tepack` fails after `common.tepack` was replaced, the folder holds the
+  new boot record beside the old client pack. A client asset that the new record lists and the
+  old pack lacks then reads as `AbsentForRole`, which loads with no warning
+  (`engine/core/src/assets/PackSource.cpp:68-77`, `engine/core/src/resources/ResourceCache.cpp:101-102`).
+  The export reports its failure, and [[Resources - Design]] § *The pack source* accepts the
+  reader's half for a bad bake; a mixed folder is a second way to reach it. Found by
+  [[2026-12-16 TechEngine Code and Architecture Review#R04 Mixed export generations|Review R04]]
+  (Dec 16). **Trigger:** T5's distributable, or the first export that fails partway.
+- #prio/low · **The delete warning can miss a file that uses the selection**:
+  `PreviewDeleteCommand` reads references from scenes, models, meshes and materials only
+  (`apps/editor/src/edit/assets/PreviewDeleteCommand.cpp:100`), so a project's own `.terenderer`
+  that names a project shader is not counted, while export follows it
+  (`Project::collectReachedAssets`). When the open scene's file does not read, the loop also skips
+  it before adding the live scene's unsaved references (`:65-73`), and the dialog can say *No
+  other file uses it*. The dev project reaches neither, because it has no shader of its own.
+  Found by
+  [[2026-12-16 TechEngine Code and Architecture Review#R13 Delete preview and export disagree|Review R13]]
+  (Dec 16). **Trigger:** the first project-owned shader or renderer settings, or the next change
+  to the delete preview.
+- #prio/low · **The editor finds some fields by their position in `visit`**: the inspector and
+  its commands name `Transform`'s rotation as field 3 and its scale as field 7, and
+  `MeshRenderer`'s mesh as field 0 with its slots after it
+  (`apps/editor/src/ui/panels/InspectorPanel.cpp:47-52`,
+  `apps/editor/src/edit/scene/InspectorCommands.cpp:31`). A field inserted earlier in either
+  `visit` would make those edits change another value. The camera's `CAMERA_MAIN_FIELD` (`:33`)
+  belongs to *The editor keeps one flagged component per scene*. Found by
+  [[2026-12-16 TechEngine Code and Architecture Review#R14 Positional inspector fields|Review R14]]
+  (Dec 16). **Trigger:** the next change to `Transform`'s or `MeshRenderer`'s `visit`.
 - #prio/low · **Create a scene from the browser**: Miguel, Nov 23, during S11-T21. A new
   `.tescene` is cheap to write, but nothing can open it until the editor holds more than one
   scene (T8), so it would sit unused. A creator class is all the browser side needs
@@ -609,6 +681,18 @@ groups are kept, because they show where future work will land.
   position, and `ReparentEntityCommand` passing it through for a reorder and a move to the root
   ([[Editor - Design]] § *The hierarchy panel*). Miguel kept it out of S10-B2 on Nov 10.
   **Trigger:** Miguel wants to order roots in the editor, or the next card on the hierarchy panel.
+- #prio/high · **Design the editor operation lifecycle**: four editor operations hold state
+  across threads with no one owner of it. A close can stop while an accepted edit is still queued
+  or unpublished (R02). A task's entry outlives its job, and its toast's timer ties the two
+  together (R06). A create reports *Done* even when its refresh is refused, and its files stay
+  unlisted until the next refresh (R07; `apps/editor/src/edit/assets/ImportModelCommand.cpp:55-59`,
+  `ImportSkyCommand.cpp:43-47`). A refused command
+  leaves its panel waiting for an answer that never comes (R08). Miguel grouped them on Dec 16
+  as one design topic, a small design with no ADR expected. A close and a task get an explicit
+  state each; an import gets one only if its middle states can be observed, cancelled or resumed
+  (his sketches are in [[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
+  R08's fix was pulled into Sprint 13 as S13-T15 (Dec 16); a create's refused refresh (R07)
+  stays here. S13-T9 brings in the task states in this sprint (Miguel, Dec 16).
 - #prio/high · **Design the asset edit path**: the editor cannot edit a value that lives in an
   asset. Every edit command changes a component on an entity
   (`apps/editor/src/edit/scene/InspectorCommands.hpp:26`, `:47`), and a material's roughness lives in
@@ -616,7 +700,17 @@ groups are kept, because they show where future work will land.
   undo step, and the file is written on Save. Still to design: the command and what it changes
   in the cache, how an undo record names an asset, how the editor tracks an unsaved asset and
   which file Save writes, what Play does with an edited asset, and how an edit stays behind
-  render's fence (ADR-028 §4). Textures and settings assets will use the same path. Read ADR-024
+  render's fence (ADR-028 §4). Textures and settings assets will use the same path; a texture
+  replaced through it needs to keep its old GPU copy when the new one fails to create, which
+  `GpuCopies::apply` does not do today: it retires the old copy anyway, and the materials keep
+  its handle (`engine/client/src/render/GpuCopies.cpp:49-57`, `:224-236`;
+  [[2026-12-16 TechEngine Code and Architecture Review#R10 GPU replacement without a commit step|Review R10]]).
+  Miguel, Dec 16: design it together with edit transactions and history, one transaction per
+  user action that commits or rolls back. Today a mesh switch drops the overrides of slots the
+  new mesh lacks, a camera switch leaves several records, and creating or destroying an entity
+  leaves no inverse record
+  ([[2026-12-16 TechEngine Code and Architecture Review#R16 Undo needs complete user actions|Review R16]],
+  with R15's shared command checks). Read ADR-024
   and ADR-027 first: if their rules already cover it, this is a section in [[Editor - Design]]
   and not a new ADR. It is a design card, not a build card. Found at S10-D7's `/card-start`
   ([[ADR-029 - Materials, surfaces and lobes]] §7). **Trigger:** the material inspector's card;
