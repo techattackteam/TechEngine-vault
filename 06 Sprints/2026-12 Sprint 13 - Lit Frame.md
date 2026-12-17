@@ -279,7 +279,7 @@ refuses leaves its panel waiting*, which this card replaces
 Miguel's triage counts it a direct fix: submission errors reach their callers. It uses lane
 time, so none of Miguel's cards moves.
 
-- [ ] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h ·
+- [x] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h ·
   done: `EditorCommands` returns the command queue's `std::error_code` to its caller instead of
   only logging it, and a panel waits for an answer only after its command was accepted. Today the
   queue refuses a command when it is full (256) or closed (`engine/app/src/CommandQueue.cpp:13-24`),
@@ -362,7 +362,7 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
 - [ ] The cinematics brief and the camera paths design exist (S13-D1, S13-D2).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro. S13-T10: Dec 11, `d8887e32`, #266, one reversed. S13-T7: Dec 15,
-  `4992a1c5`, #274, all eleven accepted as merged.
+  `4992a1c5`, #274, all eleven accepted as merged. S13-T15: Dec 17, `ca14a26`, #279, all five accepted as merged.
 - [ ] Sprint 14's draft cut is in this note (S13-D3), and S13-P1's check has run on it.
 
 ## Capacity note

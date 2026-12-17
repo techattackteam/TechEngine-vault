@@ -251,6 +251,15 @@ product caller is the runtime's startup load, since S9-T1. Miguel settled these 
 - **One cache holds every type**, behind a `StringId` type tag, rather than a `ResourceCache<T>`
   per type. A handle is `ResourceHandle<T>`, the `{u32 index, u32 generation}` of ADR-024 §3;
   `resolve<T>` checks the tag, so a handle resolved as the wrong type is a `TE_CHECK`.
+- **A typed request for an asset of another type returns `ReadError::BadMagic`, loaded or not**
+  (S13-T16, #280). Cold, the load task's kind check covers the first load as well as a reload,
+  so the entry ends `Failed` and the loading phase returns the code. On a hit, the request
+  compares the entry's type tag with its own whenever both are known, and acquires nothing on a
+  mismatch. An entry's tag is the first typed request's until it loads, so a typed entry whose
+  load failed this way also refuses a later request of the file's real type until it is freed
+  or reloaded. A hit on an entry that only a dependency requested, whose type is not known yet,
+  is still acquired; that case and export's check of a settings asset's type are in the
+  [[Backlog]]'s *Design the resource lifecycle and its dependency contracts*.
 - **A loader registers under its asset's blob magic paired with its type tag**, and the cache
   picks the loader by the leading magic of the bytes it read. A dependency arrives as a bare id
   with no caller to name its type, and `AssetSource` serves only bytes, so the magic is the only

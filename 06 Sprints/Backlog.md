@@ -683,7 +683,7 @@ groups are kept, because they show where future work will land.
   as one design topic, a small design with no ADR expected. A close and a task get an explicit
   state each; an import gets one only if its middle states can be observed, cancelled or resumed
   (his sketches are in [[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
-  R08's fix was pulled into Sprint 13 as S13-T15 (Dec 16); a create's refused refresh (R07)
+  R08's fix landed as S13-T15 (#279, Dec 17); a create's refused refresh (R07)
   stays here. S13-T9 brings in the task states in this sprint (Miguel, Dec 16).
 - #prio/high · **Design the asset edit path**: the editor cannot edit a value that lives in an
   asset. Every edit command changes a component on an entity

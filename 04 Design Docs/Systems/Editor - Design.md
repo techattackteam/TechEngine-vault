@@ -237,7 +237,7 @@ commands accepted but not applied at shutdown are reported as cancelled.
 - The queue is open only while the simulation thread runs, so a command submitted before the
   run or after stop is rejected. Commands still queued at shutdown are cancelled with one
   warning that gives their count.
-- **A refused command reaches the panel that sent it** (S13-T15). Every `EditorCommands` sender
+- **A refused command reaches the panel that sent it** (S13-T15, #279, Dec 17). Every `EditorCommands` sender
   returns the queue's `std::error_code`, and still logs the warning. A panel that waits for an
   answer waits only once its command was accepted:
   - The hierarchy raises its selection sequence only when the select was accepted, so a refused
