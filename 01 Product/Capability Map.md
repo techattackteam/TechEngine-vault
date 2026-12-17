@@ -134,14 +134,14 @@ product owner, unless a row says otherwise.
 ## Cinematics
 
 **For:** whoever records the showcases; later, developers making cut-scenes. **Goals:** E2.
-Decided 2026-11-27 by `/triage` (S11-D2), Miguel as product owner.
+Decided 2026-11-27 by `/triage` (S11-D2), Miguel as product owner. **Brief:** [[Cinematics - Brief]].
 
 | | |
 |---|---|
-| **E2** | A camera path: a camera flies a smooth path through keyed positions, played back in the runtime. In the editor, a timeline panel sets the keys and the interpolation between them, and its Play button flies the path's camera in the game view. The scene view's own camera does not move, and the scene view draws the path as a line through its keys. |
+| **E2** | A camera path with smooth curves, linear segments and hard cuts. Each key controls position, rotation, vertical FOV, exposure (EV100) and an optional look-at target. A scene can hold several paths, and one of them is marked active for the runtime. In the editor, a timeline panel scrubs the path live into the game view, captures a key from the scene camera, has a Loop toggle, and previews in the game view without dirtying the scene. The scene view's own camera does not move, and the scene view draws each path as a line through its keys. The runtime starts paused on key 0; `Space` plays and pauses, and `R` resets to key 0. |
 | **Later** | Cut-scenes in games, built on the same camera path. A cut-scene is always a real-time render. |
 | **Not in the demo** | The engine records no video and writes no frames, at a fixed frame rate or otherwise. Miguel records each showcase with OBS while the runtime plays in real time. |
-| **Open** | How playback starts, in the runtime and in the editor's Play mode (T6). E2 needs the runtime's answer, because the showcase is recorded there. How the path stores its keys: Miguel's first idea is a camera path component whose keys are child entities, so a key is selected and moved like any other entity. The design card for T9 settles both. |
+| **Open** | How scripts start and stop a cut-scene camera path, and how playback hands over in the editor's Play mode (T6). Both stay open for E11. E2's runtime start (`Space` and `R` from a paused key 0) and the key storage (child entities under a separate `CameraPath` entity) were settled on 2026-12-17 in [[Cinematics - Brief]] and [[Cinematics - Design]]. |
 
 ## First release
 

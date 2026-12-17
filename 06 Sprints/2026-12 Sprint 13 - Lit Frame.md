@@ -201,10 +201,10 @@ progress*, S12-D5's cut.
 
 ### Story E: Camera paths (Miguel)
 
-- [ ] **S13-D1** · Cinematics brief · P1 · 🟡 Light · 1-2h ·
+- [x] **S13-D1** · Cinematics brief · P1 · 🟡 Light · 1-2h ·
   done: `/brief cinematics` writes the brief in `01 Product/Capabilities/` from the
   [[Capability Map]] § *Cinematics*, with Miguel as product owner. Before S13-D2.
-- [ ] **S13-D2** · Design camera paths · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-D2** · Design camera paths · P1 · 🟠 Moderate · 2-3h ·
   done: a new cinematics design note decides how playback starts in the runtime and whether a
   path's keys are child entities ([[Capability Map]] § *Cinematics*, *Open*), then the path's
   component, its interpolation, the timeline panel and the line the scene view draws. Unity's
@@ -359,7 +359,8 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
 - [ ] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
 - [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
-- [ ] The cinematics brief and the camera paths design exist (S13-D1, S13-D2).
+- [x] The cinematics brief and the camera paths design exist (S13-D1, S13-D2). Dec 17:
+  [[Cinematics - Brief]] and [[Cinematics - Design]], with T9 cut into five cards (T9-1 to T9-5).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro. S13-T10: Dec 11, `d8887e32`, #266, one reversed. S13-T7: Dec 15,
   `4992a1c5`, #274, all eleven accepted as merged. S13-T15: Dec 17, `ca14a26`, #279, all five accepted as merged.

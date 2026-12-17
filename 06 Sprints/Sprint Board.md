@@ -30,8 +30,6 @@ kanban-plugin: board
 
 ## Story E: Camera paths
 
-- [ ] **S13-D1** · Cinematics brief · P1 · 🟡 Light · 1-2h
-- [ ] **S13-D2** · Design camera paths · P1 · 🟠 Moderate · 2-3h · after S13-D1
 
 
 ## Story F: The lane's cards
@@ -66,6 +64,8 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 13
 
+- [x] **S13-D2** · Design camera paths · P1 · 🟠 Moderate · 2-3h: **Dec 17**. [[Cinematics - Design]] settles separate `CameraPath` entities with child `CameraPathKey` entities ordered by time, centripetal Catmull-Rom with per-segment arc-length sampling + shortest-arc Slerp with `keepHorizonLevel` + Look-At + `mainCameraCut` for `Step` hard cuts, a non-dirtying editor preview override in frame extraction, `TimelinePanel` (Capture/Update/Jump with `FlyCamera`, Distribute Times by Distance, distinct key marker shapes), `Visualizers` path lines, runtime `Space`/`R` from paused key 0, a verified four-tool baseline (Unity Cinemachine 3, Unreal 5.9 Sequencer, Blender 5.3, Cinema 4D), and cuts T9 into five cards (T9-1 to T9-5) for a later sprint. Story E is done.
+- [x] **S13-D1** · Cinematics brief · P1 · 🟡 Light · 1-2h: **Dec 17**. [[Cinematics - Brief]] written from [[Capability Map]] § *Cinematics* with Miguel as product owner, covering E2's keyed properties (position, rotation, FOV, exposure, look-at), smooth/linear/step motion, timeline authoring, numbers (up to ~50 keys / ~2 min, multiple paths per scene), and showcase-only scope through the TechAttack demo.
 - [x] **S13-T15** · A refused command reaches the panel that sent it · P3 · 🤖 Claude · 2-3h: #279 (`ca14a26`), **Dec 17**, merged the morning the lane opened it. A refused select leaves the hierarchy on the confirmed selection, and a refused delete preview shows its reason instead of waiting ([[Editor - Design]] § *Commands and the idle simulation*). Story I is done; R07 stays in the [[Backlog]]'s *Design the editor operation lifecycle*.
 	- **Miguel accepted all five *Decisions I took* as merged**, with no reversal: the merged tree equals the PR's head. The widest was that every `EditorCommands` sender returns the code, not only the two that wait.
 	- **Unverified:** nobody has seen the dialog's refusal line in a real window, and only the closed queue is tested; a full queue takes the same line.
