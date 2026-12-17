@@ -237,6 +237,18 @@ commands accepted but not applied at shutdown are reported as cancelled.
 - The queue is open only while the simulation thread runs, so a command submitted before the
   run or after stop is rejected. Commands still queued at shutdown are cancelled with one
   warning that gives their count.
+- **A refused command reaches the panel that sent it** (S13-T15). Every `EditorCommands` sender
+  returns the queue's `std::error_code`, and still logs the warning. A panel that waits for an
+  answer waits only once its command was accepted:
+  - The hierarchy raises its selection sequence only when the select was accepted, so a refused
+    click leaves it on the selection the session last confirmed, and it adopts the next snapshot
+    without a second click (`HierarchyPanel::sendSelection`).
+  - The delete dialog opens either way. A refused preview shows *Cannot find the files that use
+    it:* with the queue's message in place of the waiting line, and Delete stays disabled until
+    the dialog is cancelled and opened again.
+  - Every other sender ignores the code: a refused edit, create or save leaves nothing waiting,
+    and the console shows the warning. A create whose refresh is refused (R07) belongs to the
+    [[Backlog]]'s *Design the editor operation lifecycle*.
 - A batch is a loading phase (ADR-026 §4). `App::applyCommands` runs `runLoadingPhase()` after
   a non-empty batch; an error logs one warning and the app keeps running
   (`engine/app/src/App.cpp:219`). A command is destroyed before that phase runs, so the command
@@ -277,7 +289,8 @@ kilobytes per edit; ADR-027 § *What would move this* names the measurement that
 `PanelsManager` draws the dockspace first, because a dockspace hosts only the windows submitted
 after it, then each `Panel`. A panel's window name is fixed, because ImGui keys the saved layout
 by it. Panels send edits through `EditorCommands`, which builds each command with the edit
-session and submits it; a refused submit logs a warning.
+session and submits it; a refused submit logs a warning and returns the queue's code to the
+panel (§ *Commands and the idle simulation*).
 
 - **Drawing.** The rows are flat and depth-first, so the panel builds the list of visible rows
   (a collapsed row skips the deeper rows after it) and draws them through `ImGuiListClipper`.
