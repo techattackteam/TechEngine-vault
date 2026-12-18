@@ -7,14 +7,14 @@
 
 | | |
 |---|---|
-| **Quarter** | 2026 Q4 (Oct-Dec): [[2026-Q4]] |
-| **Sprint** | [[2026-12 Sprint 13 - Lit Frame]] *(Dec 12 - Dec 25)*, planned Fri Dec 11, a day early. Sprint 12 closed 26 of 26 cards ([[2026-12-11 Sprint 12 Retrospective]]). |
-| **Sprint goal** | E2's lit frame: the scene is lit by the sun and by point and spot lights through the standard material, in an HDR image with exposure and a simple tonemap, with the sky image drawn behind it; the renderer shows its cost through GPU zones and a stats panel; and camera paths have their brief and design. |
-| **Current focus** | Story A is done: the sky draws behind the scene and lights it (S13-T14 and S13-T17, Dec 17), so nothing is in progress or in review. The rest is Miguel's: S13-T6 (the null device, which also owes the cubes' null half and `generateMipmaps`) waits on nothing, S13-T9 waits on S13-T6, and S13-D3 runs on Tue Dec 22; the lane has no card it can take until S13-D3 lands. The first *Definition of Done* line still needs its captures of Sponza and MetalRoughSpheres. Hubs: [[Lighting - Design]], [[Renderer - Design]], [[Editor - Design]]. |
+| **Quarter** | 2027 Q1 (Jan-Mar): [[2027-Q1]] *(Sprint 14 crosses in from [[2026-Q4]])* |
+| **Sprint** | [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] *(Dec 19 - Jan 1)*, planned early on Fri Dec 18 after Sprint 13 closed a week ahead of schedule with 19 of 22 cards ([[2026-12-18 Sprint 13 Retrospective]]). |
+| **Sprint goal** | Build T9 camera paths end to end, settle E2's two remaining design gates (the asset edit path and edit transactions, and anti-aliasing), and land their first unlocked build cards, plus targeted renderer and core backlog polish. |
+| **Current focus** | Day-1 Design cards for Miguel: `S14-D1` (the asset edit path and edit transactions) and `S14-D2` (anti-aliasing research and design). Ready for the weekday lane: `S14-T1` (`CameraPath` components and evaluator, 🤖 Claude), `S14-T7` (the scene view's EV100 readout, 🤖 Auto) and `S14-T6` (texture debug names, 🤖 Auto). Carried from Sprint 13: `S14-T10` (the null device) and `S14-T11` (cancel a background task, which fixes [[Known Issues]] D9). Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]], [[Lighting - Design]]. |
 | **Top blocker** | None for the goal. The lane's routine still owes its paste ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*). |
-| **Next milestone** | **E2 · First renderer**, which runs for as long as its showcase needs (Miguel, Dec 8); Sprint 13 is its third sprint. The asset edit path design moves to Sprint 14 ([[Roadmap]]); the sky as image-based light (L8) came back into Sprint 13 as S13-T17 on Dec 17. No showcase outline exists yet; `/showcase E2` is owed before the sprint that ends it. |
-| **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), most goals ending in a showcase; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31. |
-| **Reconciled against** | engine `14708d58` (2026-12-11) |
+| **Next milestone** | Close **E2 · First renderer** on an internal demo. The first public showcase moved to **E3**, with ambient occlusion, at the Dec 18 `/product-review` ([[Channel]] § *Decided*, [[Principles]] P4). |
+| **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), each ending in a demo, with public showcases from E3 on; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31 and 2026-12-18. |
+| **Reconciled against** | engine `7a282c67` (2026-12-18) |
 
 **Reading that stamp** ([[ADR-012 - Vault repository split]] §6): the vault is its own repo,
 so its HEAD and the engine's move independently and a design note can describe code that has
@@ -22,20 +22,21 @@ moved on. The stamp is the last engine commit a drift check **actually ran again
 by `/weekly-review` or `/sprint-plan` only as that check's output, never as a formality.
 
 ```bash
-git log --oneline 14708d58..origin/master
+git log --oneline 7a282c67..origin/master
 ```
 
 **Anything it lists is unreviewed against the vault** → treat design notes as *suspect* and say
 so when grounding an answer (`CLAUDE.md` § *How to work here*, rule 2). Distance is a signal, not
 proof: it cannot tell you *which* note drifted, only that nobody has looked.
 
-**Latest check: Dec 11, 2026**, against fetched `origin/master` at `14708d58`, covering the 8
-engine commits since `b932722` (#257 to #264). The lane's fires had checked #257 to #263 against
-the notes on Dec 8, 10 and 11, and #264 changes tests only. No hub drift was found, and
-`tools/check-vault-citations.py` reports the same 125 breaks at `6d9ef6d2` and `14708d58`. ADR-016
-§4 was amended with Miguel's clarification, and [[Serialization - Design]] now matches it. The
-*as built* sections were not read line by line. No build or test was run. Details in
-[[2026-12-11 Sprint 12 Retrospective]].
+**Latest check: Dec 18, 2026**, against fetched `origin/master` at `7a282c67`, covering the 19
+engine commits since `14708d58` (#265 to #283). `tools/check-vault-citations.py` reports 197
+breaks, down from 219 at `14708d58`; of the 5 new ones, the two in the Backlog were fixed and the
+rest are journal and historical noise. Fixed in place: the deleted main-camera statics in
+[[Renderer - Design]] and [[Scene - Design]], the title FPS in [[Editor - Design]], and the
+Backlog's moved citations. [[B3 - Build & Testing Notes]]'s interim counts are noted as Dec 7's.
+No hub drift was found. The *as built* sections were not read line by line. No build or test was
+run. Details in [[2026-12-18 Sprint 13 Retrospective]].
 
 **Latest full reconciliation: Oct 10, 2026**, against fetched `origin/master` at `82d7a11c`,
 covering the 63 engine commits since `01ed7a30`. Every Systems design note was read against
@@ -79,9 +80,11 @@ Thursday**, and drafts the next sprint. **Since 2026-11-27 the 🤖 Auto card ru
 before: it checks the cut for what the prep missed, so a weekday fire must follow the prep. The
 boundary's `/sprint-plan` then only runs the retro and fits the draft.
 
-→ **Next ceremony:** `/weekly-review` on the **Dec 19-20** weekend (its fallback is Mon Dec 21),
-then `/sprint-prep` (S13-D3) on **Tue Dec 22**, with S13-P1's check on the next fire after it.
-Q1 2027 opens inside Sprint 14, so `/product-review` runs before the Dec 26-27 `/sprint-plan`.
+→ **Next ceremony:** `/weekly-review` on the **Dec 26-27** weekend (its fallback is Mon Dec 28),
+then `/sprint-prep` (`S14-D3`) on **Tue Dec 29**, with `S14-P1`'s check on the next weekday fire
+after it, and `/sprint-plan` on **Jan 2-3**. *(The Sprint 13 boundary ran Fri Dec 18, a week
+early, after the sprint met its goal on Dec 17; the Q1 2027 `/product-review` and Sprint 14's prep
+ran the same day: [[2026-12-18 Sprint 13 Retrospective]].)*
 *(The Sprint 12 boundary ran Fri Dec 11, a day early, because Miguel lost Dec 12-13 to karting:
 [[2026-12-11 Sprint 12 Retrospective]]. The Sprint 11 boundary ran Fri Nov 27, a day early, because
 Miguel was away Nov 28-29: [[2026-11-27 Sprint 11 Retrospective]].)*
@@ -159,7 +162,7 @@ _Tasks → [[Sprint Board]]._
 
 ## Quick links
 
-- 📌 [[Roadmap]] · [[2026-Q4]]
+- 📌 [[Roadmap]] · [[2027-Q1]]
 - 🏃 [[Sprint Board]] · [[Backlog]]
 - 🏛️ [[ADR Index]] · [[Known Issues]] · [[v1 Code Audit]] · [[Lessons from v1 (reference prototype)]]
 - 🧠 [[Technical Lead Charter]] · [[Working with Claude - Operating Guide]]
@@ -217,13 +220,13 @@ Recently locked. Full set in [[ADR Index]]:
   [[ADR Index]] § *Amending an Accepted ADR*. The gate is how much argument the change needs,
   not whether a decision moved; the headline decision in a title is never amendable.
 
-## Health check (2026-12-11)
+## Health check (2026-12-18)
 
-- **Delivery:** Sprint 12 closed all 26 cards and met its goal on Dec 7, day 10. Six cards were
-  added mid-sprint, and nothing carries over.
-- **Evidence:** Miguel checked every Sprint 12 UI change in a window (Dec 11). Attended PRs
-  still have no description, so `/card-review` now ends with a draft to paste.
-- **Sustainability:** a good sprint despite a few sick days, when Claude wrote most of the work
-  (Miguel, Dec 11). Sprint 13's first weekend is off for karting, and Dec 24-25 are probably off.
-- **Artifact health:** reconciled against `14708d58` on Dec 11, with no hub drift. ADR-016 §4 was
-  clarified. The last full reconciliation was Oct 10.
+- **Delivery:** Sprint 13 met its goal on Dec 17, day 6, and closed a week early with 19 of 22
+  cards. S13-T6 and S13-T9 carry as S14-T10 and S14-T11; S13-P1 was dropped.
+- **Evidence:** the first *Definition of Done* line's before-and-after captures were never taken.
+  Only one of 18 engine PRs has a review, and eight PR bodies still carry the AI footer.
+- **Sustainability:** work landed on six of seven days, including a planned day off and the
+  relaxed day. Miguel's own read was not recorded; Dec 24-25 and Dec 31-Jan 1 are protected.
+- **Artifact health:** reconciled against `7a282c67` on Dec 18, with no hub drift. The last full
+  reconciliation was Oct 10.

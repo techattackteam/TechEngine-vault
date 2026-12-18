@@ -562,7 +562,8 @@ Designed by S10-D2 with § *The console*. Built by S10-T12.
 Designed by S10-D3 on 2026-11-03, against [[Profiler - Design]] and the copied timing metrics of
 ADR-019 §3. **Built with Play (E11)**, because in E1 the editor never ticks
 (`EditorApp::simulationTicks()` returns false), so the simulation's numbers read zero, and the
-title already shows the render's FPS. Tracy stays the live, deep-dive tool; the panel works in
+*Renderer* panel's *Stats* already shows the render's FPS and frame time (S13-T10, #266, which took
+FPS and TPS out of the window title). Tracy stays the live, deep-dive tool; the panel works in
 every build, with or without `TE_PROFILE`.
 
 - **A run is one Play session**, from Play to Stop. Before the first run the panel says so and

@@ -779,7 +779,7 @@ Miguel accepted as merged on Dec 15, with no reversal:
   reads the instances after.
 - **A sky reports two step starts**, Decoding at 0 and Encoding at 0.5, with no item per mip.
 - **assimp's "unknown" report (`Update(-1)`) is dropped**, and `Update` always returns true until
-  cancel (S13-T9).
+  cancel (S13-T9, carried as S14-T11).
 
 ### Dragging from the browser
 
@@ -886,8 +886,8 @@ Miguel's list from 2026-11-21, not scheduled. Each line says what it needs first
 - **Mesh and model thumbnails.** Render must draw a scene other than the open one into a small
   target. `FrameRenderer` prepares one frame from the live scene's packet ([[Renderer - Design]]
   § *The editor's views as built*).
-- **Dropping a texture on a material.** It needs the asset edit path ([[Backlog]] § *editor &
-  tooling*, "Design the asset edit path").
+- **Dropping a texture on a material.** It needs the asset edit path, which S14-D1 designs
+  ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]]).
 - **Moving files** by dropping them on a folder or a tree node.
 - **Opening a scene** with a double-click, which needs more than one scene (T8).
 

@@ -191,15 +191,6 @@ groups are kept, because they show where future work will land.
 
 ## core
 
-- #prio/medium · **Rules across two fields of a component**: a field label bounds one field, so
-  nothing keeps a camera's far plane beyond its near plane, or a spot light's inner cone inside its
-  outer cone. Far below near flips the projection's depth and the view draws nothing; far equal to
-  near divides by zero in `glm::perspective`. The inspector, a scene file and code can all write
-  either. Whether the component owns the rule (something the set command calls) or the set command
-  does is the design's call; Unity's camera editor keeps far a little above near. Found at S12-T5
-  (Dec 6), whose labels cover the single-field bounds ([[Serialization - Design]] § *Field labels*).
-  **Trigger:** the lit pass, whose spot falloff divides by the outer angle minus the inner one.
-
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
   format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:44`,
@@ -223,8 +214,9 @@ groups are kept, because they show where future work will land.
   the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
   enum, and plan it properly, because it crosses serialization, loading and rendering and may
   amend ADR-024. Its entries here: *A scene load does not notice a reference that was already
-  Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause
-  in *Design the asset edit path*
+  Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause,
+  which moved with *Design the asset edit path* into S14-D1
+  ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]])
   ([[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
   Left here by S13-T16, which makes a typed request refuse an asset of another type (R05): a hit
   on an entry whose type is not known yet, because only a dependency requested it, so the first
@@ -311,7 +303,9 @@ groups are kept, because they show where future work will land.
   adapters, and it still takes the tag as an argument
   (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:51` at `e59d77c`). **Re-armed Oct 24:**
   not picked for Sprint 09; the trigger is now the next change to `registerComponent`'s
-  signature. **Kept 2026-12-08.**
+  signature. **Kept 2026-12-08.** **Fired Dec 17:** S13-T14 (#282) added a flag overload,
+  `registerComponent<T, &T::flag>(tag)`, and both overloads still take the tag
+  (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:58`, `:80`).
 
 - #prio/low · **Intra-system chunking for heavy systems**: parallelize a system's entity
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
@@ -387,8 +381,8 @@ groups are kept, because they show where future work will land.
     callers test `scene.isRegistered(componentTypeId<T>())` before querying or looking up `T`, because the
     lookups go through `ComponentRegistry::getDenseId`, which `TE_CHECK`s registration
     (`engine/core/src/scene/ComponentRegistry.cpp:26`). The copies are
-    `engine/client/src/render/FrameExtraction.cpp:20`, `:38` and `:59`,
-    `engine/core/src/components/Camera.cpp:31`, `:65` and `:82`, and
+    `engine/client/src/render/FrameExtraction.cpp:23`, `:41` and `:62`,
+    `engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:17`, `:47` and `:64`, and
     `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`. A query of an unregistered type that
     simply matches no entity would remove the guard; it changes `Scene`'s contract, so it is a
     decision. About 10 lines.
@@ -441,60 +435,13 @@ groups are kept, because they show where future work will land.
     (`apps/runtime/src/RuntimeApp.cpp:96`, over `BootRecord::systemSettings`). A lookup on
     `BootRecord` or beside `SystemSettingsEntry` is a new public symbol. About 6 lines.
 
-- #prio/medium · **`Scene` has no tree-order walk, so every caller writes its own**: four walks
-  call `getChildren`, which builds a new vector for each node. Two are depth-first and track the
-  depth: `EditSession::buildSnapshot` (`apps/editor/src/edit/session/EditSession.cpp:74`) and
-  `RuntimeApp::logSceneTree` (`apps/runtime/src/RuntimeApp.cpp:100`). Two are breadth-first:
-  `SceneAsset::write` (`engine/core/src/scene/SceneAsset.cpp:33`) and
-  `SceneAsset::visitReferences` (`:300`). A walk inside `Scene` could follow the `Hierarchy`
-  sibling links and allocate nothing. **Decide with it whether `SceneAsset::write` moves to
-  depth-first**, so that all four share one order and as much of the same logic as possible.
-  Its order is the row order on disk, so the change alters the bytes a save writes. The reader
-  only requires a parent's row to come before its children's (`SceneAsset.cpp:137`), and a
-  depth-first walk keeps that. Found while pairing on S10-T1, Nov 1. Since S10-B2 (#197, Nov 10)
-  the roots are a sibling list too, so the walk can start at the first root and allocate
-  nothing; S10-B2 left the walk out on purpose. S10-T18 (#199, Nov 10) added a fifth, breadth-first:
-  the whole-scene `rebuildMaterialSlots` (`apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`), so
-  the first trigger has fired. S11-T5 (#208, Nov 16) added the sixth, depth-first and stopping
-  at the first match: `findMainCamera` (`engine/core/src/components/Camera.cpp`). Since S11-T4 (#210,
-  Nov 16) it walks only when two cameras are main. S11-T15 (#215, Nov 18) made
-  `rebuildMaterialSlots` a `MeshRenderer` query, so five walks are left, all ordered; its PR lists
-  them with current lines (`EditSession.cpp:101`, `RuntimeApp.cpp:101`, `SceneAsset.cpp:36` and
-  `:295`, `Camera.cpp:14`). **Trigger:** a sixth hand-written walk, the next card that changes
-  one of the five, or Miguel scheduling it now.
-- #prio/low · **Notes still name the main-camera functions that #282 removed**: S13-T14 (#282,
-  Dec 17) deleted `Camera::setMainCamera` and `Camera::countMainCameras`, and `ComponentFlag`
-  (`engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:13-94`) now finds, counts and sets
-  any flagged component. [[Editor - Design]]'s *One flagged component per scene* row says so, but
-  four places still describe the old code. Found by the vault freshness check on Dec 18, 2026
-  ([[2026-12-18 09-09 Auto Run]]).
-  - [[Renderer - Design]]'s *One main camera per scene* bullet (`:929-934`) names both functions
-    as static members of `Camera`.
-  - [[Scene - Design]] (`:366`) gives `countMainCameras` as the example of a caller that asks
-    `Scene::isRegistered` first; `ComponentFlag::count` does that now.
-  - This file's *Code sweep leftovers: core* cites `Camera.cpp:31`, `:65` and `:82` in the
-    `engine/client` sweep's outward finding on the `isRegistered` guard; those three guards are now
-    `ComponentFlag.hpp:17`, `:47` and `:64`. *Code sweep leftovers: apps* cites `applyMainCamera`
-    at `InspectorCommands.cpp:112`, which is gone.
-  - The hierarchy-walk entry just above cites `Camera.cpp:14` for the walk; that line now calls
-    `ComponentFlag::findFirst`, and the walk itself is `ComponentFlag.hpp:83-94`.
-  **Trigger:** the next edit of either design section, the next code sweep of `engine/core` or
-  `apps/`, or the hierarchy-walk entry's own trigger, whichever comes first.
-
 ## client
 
-- #prio/medium · **The null device owes `generateMipmaps`**: S13-T17 added it to `IRenderDevice`
-  (#283, Dec 17), and only `GlRenderDevice` implements it. The null device needs the call too: it
-  checks the handle, and has no contents to filter. **Trigger:** S13-T6.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a
   daylight sky in the thousands, so all of it would be compressed, not only its sun. Found at
   S13-T17's review (Dec 17). **Trigger:** the first sky image in physical units, or E3's moving sun.
-- #prio/low · **Textures have no debug names**: `TextureDescription` has no `debugName`, so Nsight
-  lists the sky cube and the SH texture by GL id only, while a buffer's name reaches
-  `glObjectLabel`. Found at S13-T17 (Dec 17), hunting the sun's sample pattern. **Trigger:** the
-  next GPU capture that has to find a texture.
 - #prio/low · **No view mode shows the sky's terms**: Lit adds the sky's specular and diffuse
   together, and nothing shows the cube's reflection, the SH irradiance, or a cube mip drawn as the
   background. The sun's sample pattern took Nsight to find (S13-T17, Dec 17). **Trigger:** the next
@@ -517,14 +464,20 @@ groups are kept, because they show where future work will land.
   `engine/client/tests/render/device/RenderDeviceTests.cpp`, so it first moves to
   `tests/support`, and the device has no `readBuffer` yet. S11-T9's frame is the first proof
   until then. **Trigger:** a wrong-looking mesh in S11-T9's frame, or the next card that needs a
-  GL context in a client test.
+  GL context in a client test. **Fired Dec 16:** S13-T13 (#278) added `[gpu]` cube cases to
+  `engine/client/tests/render/device/RenderDeviceTests.cpp:1242` and `:1334`, and S13-T1 (#267)
+  added GL cases too; `runOnContext` is now copied `static` into five client test files
+  (`RenderDeviceTests.cpp:105`, `GpuCopiesTests.cpp:92`, `FrameRendererTests.cpp:152`,
+  `MaterialBufferTests.cpp:28`, `ViewTargetsTests.cpp:61`), and the device still has no
+  `readBuffer`. Declined at Sprint 13's fit (Dec 11) for the second sprint.
 - #prio/medium · **Blended draws are not sorted**: S11-T9 draws the three blended buckets last,
   in the order of its grouping key ([[Renderer - Design]] § *Decided*, *How blended materials
   draw*). Overlapping transparent surfaces blend in the wrong order, and a re-import that moves a
   mesh's range can change that order. A correct back-to-front order alternates the three blended
   pipelines, so the sort also has to settle how it meets the bucket split; choosing that is a
   Design card. **Trigger:** the first scene with overlapping blended surfaces, or the lit pass
-  card.
+  card. **Fired Dec 12:** the lit pass card, S13-T4 (#270), merged; S12-D6 had declined the sort
+  for it, so the draw order is unchanged.
 - #prio/low · **Loaders and render agree on dependency order only by repeating it**: a material,
   a mesh and the renderer settings list their dependencies in field order and skip the empty
   ones (`engine/core/src/material/Material.cpp:99`, `mesh/Mesh.cpp:165`,
@@ -709,32 +662,7 @@ groups are kept, because they show where future work will land.
   state each; an import gets one only if its middle states can be observed, cancelled or resumed
   (his sketches are in [[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
   R08's fix landed as S13-T15 (#279, Dec 17); a create's refused refresh (R07)
-  stays here. S13-T9 brings in the task states in this sprint (Miguel, Dec 16).
-- #prio/high · **Design the asset edit path**: the editor cannot edit a value that lives in an
-  asset. Every edit command changes a component on an entity
-  (`apps/editor/src/edit/scene/InspectorCommands.hpp:26`, `:47`), and a material's roughness lives in
-  its own file, shared by every entity that uses it. Decided by Miguel on Nov 9: each edit is an
-  undo step, and the file is written on Save. Still to design: the command and what it changes
-  in the cache, how an undo record names an asset, how the editor tracks an unsaved asset and
-  which file Save writes, what Play does with an edited asset, and how an edit stays behind
-  render's fence (ADR-028 §4). Textures and settings assets will use the same path; a texture
-  replaced through it needs to keep its old GPU copy when the new one fails to create, which
-  `GpuCopies::apply` does not do today: it retires the old copy anyway, and the materials keep
-  its handle (`engine/client/src/render/GpuCopies.cpp:49-57`, `:224-236`;
-  [[2026-12-16 TechEngine Code and Architecture Review#R10 GPU replacement without a commit step|Review R10]]).
-  Miguel, Dec 16: design it together with edit transactions and history, one transaction per
-  user action that commits or rolls back. Today a mesh switch drops the overrides of slots the
-  new mesh lacks, a camera switch leaves several records, and creating or destroying an entity
-  leaves no inverse record
-  ([[2026-12-16 TechEngine Code and Architecture Review#R16 Undo needs complete user actions|Review R16]],
-  with R15's shared command checks). Read ADR-024
-  and ADR-027 first: if their rules already cover it, this is a section in [[Editor - Design]]
-  and not a new ADR. It is a design card, not a build card. Found at S10-D7's `/card-start`
-  ([[ADR-029 - Materials, surfaces and lobes]] §7). **Trigger:** the material inspector's card;
-  it does not block S10-T18 or S10-D11. A material edit that changes a texture reference is the
-  first `addDependency` on a `Material`, which is [[Known Issues]] D13's trigger, so the design
-  answers D13 too (S12-P3, Dec 9). **Fired:** cut as card 10 of Sprint 13's draft, then moved to
-  Sprint 14's prep by Miguel at the Dec 11 fit; S13-D3 carries it.
+  stays here. S13-T9 brings in the task states (Miguel, Dec 16); it carries into Sprint 14 as S14-T11.
 - #prio/low · **The Euler cache is untested**: `InspectorPanel::syncEuler` holds a small state
   machine that no test reaches while it is private to the panel. It waits for the exact
   quaternion it sent in Local mode, and within 1e-4 per component in World mode (S10-T6, #188). Moving it into a class in `edit/` would make it testable. Found at S9-T17;
@@ -760,12 +688,6 @@ groups are kept, because they show where future work will land.
   the runs and graphs the selected one. Designed by S10-D3 on Nov 3, 2026, in [[Editor -
   Design]] § *The Profiler panel*; it opens with how the producers' buffers reach main at Stop.
   About two 🟠 cards. **Trigger:** Play in the editor (E11, [[Editor - Brief]]).
-- #prio/low · **The Profiler panel's rationale cites a title FPS that is gone**: [[Editor - Design]]
-  § *The Profiler panel* says the window title "already shows the render's FPS", but #266
-  (S13-T10) removed FPS and TPS from the title, and the render's FPS now lives in
-  `RendererPanel`'s *Stats* ([[Renderer - Design]] § *The stats record and debug names*). Found
-  by the vault freshness check on Dec 16, 2026 ([[2026-12-16 09-09 Auto Run]]). **Trigger:** the
-  next edit of that section, or the Profiler panel's build above, whichever comes first.
 - #prio/medium · **Project launcher UI**: list, open and create projects inside the
   editor executable. [[Project - Design]] records the placement and open storage choice.
   **Trigger:** T5 packaging ([[Editor - Brief]], 2026-10-25).
@@ -832,7 +754,7 @@ groups are kept, because they show where future work will land.
     a `!scene.contains(entity)` warning (`apps/editor/src/edit/scene/HierarchyCommands.cpp:36`,
     `:171`, and `ReparentEntityCommand` at `:66` with `child`; `apps/editor/src/edit/scene/InspectorCommands.cpp:70`,
     `:218`, `:299`, `:357`, `:419`; `apps/editor/src/edit/scene/GizmoEditCommand.cpp:25`, new with
-    S12-T9; `applyMainCamera` at `:112` has a partial tenth). `contains` already refuses an invalid
+    S12-T9; `SetFieldCommand::applyFlagOnly` at `:117` has a partial tenth). `contains` already refuses an invalid
     entity, so one check would do, but the two warnings would become one. About 33 lines.
   - `SetFieldCommand::apply` and `SetAssetFieldCommand::apply` share their per-entity loop, from
     the guard to the `FieldEditRecord` (`apps/editor/src/edit/scene/InspectorCommands.cpp:69-98`,
@@ -954,13 +876,6 @@ groups are kept, because they show where future work will land.
   made to the active one; Center would move the active one the same way, so the command side
   changes little. **Trigger:** the first card that gives a mesh its bounds, such as picking or
   frustum culling.
-- #prio/low · **The scene view's exposure is invisible**: the scene view takes the main camera's
-  EV100 (`apps/editor/src/ui/panels/SceneViewPanel.cpp:92`), and nothing in the view or the
-  *Renderer* panel shows it. At S13-T5 an 800 lm light looked broken because the main camera
-  was at a daylight exposure, where a bulb is too dim to see, and finding that took a units
-  calculation. A readout of the view's EV, or the final image card's automatic exposure, would
-  answer it. Found at S13-T5 (Dec 14). **Trigger:** E2's final image card, or the next light
-  that looks missing.
 
 ## etc: cross-cutting
 

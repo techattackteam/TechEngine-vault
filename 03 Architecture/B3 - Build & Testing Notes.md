@@ -810,6 +810,11 @@ So the null device takes 52 cases out of `[gpu]` and leaves 59. Until it lands, 
 no TSan run and no lane run reaches any of the 111. That includes every editor case that
 bootstraps, which matters for [[Known Issues]] D9.
 
+**The counts above are Dec 7's and have grown since** (checked Dec 18 at engine `7a282c67`):
+Sprint 13 added `[gpu]` cases, so `EditorAppTests.cpp` holds 45 of 49 and `RenderDeviceTests.cpp`
+24 of 27. The table's line citations still resolve but were not re-read. The null device's card (S14-T10, carried
+from S13-T6) recounts the table at its `/card-start` before it moves a case.
+
 ### Shapes for the tiers that are not wired
 
 | Tier | Shape | Trigger |

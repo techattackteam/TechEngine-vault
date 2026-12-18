@@ -490,9 +490,9 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
   at less than full strength: about 2% at 1°, although the component says the light is full
   inside the inner angle. Whether a narrow cone is full on its axis, what a zero width means, and
   where a hard edge belongs are to be agreed; a small design decision, no ADR (Miguel, Dec 16).
-  It meets the [[Backlog]]'s *Rules across two fields of a component* at reversed angles
+  It meets the two-field rules (a spot light's inner cone inside its outer cone) at reversed angles
   ([[2026-12-16 TechEngine Code and Architecture Review#R18 Spotlight intensity and attenuation disagree|Review R18]]).
-  Owner: none yet.
+  Owner: S14-T8 ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]]), which settles both.
 
 ## References
 

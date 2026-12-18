@@ -363,7 +363,8 @@ extraction and the camera lookup, iterates components instead of walking the hie
 `Write<>` query stores a `const QuerySource*`: the source has a `const` `queryColumn`, and the
 iteration depth is a mutable atomic behind `const` begin and end calls. A query that names a
 type the registry never registered still fires a check, so a caller that cannot know asks
-`Scene::isRegistered` first, as `countMainCameras` does for a registry without `Camera`.
+`Scene::isRegistered` first, as `ComponentFlag::count` does for a registry without the flagged
+component.
 
 Structural mutation is prohibited while any query or `eachEntity` callback is active.
 Iteration depth is atomic so disjoint queries may run concurrently; the task graph remains

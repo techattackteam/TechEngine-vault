@@ -926,12 +926,14 @@ Mechanism sections land as the build cards are cut. Known build work:
   to true, and near and far default to 0.1 and 1000. `findMainCamera` takes the caller's
   warn-once flag and clears it when it finds a camera, so each view keeps its own flag. These
   were the lane's calls, listed in #208; Miguel merged it with none reversed.
-- **One main camera per scene** (S11-T4, #210). `Camera::findMainCamera`, `setMainCamera` and
-  `countMainCameras` are static members of `Camera`
-  (`engine/core/src/components/Camera.cpp`). The lookup counts main cameras with a const query
-  and walks the tree through `getChildren` only when two or more tie, so a normal scene never
-  walks. The inspector's `main` tick and the add-component command go through them
-  (`apps/editor/src/edit/scene/InspectorCommands.cpp`), and `SceneAsset::read` warns on two.
+- **One main camera per scene** (S11-T4, #210; generalized by S13-T14, #282). `Camera::findMainCamera`
+  (`engine/core/src/components/Camera.cpp`) calls `ComponentFlag::findFirst`, which finds, counts
+  and sets any flagged component (`engine/core/include/TechEngine/core/scene/ComponentFlag.hpp`).
+  The lookup counts set flags with a const query and walks the tree through `getChildren` only
+  when two or more tie, so a normal scene never walks. The inspector's `main` tick and the
+  add-component command go through the registry record's flag functions
+  (`apps/editor/src/edit/scene/InspectorCommands.cpp`), and `SceneAsset::read` warns on two
+  ([[Editor - Design]] § *Decided*, *One flagged component per scene*).
 - **GPU captures** go through Nsight, since RenderDoc cannot capture bindless GL (Miguel, v1).
 - **The light clusters follow v1's two dispatches:** one builds each cluster's bounds, one
   assigns lights. v1 ran both every frame and read the light count from the live `Scene`

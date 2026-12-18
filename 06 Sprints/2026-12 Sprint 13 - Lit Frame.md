@@ -1,7 +1,8 @@
 # 2026-12 · Sprint 13: Lit Frame
 
 - **Quarter:** [[2026-Q4]]
-- **Dates:** Saturday Dec 12 - Friday Dec 25, 2026.
+- **Dates:** Saturday Dec 12 - Friday Dec 25, 2026. **Closed early on Fri Dec 18**, a week ahead,
+  with the goal met on Dec 17 ([[2026-12-18 Sprint 13 Retrospective]]).
 - **Epic:** E2 · First renderer, its third sprint ([[Roadmap]]). E2 goes on after this sprint, for
   as long as its showcase needs (Miguel, Dec 8). Hubs: [[Lighting - Design]],
   [[Renderer - Design]] and [[Editor - Design]].
@@ -148,7 +149,8 @@ are S13-T13 and S13-T14. L8 moved to Sprint 14 at the fit and came back as S13-T
 From [[Renderer - Design]] § *The null device*, card 3 of S12-D4's cut. Cards 1 and 2 landed in
 Sprint 12 as S12-T16 and S12-T17.
 
-- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h ·
+- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · **moved to Sprint 14 as S14-T10**
+  (Dec 18, not started) ·
   done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
   and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
   exes pass GL. A null client opens its window on the null platform and loads no GL.
@@ -188,7 +190,8 @@ progress*, S12-D5's cut.
   get toasts and the rest are counted, the next oldest moves up when a toast closes, a done entry
   is removed 3 seconds after main first drew it, and a failed one stays until it is dismissed.
   Miguel's windowed check, on a Sponza create and on four creates at once. After S13-T7.
-- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h ·
+- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · **moved to Sprint 14 as
+  S14-T11** (Dec 18, not started) ·
   done: each toast and window row has a cancel button. A report returns whether the task goes on,
   `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
   and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
@@ -254,13 +257,15 @@ progress*, S12-D5's cut.
 
 ### Story G: Prepare Sprint 14 (standing)
 
-- [ ] **S13-D3** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-D3** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h · **ran Fri Dec 18** with the Q1
+  `/product-review`, and wrote [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] directly ·
   done: `/sprint-prep` wrote Sprint 14's goal and draft cut into this sprint note. The cut carries
   what this fit moved: the asset edit path design, which is the [[Backlog]]'s *Design the asset
   edit path* (Miguel, Dec 11). L8 left the carry when it came back as S13-T17 (Dec 17); the cut
   carries S13-T17 only if it has not finished. It runs in week 2, Tuesday to Thursday, so a
   weekday fire follows it: planned for **Tue Dec 22**, because Dec 24 is Christmas Eve.
-- [ ] **S13-P1** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only ·
+- [ ] **S13-P1** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only · **dropped Dec 18**: the
+  prep and the fit ran in one session, so no fire came between them ·
   done: a run report reads Sprint 14's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal
   consumes with no card, open questions that block a card, fired Backlog entries the cut neither
@@ -375,19 +380,22 @@ and S13-T14 → S13-T17.
 
 - [ ] A dev project scene is lit by the sun and by point and spot lights through the standard
   material, with before and after captures of Sponza and MetalRoughSpheres (S13-T4, S13-T5).
+  **Half met:** the lighting landed (#270, #273, #283), but only "after" views were seen in the
+  editor, and no capture was taken or committed.
 - [x] Every pass has a GPU zone, and the *Renderer* panel shows the stats record (S13-T1,
   S13-T10). The panel: Dec 11, `d8887e32`, #266. The zones: Dec 11, `ea44f329`, #267, in the
   code; no Tracy capture of them has been seen yet.
 - [x] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
   The background: Dec 17, `0bbd3f1e`, #282, seen in the editor at EV 0.
-- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
+- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6). **Not met:** carried as S14-T10.
 - [x] The cinematics brief and the camera paths design exist (S13-D1, S13-D2). Dec 17:
   [[Cinematics - Brief]] and [[Cinematics - Design]], with T9 cut into five cards (T9-1 to T9-5).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
   counted for the retro. S13-T10: Dec 11, `d8887e32`, #266, one reversed. S13-T7: Dec 15,
   `4992a1c5`, #274, all eleven accepted as merged. S13-T15: Dec 17, `ca14a26`, #279, all five accepted as merged.
-- [ ] Sprint 14's draft cut is in this note (S13-D3), and S13-P1's check has run on it.
+- [ ] Sprint 14's draft cut is in this note (S13-D3), and S13-P1's check has run on it. **Half
+  met:** the prep ran on Dec 18 into Sprint 14's own note, and S13-P1 was dropped.
 
 ## Capacity note
 
@@ -415,8 +423,41 @@ test harness. That adds about half a slot, which the drop order below absorbs.
 
 ## Sprint review (end)
 
-<!-- Keep this section while the sprint is active. Fill it at the end. -->
+Closed early on Fri Dec 18: the goal was met on Dec 17 (S13-T14 and S13-T17), and 19 of 22 cards
+closed. The full Done entries, with their decisions and retro notes, were folded into the lines
+below on Dec 18; the design notes they link hold the decisions.
 
-- Link what shipped and the demo or artifact that proves it.
+- **S13-T10** · #266 (`d8887e32`), Dec 11: the renderer's stats panel and GL debug groups
+  (🤖 Claude), one decision reversed.
+- **S13-T1** · #267 (`ea44f329`), Dec 11: the HDR image, a final pass with a simple tonemap, and
+  GPU zones per pass ([[Lighting - Design]] § *The image*).
+- **S13-T2** · #268 (`2ee67649`), Dec 12: `.tematerial` version 2 stores `specular`.
+- **S13-T3** · #269 (`98ce54e6`), Dec 12: the surface reads the whole standard material, with
+  data view modes; twelve pipelines after a mirrored double-sided fix.
+- **S13-T4** · #270 (`180dc00a`), Dec 12: the lit model and the sun, with the DFG table.
+- **S13-T11** · #271 (`e8a7ad1b`), Dec 14: every core component in `core/components/` (🤖 Auto).
+- **S13-T12** · #272 (`38420b81`), Dec 14: an adopted `Startup.tescene` opens (🤖 Auto).
+- **S13-T5** · #273 (`ef5c069e`), Dec 14: point and spot lights through one light buffer.
+- **S13-T7** · #274 (`4992a1c5`), Dec 15: background tasks report their progress (🤖 Claude),
+  eleven decisions accepted.
+- **S13-T8** · #275 (`b6f70cba`), Dec 15: task toasts and the *Background Tasks* window, checked
+  in a window on a Bistro create and five creates at once.
+- **S13-B1** · #277 (`952ae7b9`), Dec 16: a world edit of a parent and child no longer depends on
+  the click order, built attended.
+- **S13-T13** · #278 (`f1315f3b`), Dec 16: cubemaps in the device; review caught six defects.
+- **S13-D1** · vault `3498912`, Dec 17: [[Cinematics - Brief]].
+- **S13-D2** · vault `3498912`, Dec 17: [[Cinematics - Design]], with T9 cut into five cards.
+- **S13-T15** · #279 (`ca14a26`), Dec 17: a refused command reaches its panel (🤖 Claude), five
+  decisions accepted.
+- **S13-T16** · #280 (`980c34f`), Dec 17: a typed request for another type returns `BadMagic`,
+  cold or warm (🤖 Auto).
+- **S13-T14** · #282 (`0bbd3f1e`), Dec 17: `SkyLight`, the sky background and the shared
+  one-per-scene flag; [[Known Issues]] D11 deleted. Seen in the editor at EV 0.
+- **S13-T17** · #283 (`7a282c67`), Dec 17: the sky lights the scene through a prefiltered cube
+  and SH.
+- **S13-D3** · Dec 18: Sprint 14's note, written with the Q1 2027 `/product-review`.
+- **Moved to Sprint 14:** S13-T6 as S14-T10 and S13-T9 as S14-T11. **Dropped:** S13-P1.
+- **The demo:** Sponza and MetalRoughSpheres seen lit in the editor at S13-T5, and the sky seen
+  behind the scene at S13-T14. No before-and-after capture exists.
 
-Retrospective: [[07 Journal]]
+Retrospective: [[2026-12-18 Sprint 13 Retrospective]]
