@@ -462,6 +462,24 @@ groups are kept, because they show where future work will land.
   them with current lines (`EditSession.cpp:101`, `RuntimeApp.cpp:101`, `SceneAsset.cpp:36` and
   `:295`, `Camera.cpp:14`). **Trigger:** a sixth hand-written walk, the next card that changes
   one of the five, or Miguel scheduling it now.
+- #prio/low · **Notes still name the main-camera functions that #282 removed**: S13-T14 (#282,
+  Dec 17) deleted `Camera::setMainCamera` and `Camera::countMainCameras`, and `ComponentFlag`
+  (`engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:13-94`) now finds, counts and sets
+  any flagged component. [[Editor - Design]]'s *One flagged component per scene* row says so, but
+  four places still describe the old code. Found by the vault freshness check on Dec 18, 2026
+  ([[2026-12-18 09-09 Auto Run]]).
+  - [[Renderer - Design]]'s *One main camera per scene* bullet (`:929-934`) names both functions
+    as static members of `Camera`.
+  - [[Scene - Design]] (`:366`) gives `countMainCameras` as the example of a caller that asks
+    `Scene::isRegistered` first; `ComponentFlag::count` does that now.
+  - This file's *Code sweep leftovers: core* cites `Camera.cpp:31`, `:65` and `:82` in the
+    `engine/client` sweep's outward finding on the `isRegistered` guard; those three guards are now
+    `ComponentFlag.hpp:17`, `:47` and `:64`. *Code sweep leftovers: apps* cites `applyMainCamera`
+    at `InspectorCommands.cpp:112`, which is gone.
+  - The hierarchy-walk entry just above cites `Camera.cpp:14` for the walk; that line now calls
+    `ComponentFlag::findFirst`, and the walk itself is `ComponentFlag.hpp:83-94`.
+  **Trigger:** the next edit of either design section, the next code sweep of `engine/core` or
+  `apps/`, or the hierarchy-walk entry's own trigger, whichever comes first.
 
 ## client
 
