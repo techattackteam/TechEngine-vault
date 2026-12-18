@@ -792,28 +792,23 @@ is the work that overlaps best.
 
 ### The interim, and how `[gpu]` shrinks
 
-`[gpu]` is meant to hold only the cases that draw or load GL. It also holds every case that
-opens a window, because nothing lets the client start without a GL context. S11-D5's merge
-counted 62; on Dec 7, at engine `b932722e`, it holds **111**. S12-D4 re-audited them by reading
-their bodies ([[Renderer - Design]] § *The null device*):
+`[gpu]` is meant to hold only the cases that draw or load GL. Until the null device it also held
+every case that opened a window, because nothing let a client start without a GL context.
+S12-D4 audited them on Dec 7 ([[Renderer - Design]] § *The null device*), and S13-T6 (#286,
+Dec 18) moved them: `[gpu]` went from 151 cases to 86, counted at `19efd551`.
 
-| Group | Cases | Leaves `[gpu]` through |
+| Group | Cases | Since S13-T6 |
 |---|---|---|
-| App lifecycle: `EditorAppTests.cpp` (40 of 41) and `RuntimeAppTests.cpp:547`, `:1130` | 42 | The null device |
-| Render thread lifecycle and ImGui hook: `RenderThreadTests.cpp:68`, `:82`, `:96`, `:124`, `:145`, `:186` | 6 | The null device, once the test hook stops querying GL (`RecordingImGuiHook.hpp:68-70`) |
-| Client lifecycle: `ClientTests.cpp:45`, `:61`, `:85`, `:105` | 4 | The null device |
-| Window only, no GL: `WindowTests.cpp:36`, `:51`, `:162`, `:236`, `:291`, `:328`, `:357`, `:398` | 8 | The window asking for the renderer's GL version (*platform*, [[Backlog]]) |
-| Driver contract: `RenderThreadTests.cpp:37`, `ClientTests.cpp:28`, `EditorAppTests.cpp:998` (ImGui's OpenGL backend), `WindowTests.cpp:19`, `:109`, `:129`, and `FrameRendererTests.cpp` (14) | 20 | Nothing, because these really need a driver |
-| The GL device and its users: `RenderDeviceTests.cpp` (13), `GpuCopiesTests.cpp` (12), `ViewTargetsTests.cpp` (5), `MaterialBufferTests.cpp` (1) | 31 | Nothing as written: each builds a GL device on a context and checks GL state (`glGetError`, texture residency, a patched glad pointer). Their bookkeeping halves could move to the null device later. |
+| App lifecycle: `EditorAppTests.cpp` (44 of 45) and every `RuntimeAppTests.cpp` window case (4) | 48 | Run on the null device |
+| Render thread lifecycle and ImGui hook: `RenderThreadTests.cpp`, all but the contract case | 6 | Run on the null device; the hook's GL checks moved into the contract case |
+| Client lifecycle: `ClientTests.cpp`, all but the contract case | 4 | Run on the null device |
+| Window only, no GL: `WindowTests.cpp` | 7 | Three run on the null platform, and four were folded into the null twins S12-T16 had added |
+| Window event wake: `WindowTests.cpp` "event waiting returns when another thread posts an empty event" | 1 | Stays `[gpu]`: on the null platform `waitEvents` returns at once, so the case would prove nothing |
+| Driver contract: "Render thread loads GL", "Client starts GL", the editor's "one ImGui context with both backends", three `WindowTests.cpp` context cases, and `FrameRendererTests.cpp` (35) | 41 | Stay: they need a driver |
+| The GL device and its users: `RenderDeviceTests.cpp` (24), `GpuCopiesTests.cpp` (12), `ViewTargetsTests.cpp` (7), `MaterialBufferTests.cpp` (1) | 44 | Stay as written. The device's bookkeeping now has null twins in `NullRenderDeviceTests.cpp`; the users' halves could move later |
 
-So the null device takes 52 cases out of `[gpu]` and leaves 59. Until it lands, no Windows leg,
-no TSan run and no lane run reaches any of the 111. That includes every editor case that
-bootstraps, so the close-cancels case S13-T9 owes runs under TSan only once the null device lands.
-
-**The counts above are Dec 7's and have grown since** (checked Dec 18 at engine `7a282c67`):
-Sprint 13 added `[gpu]` cases, so `EditorAppTests.cpp` holds 45 of 49 and `RenderDeviceTests.cpp`
-24 of 27. The table's line citations still resolve but were not re-read. The null device's card,
-S13-T6, recounts the table before it moves a case.
+So every Windows leg, TSan and the lane now run the 65 cases that left, the editor's included.
+The 86 that stay run only where a GL 4.6 driver exists: the Linux legs over zink, and Miguel's GPU.
 
 ### Shapes for the tiers that are not wired
 

@@ -79,8 +79,8 @@ the render thread that draws packets through a small device.
 | One GPU backend | GL is the only one. Vulkan or D3D12 later replaces the GL device, not the passes. | ADR-028 §6, amended 2026-12-07 |
 | A null device | The device is an interface with two implementations: the GL device and a null device that needs no GL context and draws nothing. It lets a client start where no GPU or display is reachable, such as Windows CI, TSan and the lane. Unreal's NullRHI sits at the same seam. | Miguel, 2026-12-07 (S12-D4); ADR-028 §6, amended 2026-12-07; § *The null device* |
 | The device owns the context | Making the context current, loading GL, checking the floor, setting vsync, presenting and releasing the context move from the render thread into the GL device. The render thread then never touches GL or the window's context, as a Vulkan device owns its swapchain. | Miguel, 2026-12-07 (S12-D4) |
-| Who chooses the null device | The app, through its constructor, down to `Client::start`, the way `EditorApp` takes its engine root. Tests pass null and both exes pass GL. There is no command-line switch until something needs one. A null client opens its window on GLFW 3.4's null platform with no client API, and the editor's ImGui bridge skips ImGui's OpenGL backend but still swaps view tokens. | Miguel, 2026-12-07 (S12-D4); § *The null device* |
-| What the null device does | It keeps its own slot tables, so handles, generations and the live-object count behave as in GL, and it fires the same misuse checks. Every program builds, because it cannot read GLSL. Its frames run at a fixed 60 a second, whatever vsync says. | Miguel, 2026-12-07 (S12-D4); § *The null device* |
+| Who chooses the null device | The app, through its constructor, down to `Client::start`, the way `EditorApp` takes its engine root. Tests pass null and both exes pass GL. There is no command-line switch until something needs one. The choice is `RenderBackend` (`Gl` or `Null`), and `RenderThread::start` creates that device for each session. A null client opens its window on GLFW 3.4's null platform with no client API. It runs neither of ImGui's backends: the editor's ImGui bridge answers ImGui's texture requests without GL and still swaps view tokens, and the editor feeds ImGui the display size and frame time that the GLFW backend would. | Miguel, 2026-12-07 (S12-D4); the ImGui backends, S13-T6 (#286), Dec 18; § *The null device* |
+| What the null device does | It keeps its own slot tables, so handles, generations and the live-object count behave as in GL, and it fires the same misuse checks, from the one `RenderObjects` that the GL device also owns. Every program builds, because it cannot read GLSL. Its frames run at a fixed 60 a second, whatever vsync says. | Miguel, 2026-12-07 (S12-D4); § *The null device* |
 | A material is a surface and values | A surface is shader code that only fills inputs. A material is an asset in `core` that names one surface and stores its values. The standard material is the engine's own surface, and the only one in E2. | ADR-029 §1 |
 | Surface, lobe, light loop | The engine owns the light loop and calls lobes. Its diffuse and specular are lobes from E2. Developers cannot add a lobe until a `/triage` opens the seam. | ADR-029 §2 |
 | One lit model | Layers are always in the program and switched by values. A shading model value selects lit or unlit. | ADR-029 §3 |
@@ -144,8 +144,8 @@ flowchart LR
 
 Built by S11-T3 (#207) in `engine/client/src/render/device/`. Only the render thread calls it.
 Since S12-T17 (#262, Dec 10) the device is the interface `IRenderDevice`, which `GlRenderDevice`
-implements. `RenderThread` holds it as a `std::unique_ptr<IRenderDevice>` and creates the GL device
-in its constructor, until the null device's card moves that choice to the app.
+implements. `RenderThread` holds it as a `std::unique_ptr<IRenderDevice>`, and since S13-T6 (#286,
+Dec 18) `RenderThread::start` creates the device the app chose, GL or null.
 Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 
 | Part | As built |
@@ -173,8 +173,8 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 Designed by S12-D4 on Dec 7, by the rows from *A null device* to *What the null device does*.
 The interface and the GL device's hold on the context landed as S12-T17 (#262, Dec 10), recorded
 in *The device* above. The window's null platform landed as S12-T16 (#263, Dec 10), recorded in
-[[Window - Design]] § *Decided*. The null device itself is not built yet: its card is in
-[[2026-11 Sprint 12 - Renderer Groundwork]] § *S12-D4's cut for Sprint 13*.
+[[Window - Design]] § *Decided*. The null device itself landed as S13-T6 (#286, Dec 18), in
+`render/device/NullRenderDevice.cpp`.
 
 ```mermaid
 flowchart LR
@@ -192,10 +192,11 @@ flowchart LR
 | Startup | The null device refuses a window that is not open, as the GL device fails to claim its context, and otherwise starts at once. No GL is loaded and no floor is checked. |
 | Handles | Its own `RenderSlots` tables, so generations, stale handles and `getLiveObjectCount` behave as in GL. Every description the GL device would accept is accepted. |
 | Misuse | The GL device's checks: a stale handle, a draw outside a pass, a pass larger than its target, a draw with no pipeline bound. |
+| Shared checks, as built | Both devices own a `RenderObjects` (`render/device/RenderObjects.cpp`), which holds the slot tables and the pass state and runs every description and misuse check. Each device method asks it for the checked record; the GL device then makes its GL call and the null device does nothing more. A check added there reaches both devices. |
 | Programs | Every program builds. The null device never reads GLSL. |
 | Native names | Texture names and bindless handles are nonzero and unique per texture, so view tokens and material records still tell textures apart. `readTexture` fills zeros. |
 | Frames | Every signalled frame is complete at once. Present waits out the rest of a 1/60 s frame whatever vsync says, so a null render thread does not spin a core. |
-| ImGui | `ImGuiBridge` skips ImGui's OpenGL backend, its texture updates included, and still swaps view tokens. ImGui's GLFW backend runs on main unchanged. |
+| ImGui, as built | Neither of ImGui's backends runs. `ImGuiBridge` stands in for the OpenGL one: it sets `RendererHasTextures`, without which main's first `NewFrame` asserts, answers each texture request with a nonzero id and no GL, and still swaps view tokens. `EditorApp` stands in for the GLFW one, setting the display size from the window and the frame time from GLFW's clock. The GLFW backend was dropped because on Windows it subclasses the Win32 window, which a null-platform window does not have (S13-T6's first CI run). |
 
 - **On GLFW's null platform `waitEvents` returns at once and `postEmptyEvent` does nothing**
   (`null_window.c` at GLFW 3.4), so a null client's main loop never sleeps. Tests drive

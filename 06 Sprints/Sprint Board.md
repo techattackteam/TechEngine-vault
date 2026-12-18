@@ -9,10 +9,6 @@ kanban-plugin: board
 - [ ] Full backlog → [[Backlog]]
 
 
-## Sprint 13: finishing Fri Dec 18
-
-
-
 ## Story A: Asset edit path and transactions
 
 - [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h
@@ -47,7 +43,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · finish Dec 18; its close goes into Sprint 13's note
 
 
 ## 👀 Review / Demo

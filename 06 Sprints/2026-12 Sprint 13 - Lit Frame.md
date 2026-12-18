@@ -149,7 +149,7 @@ are S13-T13 and S13-T14. L8 moved to Sprint 14 at the fit and came back as S13-T
 From [[Renderer - Design]] § *The null device*, card 3 of S12-D4's cut. Cards 1 and 2 landed in
 Sprint 12 as S12-T16 and S12-T17.
 
-- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · **finishing Fri Dec 18**, after the
+- [x] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · **finishing Fri Dec 18**, after the
   rollover and before Sprint 14 opens ·
   done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
   and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
@@ -397,7 +397,8 @@ and S13-T14 → S13-T17.
 - [x] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
   The background: Dec 17, `0bbd3f1e`, #282, seen in the editor at EV 0.
-- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6). **Open at the rollover:** S13-T6 finishes on Dec 18.
+- [x] The 52 cases run on the null device without `[gpu]` (S13-T6). Dec 18, `19efd551`, #286: 61
+  cases moved and 4 window cases folded into their null twins, so `[gpu]` holds 86, down from 151.
 - [x] The cinematics brief and the camera paths design exist (S13-D1, S13-D2). Dec 17:
   [[Cinematics - Brief]] and [[Cinematics - Design]], with T9 cut into five cards (T9-1 to T9-5).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
@@ -483,8 +484,26 @@ below on Dec 18; the design notes they link hold the decisions.
     and folded back the same day, because the split rode inside an "accept all four". The squashed
     commit reads "Cancel background task", with no card ID, and the PR has no review conversation
     and no *Verification* section, so this entry comes from the session, the PR and the diff.
-- **Finishing Fri Dec 18**, after the rollover and before Sprint 14 opens: S13-T6. Its
-  `/card-close` adds its line here. **Dropped:** S13-P1.
+- **S13-T6** · #286 (`19efd551`), Dec 18: the null device; 65 cases leave `[gpu]` and run on
+  Windows and under TSan. Story B is done. Built by Claude in session at Miguel's call, so the
+  entry comes from the session, the PR and the diff; the PR has no review conversation.
+  - **Three calls landed against [[Renderer - Design]] § *The null device*, recorded there:** the
+    checks moved out of `GlRenderDevice` into one `RenderObjects` that both devices own, rather
+    than a second copy; `ImGuiBridge` stands in for ImGui's OpenGL texture protocol instead of
+    skipping it, because without `RendererHasTextures` main's first `NewFrame` asserts; and a
+    null client runs no ImGui GLFW backend, because on Windows it subclasses a Win32 window that
+    GLFW's null platform does not have.
+  - **First CI run red on both Windows legs** (Linux green): every null editor case hit the GLFW
+    backend's `PrevWndProc` assert. In Debug the assert's dialog hung 25 cases, and the stuck
+    processes then failed 708 later cases at launch with `0xc0000142`. Fixed in the PR's second
+    commit, and that head ran green on every leg.
+  - **Clauses that changed shape:** four of the eight window cases already had null twins from
+    S12-T16, so they were folded into them; `WindowTests.cpp` "event waiting returns" stays
+    native and `[gpu]`, because on the null platform `waitEvents` returns at once. The empty
+    packet pool case had no test exe to live in, so `TechEngineClientappTests` was added, with
+    `ClientAppTestAccess`.
+  - *Retro:* the squashed commit reads "Adde null device", with no card ID, as S13-T9's did.
+- **Dropped:** S13-P1.
 - **The demo:** Sponza and MetalRoughSpheres seen lit in the editor at S13-T5, and the sky seen
   behind the scene at S13-T14. No before-and-after capture exists.
 

@@ -437,9 +437,6 @@ groups are kept, because they show where future work will land.
 
 ## client
 
-- #prio/medium · **The null device owes `generateMipmaps`**: S13-T17 added it to `IRenderDevice`
-  (#283, Dec 17), and only `GlRenderDevice` implements it. The null device needs the call too: it
-  checks the handle, and has no contents to filter. **Trigger:** S13-T6.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a
@@ -557,6 +554,12 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/medium · **No `EditorApp` case shows that closing the editor cancels a running create**:
+  S13-T9 (#285) owed one "run under TSan once S13-T6 has merged", and its close recorded it as
+  waiting for the null device. S13-T6 (#286, Dec 18) put every editor case on the null device and
+  TSan, but no such case is in `EditorAppTests.cpp`; only `BackgroundTasksTests.cpp` covers
+  `cancelAll` on the board. Found at S13-T6's close. **Trigger:** the next card that touches the
+  editor's shutdown or the task board.
 - #prio/low · **An unindexed `Triangle.temesh` still stops the editor**: S13-T12 (#272) made the
   startup load log and open empty when an unindexed `Startup.tescene` exists, through
   `checkNewAssetPath`. `EditorApp::createAsset` still asserts on that check, so a
