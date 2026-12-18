@@ -184,9 +184,9 @@ calls came from the card, not the design above.
   mesh index and name, and the default settings, then one slot over all its indices, named after
   its material or `Slot <material index>`. The import writes through `Mesh::write`, so it could
   not keep writing meshes without a slot once the reader refused them.
-- **Closing waits for running imports**, in `EditorApp::shutdown()`, so a large import holds the
-  close until assimp returns. The destructor waits too, but too late for a job's log lines,
-  which wake main through a virtual call ([[Known Issues]] D9).
+- **Closing cancels every create, then waits for it**, in `EditorApp::shutdown()` and in the
+  destructor (S13-T9, #285). A create stops at its next report, so a large import holds the close
+  for at most the assimp read in progress (§ *A create's progress*).
 
 ### The import's streams
 
@@ -759,9 +759,17 @@ what is being read or written. The board, the toasts and the window are [[Editor
 - **The end.** A failed create ends its task with the error its log line already gives. A
   success ends it after the job submits `RefreshAssetsCommand`, so the browser lists the files
   about when the toast says *Done*.
-- **Cancel joins later**, as its own card. The report points are where a cancel is seen, and
-  `ProgressHandler::Update` returning false stops a read. A cancelled create removes its claimed
-  folder through `removeUnfinishedFolder`, as a failed one does.
+- **Cancel** (built by S13-T9, #285 `b1f412d5`, Dec 18). Every report returns whether the task
+  goes on, and each report point is where a cancel is seen. A cancelled create removes its
+  claimed folder through `removeUnfinishedFolder`, as a failed one does, and ends with
+  `ProjectError::ImportCancelled`. A cancel after the last report (the root asset's *Writing*)
+  ends the create as succeeded. A sky writes nothing before `createSkyFile()`, so it has nothing
+  to remove.
+- **assimp's read cannot be stopped** (checked Dec 18 in assimp 6.0.5's source). Its
+  `UpdateFileRead` and `UpdatePostProcess` discard `Update`'s return, and `Importer::ReadFile`
+  calls them only around the importer and between post-processing steps. So a cancel during
+  *Reading* is seen by a report right after `ReadFile` returns, before the folder is claimed, and
+  the editor's close waits at most for one read (Miguel, Dec 18, S13-T9 `/card-start`).
 
 ### A create's progress as built
 
@@ -778,8 +786,7 @@ Miguel accepted as merged on Dec 15, with no reversal:
 - **A merged mesh bakes per node-mesh instance**, so `readMergedParts` walks the nodes first and
   reads the instances after.
 - **A sky reports two step starts**, Decoding at 0 and Encoding at 0.5, with no item per mip.
-- **assimp's "unknown" report (`Update(-1)`) is dropped**, and `Update` always returns true until
-  cancel (S13-T9).
+- **assimp's "unknown" report (`Update(-1)`) is dropped.**
 
 ### Dragging from the browser
 

@@ -105,37 +105,3 @@ and it stays disabled until that runtime exits. Two editors launched from one fo
 
 **Trigger:** any change that starts a second engine process or moves the runtime's working
 directory, or a card that reads the session log back.
-
-### D9: An editor destroyed during an import races the import's log lines
-
-`EditorApp::~EditorApp()` waits for running imports, but the destructor has already rewritten
-the object's vptr when the wait starts. A job that logs meanwhile wakes main through the console,
-a virtual call on the app, so the job's read of the vptr races the destructor's write. TSan
-reported it on the Linux leg of #194, and the test that reached it was deleted instead of
-fixed. `shutdown()` waits first, so it is safe.
-
-**Silent because no normal path reaches it.** `App::run()` calls `shutdown()` whenever `init()`
-completed, and an import starts only from the asset browser's menus, while the simulation runs
-(the startup import went with S11-T21, #230). Only a caller
-that skips `shutdown()` reaches the race: a test that bootstraps an editor and destroys it, or a
-new entry point. Outside TSan it is undefined behaviour with no symptom.
-
-`apps/editor/src/EditorApp.cpp:80-86` at `4992a1c5`.
-
-**Fix:** not decided. The job could stop logging through the app before the app dies, or the
-editor's imports could be owned by a member destroyed before the app's virtual calls end.
-
-**TSan is the only detector, and it is off for editor tests for now.** From S11-D5's merge until
-the null render device lands (designed by S12-D4 on Dec 7, card 3 of its cut for Sprint 13), a
-test that bootstraps an editor is `[gpu]`, and TSan does not run `[gpu]`. A new test that
-reaches this race would go unreported. That card brings 42 app cases back under TSan, so it may
-be the first run to report this race.
-
-**Trigger:** the next change to how `EditorApp` starts or stops imports, or any test that
-destroys an editor without `shutdown()`. Card 1 of S12-D5's cut for Sprint 13 replaces the
-import batches with a task board whose reports wake main the same way, and card 3 of that cut,
-which cancels a task, carries the fix ([[2026-11 Sprint 12 - Renderer Groundwork]]).
-
-**The trigger fired with S13-T7 (#274 `4992a1c5`, Dec 15).** The task board wakes main through the same
-virtual call as the console, so a job's progress report is a second way into this race. The fix
-is still S13-T9's.

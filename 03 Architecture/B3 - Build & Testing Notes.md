@@ -808,7 +808,7 @@ their bodies ([[Renderer - Design]] § *The null device*):
 
 So the null device takes 52 cases out of `[gpu]` and leaves 59. Until it lands, no Windows leg,
 no TSan run and no lane run reaches any of the 111. That includes every editor case that
-bootstraps, which matters for [[Known Issues]] D9.
+bootstraps, so the close-cancels case S13-T9 owes runs under TSan only once the null device lands.
 
 **The counts above are Dec 7's and have grown since** (checked Dec 18 at engine `7a282c67`):
 Sprint 13 added `[gpu]` cases, so `EditorAppTests.cpp` holds 45 of 49 and `RenderDeviceTests.cpp`

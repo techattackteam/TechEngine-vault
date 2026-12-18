@@ -11,8 +11,6 @@ kanban-plugin: board
 
 ## Sprint 13: finishing Fri Dec 18
 
-- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · finish Dec 18; its close goes into Sprint 13's note
-- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · after S13-T6 · finish Dec 18; its close goes into Sprint 13's note
 
 
 ## Story A: Asset edit path and transactions
@@ -49,6 +47,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · finish Dec 18; its close goes into Sprint 13's note
 
 
 ## 👀 Review / Demo
@@ -56,8 +55,8 @@ kanban-plugin: board
 - [ ] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h · PR #284 (`S14-T1/camera-path-evaluator`), green on Linux; Miguel accepts or reverses the 10 *Decisions I took* in the PR, starting with `easing` being stored now
 
 
-
 ## ✅ Done: Sprint 14
+
 
 
 

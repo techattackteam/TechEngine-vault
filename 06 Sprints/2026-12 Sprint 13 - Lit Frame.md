@@ -190,23 +190,32 @@ progress*, S12-D5's cut.
   get toasts and the rest are counted, the next oldest moves up when a toast closes, a done entry
   is removed 3 seconds after main first drew it, and a failed one stays until it is dismissed.
   Miguel's windowed check, on a Sponza create and on four creates at once. After S13-T7.
-- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · **finishing Fri Dec 18**,
+- [x] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 5-7h · **finishing Fri Dec 18**,
   after S13-T6 and before Sprint 14 opens ·
-  done: each toast and window row has a cancel button. A report returns whether the task goes on,
-  `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
-  and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
-  no longer holds the close until assimp returns. [[Known Issues]] D9 is fixed and deleted.
-  **Added Dec 16 (Miguel):** `TaskState` (`apps/editor/src/edit/tasks/BackgroundTasks.hpp:14`)
-  becomes `Submitting`, `Running`, `Cancelling`, `Succeeded`, `Failed` and `Cancelled`, owned by
-  `BackgroundTasks`, whose transition functions refuse an illegal transition. An entry stays
-  `Submitting` until its batch is stored, so neither a removal nor the shutdown wait can see it
-  without its batch
+  done: **the states (added Dec 16, Miguel):** `TaskState`
+  (`apps/editor/src/edit/tasks/BackgroundTasks.hpp:14`) becomes `Submitting`, `Running`,
+  `Cancelling`, `Succeeded`, `Failed` and `Cancelled`, owned by `BackgroundTasks`, whose one move
+  function refuses a move that [[Editor - Design]] § *The task states* does not list. An entry
+  stays `Submitting` until `start()` stores its batch. A `finish()` that arrives first is held and
+  applied then, so neither `remove()` nor the shutdown wait can see an entry without its batch
   ([[2026-12-16 TechEngine Code and Architecture Review#R06 Job lifetime versus notification lifetime|Review R06]]).
-  A toast's visibility stays the task list's own, apart from the task's state.
-  Tests: a cancel during the read and one during the encode both leave no folder, and the close
-  cancels a running create, run under TSan; a job that finishes before `start()` stores its batch
-  is still waited on, and an illegal transition is refused. Its `/card-start` re-weighs it,
-  because the states make it larger. After S13-T8 and S13-T6.
+  `isRunning()` counts every task that has not ended, and `TaskList` and the task widget ask the
+  task whether it has ended. A toast's visibility stays the task list's own, apart from the
+  task's state. **The cancel:** each toast and window row of a running task has a cancel button. A report
+  returns whether the task goes on, and a cancelled create removes its claimed folder and ends as
+  cancelled through `ProjectError::ImportCancelled`. A cancel during *Reading* takes effect when
+  assimp's `ReadFile` returns, before the folder is claimed, because assimp 6.0.5 discards
+  `ProgressHandler::Update`'s return (Miguel, Dec 18, at `/card-start`).
+  A cancelling toast reads *Cancelling* with no button, and a cancelled one reads *Cancelled* and
+  closes after 3 seconds, as *Done* does. Closing the editor cancels every task before it waits,
+  so the close waits at most for the read in progress, not for the whole create. [[Known Issues]] D9 is fixed
+  by its decided fix and deleted. Tests: an entry is submitting while `start()` registers it and
+  running once `start()` returns; a job that finishes before `start()` stores its batch is still
+  waited on; an ended task refuses a second end; a cancel during the read and one during the
+  encode both leave no folder; a cancel after the last report ends as succeeded; the close
+  cancels a running create, run under TSan once S13-T6 has merged. *Re-weighed at `/card-start`
+  (Dec 18): 5-7h, from the states, 10 report sites, the D9 fix and the toast states.* After
+  S13-T8 and S13-T6.
 
 ### Story D: The renderer shows its cost (🤖 Claude)
 
@@ -456,8 +465,26 @@ below on Dec 18; the design notes they link hold the decisions.
 - **S13-T17** · #283 (`7a282c67`), Dec 17: the sky lights the scene through a prefiltered cube
   and SH.
 - **S13-D3** · Dec 18: Sprint 14's note, written with the Q1 2027 `/product-review`.
-- **Finishing Fri Dec 18**, after the rollover and before Sprint 14 opens: S13-T6, then S13-T9.
-  Each one's `/card-close` adds its line here. **Dropped:** S13-P1.
+- **S13-T9** · #285 (`b1f412d5`), Dec 18: cancel a background task, on a board that owns six task
+  states; [[Known Issues]] D9 fixed and deleted. Story C is done.
+  - **One clause had no referent:** "`ProgressHandler::Update` stops assimp's read". assimp 6.0.5
+    discards that return, so a cancel during *Reading* takes effect when `ReadFile` returns
+    ([[Content Pipeline - Design]] § *A create's progress*). `/card-start` also settled the move
+    table ([[Editor - Design]] § *The task states*) and D9's fix, and re-weighed the card from
+    2-3h to 5-7h.
+  - **Review caught before merge:** a `start()` that deadlocked on its own lock; `report()`
+    refusing a submitting task, which would have cancelled creates at random; every cancelling
+    task ending as cancelled whatever its job returned; a cancelled create running on into the
+    success path, where the sky read an empty `records`; a merged mesh leaving its folder; and
+    the missing cancel button. `~EditorApp`'s own `cancelAll()` was added after the last review.
+  - **Unverified:** the close-cancels case at `EditorApp` level waits for S13-T6 to run under
+    TSan, and no windowed cancel of a large create is recorded.
+  - *Retro:* it merged before S13-T6, against the order. The states were split into an S13-T18
+    and folded back the same day, because the split rode inside an "accept all four". The squashed
+    commit reads "Cancel background task", with no card ID, and the PR has no review conversation
+    and no *Verification* section, so this entry comes from the session, the PR and the diff.
+- **Finishing Fri Dec 18**, after the rollover and before Sprint 14 opens: S13-T6. Its
+  `/card-close` adds its line here. **Dropped:** S13-P1.
 - **The demo:** Sponza and MetalRoughSpheres seen lit in the editor at S13-T5, and the sky seen
   behind the scene at S13-T14. No before-and-after capture exists.
 

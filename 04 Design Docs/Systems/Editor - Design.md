@@ -111,7 +111,8 @@ message. This note says how those messages are shaped.
 | Shortcuts are data on their panel | A panel declares each shortcut as a chord, a scope and an action (`Panel::addShortcut`), the way it declares style vars. `Panel::draw` runs them through `ImGui::Shortcut` after `Begin` and before `onDraw`, and only while the panel is visible, so a hidden tab's shortcuts never fire. There are two scopes: Focused (the panel or a window inside it has focus) and Global. A hover scope waits for a shortcut that needs one, because ImGui has no hover route. Shortcuts that belong to no panel, such as Ctrl+S, are in `PanelsManager`'s own list. ImGui drops a letter chord with no modifier while a text field is active and matches modifiers exactly, so an action checks only its own state. A shortcut with a visible label, such as a tooltip or a menu item, names its chord in one constant that both read. ImGui's per-item `SetNextItemShortcut` is not used: it would split shortcuts between widgets and lists, and its tooltip flag is still beta in 1.93. | Miguel, 2026-12-08 (S12-T10 `/card-start`) |
 | Background tasks report to a board | A job that runs for the editor (a create, for now) registers an entry on one `BackgroundTasks` board, reports its steps there and finishes it. Main copies the board each frame, and a report wakes main once until main copies it, as the console does. The board replaces `m_importBatches` as the list of running jobs. Progress never goes through the snapshot, so a step costs no publish. | Miguel, 2026-12-08 (S12-D5), § *Background tasks* |
 | Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written, how long the task has run, and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5); the elapsed time Miguel, 2026-12-15 (S13-T8), § *The task toasts and window as built* |
-| A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5), § *The task toasts and window* |
+| A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A cancelled task does the same with *Cancelled*. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5); cancelled Miguel, 2026-12-18 (S13-T9 `/card-start`), § *The task toasts and window* |
+| A task's states are the board's | `BackgroundTasks` owns six states and refuses any move its table does not list. An entry is `Submitting` until its batch is stored, so nothing waits on an entry without its batch. A cancel is a request: the job ends the task, and one that never reaches another report point ends as succeeded or failed. | Miguel, 2026-12-16 and 2026-12-18 (S13-T9 `/card-start`), § *The task states* |
 
 ## Threads and channels
 
@@ -622,12 +623,14 @@ Design]] § *A create's progress*. The board is built (§ *Background tasks as b
 - **It replaces `m_importBatches`.** `shutdown()` waits for every batch the board holds, and the
   delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:48`). The batch
   list never shrank during a session; an entry leaves the board once main has shown its end.
-- **The wake has D9's race.** A job that reports while `~EditorApp` runs calls into the app
-  through its vptr, as a job's log line does ([[Known Issues]] D9). `shutdown()` waits first, so
-  only a path that skips it reaches the race.
-- **Cancel is its own card**, after the toasts: a cancel button on each toast and window row, a
-  report that returns whether the task goes on, and a close that cancels every task before it
-  waits. That card fixes D9.
+- **The wake reads no vptr.** The board's and the console's wake lambdas call
+  `ClientApp::wakeMainThread()` by its qualified name, so a job that reports or logs while
+  `~EditorApp` runs no longer races the destructor's vptr write (S13-T9, #285 `b1f412d5`, which
+  fixed and deleted Known Issues D9).
+- **Cancel** (S13-T9, #285 `b1f412d5`, Dec 18): each running task's toast and window row has a
+  cancel button, a report returns whether the task goes on, and `shutdown()` cancels every task
+  before it waits. `~EditorApp` cancels before its own wait too, so a test that destroys an editor
+  waits for one assimp read at most, not a whole create. The states are § *The task states*.
 
 ## Background tasks as built
 
@@ -648,6 +651,25 @@ merged on Dec 15, with no reversal:
   batch before erasing it: `finish()` is not the job's last instruction, and `waitForAll()` cannot
   see a batch whose entry is gone.
 
+## The task states
+
+Decided at S13-T9's `/card-start` on 2026-12-18 with Miguel, from the six states he added on
+Dec 16 after Review R06. S13-T9 builds all six. Unity's `Progress` API has the same split between running, a cancel request, and
+three ends.
+
+| From | Moves to |
+|---|---|
+| `Submitting` | `Running`, once `start()` stores the batch. A `finish()` that arrives first is held, and `start()` applies it right after. A cancel is refused. |
+| `Running` | `Cancelling`, `Succeeded` or `Failed` |
+| `Cancelling` | `Cancelled`, when the job ends with `ProjectError::ImportCancelled`. `Succeeded` or `Failed`, when the job ended without reaching another report point: a create that wrote all its files is not a cancelled one. |
+| `Succeeded`, `Failed`, `Cancelled` | Nothing. A report or a second end is refused. |
+
+- **A refused move changes nothing and is quiet.** A job's tail may still report after its end
+  (§ *Background tasks as built*), so a refusal is not a programmer error.
+- **Ended means `Succeeded`, `Failed` or `Cancelled`.** `remove()` refuses every other state, so
+  it cannot erase a `Submitting` entry and wait on a batch it never had. `isRunning()` is true
+  for every other state, so a delete is refused while a create is submitting or cancelling.
+
 ## The task toasts and window
 
 - **The toasts** sit in the main viewport's bottom-right corner, stacked upward, the oldest task
@@ -664,6 +686,9 @@ merged on Dec 15, with no reversal:
   it. No timer wakes main, so main asks for its own frames (`requestMainFrame`) while a *Done*
   toast is up. A failed task keeps its toast and its row, with the error, until the user closes
   it. The console keeps the job's log line either way.
+- **Cancel** (decided 2026-12-18, built by S13-T9, #285). A running task's toast and row have a cancel button. A
+  cancelling task reads *Cancelling* with no button, and a cancelled one reads *Cancelled* and
+  closes after about 3 seconds, as *Done* does.
 - **Which task gets a toast is `edit/` logic**, testable without ImGui: the order, the three,
   the count and the 3 seconds, measured from the frame main first drew the end. `ui/` only draws.
 
