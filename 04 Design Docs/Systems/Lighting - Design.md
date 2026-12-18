@@ -11,7 +11,9 @@ components and `SkyLight`)
 zones are built (S13-T1, #267, `ea44f329`, Dec 11; § *The image as built*), and so is the
 surface (S13-T3, #269, `98ce54e6`, Dec 12; § *The surface as built*), and so is the lit model
 with the sun (S13-T4, #270, `180dc00a`, Dec 12; § *The lit model as built*), and so are the local
-lights (S13-T5, #273, `ef5c069e`, Dec 14; § *The local lights as built*). The sky is not.
+lights (S13-T5, #273, `ef5c069e`, Dec 14; § *The local lights as built*), and so is the sky: its
+background (S13-T14, #282, `0bbd3f1e`, Dec 17) and its light (S13-T17, #283, `7a282c67`, Dec 17;
+§ *The sky as built*).
 **ADRs:** [[ADR-029 - Materials, surfaces and lobes]] §2 §6 ·
 [[ADR-028 - Render device seam and frame packets]] §5 ·
 [[ADR-013 - Profiler (Tracy-backed instrumentation)]] §8, amended 2026-12-08
@@ -52,7 +54,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Spot light units | I = Φ / (2π(1 − cos θ)), with θ the component's outer half angle, so a narrower cone is brighter, as in Unreal. Frostbite's Φ / π was turned down. | Miguel, Dec 8 |
 | Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
-| Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) is its own card, shared with `Camera` and `SkyLight` ([[Backlog]]). | Miguel, Dec 12 (S13-T4 `/card-start`) |
+| Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) landed with S13-T14, shared with `Camera` and `SkyLight` ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | Miguel, Dec 12 (S13-T4 `/card-start`) |
 | Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
 | Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction; how a mesh's matrix is interpolated stays open ([[Renderer - Design]] § *Open questions*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
@@ -62,6 +64,15 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The scene view's exposure | The scene view takes the main camera's exposure, or 0 when the scene has no main camera, so lighting judged in the scene view matches the game view. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | The sky | A `SkyLight` component, as Unreal names it. It holds the sky image, an intensity scale and *Draw as background*, on by default. A scene has at most one active `SkyLight`, kept the way the main camera is kept. | Miguel, Dec 8 |
 | The sky's prefilter | At load, on the GPU, into an `Rgba16F` cubemap: one pass turns the equirect image into a cube, then each mip is filtered for a roughness by filtered importance sampling, and the same work yields 9 spherical harmonic coefficients for the diffuse. The device gains cubemaps and render targets of one face and one mip level. | S12-D6, Dec 8; § *The sky* |
+| The prefilter's source | A source cube that lives as long as the renderer, about 4 MB, created with the output cube and reused by every bake. Freeing it after a bake was the first call, reversed by Miguel on Dec 17: destroying it makes its bindless handle non-resident while queued bake passes may still read it, which is undefined, and the sky code has no frame fence to wait on. One pass per face fills its mip 0 from the equirect image through `equirectUv`, then the device's `generateMipmaps` builds its box-filtered chain, so the prefilter reads it with § *The sky's formulas*' Ωp unchanged. The output cube's own mips cannot be the source, because they hold the prefiltered result. Reading the image's import mips instead was turned down: its Ωp would change with latitude, a formula no source gives. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The SH sum without compute | One fragment pass into a 9 × 1 `Rgba16F` texture. Fragment i sums Y_i × L × the texel's solid angle over the source cube's 16 × 16 mip, which holds box-filtered radiance, not a prefiltered one, and stores the sum pre-convolved with the cosine lobe (§ *The sky's formulas*). The forward pass reads the 9 texels. A CPU sum was turned down, because it stalls on the read-back and puts the basis in both C++ and GLSL. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The bake's shaders | `.terenderer` version 7 gains `skyCubeShader`, `skyPrefilterShader` and `skyShShader`, one per pass, as `dfgShader` and `skyShader` arrived. The bake reruns when any of them arrives, as the DFG table does, and when the active `SkyLight`'s image changes. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The cube's mips | 256² at mip 0, down to 16 × 16, so five mips with the last one at roughness 1. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| Bright samples in the prefilter | Each prefilter sample is compressed before it is averaged, as Filament's runtime prefilter does: luminance up to 1024 passes unchanged, and above it is squeezed smoothly towards 16384 (Karis 2013, *Tone mapping*). The prefilter takes 1024 samples a texel, Filament's default. A sun painted into the image lit rough surfaces as a whorl of spots, because the few samples that hit it outweighed all the others; compression trades part of that sun's energy on rough surfaces for a smooth result. Mip 0 is one fetch and is not compressed, so a mirror shows the sun at full brightness. This reverses the card's "this card adds no clamp" for the prefilter only: the background, mip 0 and the SH are not compressed. | Miguel, Dec 17 (S13-T17, after the bake showed the pattern) |
+| The sky and occlusion | The surface's occlusion multiplies both of the sky's terms, the diffuse and the specular, and never a direct light (§ *The surface's formulas*). Frostbite's specular occlusion is a later upgrade. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The background stays on the image | The background keeps sampling the 2D equirect image. A 256² mip 0 would give about 256 pixels across a 90° view. Both go through `equirectUv`, so they agree. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The background draws in Lit only | The *Sky* pass runs before the forward pass, only in the Lit view mode, scaled by the `SkyLight`'s intensity and the camera's exposure; every other mode keeps the clear colour. The sky ignores its entity's transform, and the image's centre column faces −Z. | S13-T14 (#282), Dec 17 |
+| A sun inside the sky image | Left to the user: paint it out, or use a sky without one. The image field's tooltip says so. The background, mip 0 and the SH keep it at full strength; only S13-T17's prefilter compresses it on rough surfaces (*Bright samples in the prefilter*). | S13-T14 (#282), Dec 17 |
 | GPU zones | They land with the lit pass's first card, one per render pass. The GL device opens a zone in `beginRenderPass` and closes it in `endRenderPass`, on a static source-location record that the pass's call site declares and its description carries, so every zone name is a literal (ADR-013 §6). The null device skips them by ignoring that field. The grid and the shapes draw inside the view's pass, so they share its zone. | Miguel, Dec 8; the device as the owner, Dec 11 (S13-T1 `/card-start`); ADR-013 §8, amended 2026-12-08 |
 | The order | The image and the zones, then the surface, then the lit model with the sun, then local lights, then the sky. The clusters stay E2b's. | Miguel, Dec 8 |
 | The surface comes first | The forward pass reads every input of the standard material (ADR-029 §7) before any light uses them, and view modes show each input. Khronos's MetalRoughSpheres and normal tangent test models are the test scenes: fixed materials across the whole metallic and roughness grid, under lights that the inspector already edits live. | Miguel, Dec 8 |
@@ -104,7 +115,9 @@ Each formula below was checked against its source on Dec 8 (§ *Sources*).
   result is FssEss × radiance + Fms × (1 − Ess) × irradiance. The paper calls it exact for a
   uniform sky and poor for narrow lights, which is why the lights use Turquin's form. Its
   listing also swaps F0 for a roughness-dependent Fresnel, kS = F0 + (max(1 − roughness, F0) − F0)
-  × (1 − NoV)⁵, in FssEss; Eq. 16 uses F0. The sky card picks one and says which.
+  × (1 − NoV)⁵, in FssEss. The engine uses F0, Eq. 16's form, because the table's red and green
+  were integrated with Schlick from F0 and the lights' compensation uses F0 too (Miguel, Dec 17,
+  S13-T17 `/card-start`).
 - **Roughness has a floor of 0.045** before any lobe reads it (§ *Decided: the lit model*).
 
 ## The surface's formulas
@@ -136,7 +149,7 @@ formats are [[Content Pipeline - Design]] § *Texture import*'s.
 Built by S13-T3 (#269, `98ce54e6`, Dec 12), by § *The surface's formulas* and the rows *Two
 structs, not one*, *Emissive's unit* and *A data view's byte*.
 
-- **The files.** `evaluateSurface` (`engine/assets/client/shaders/StandardSurface.glsl`) is the
+- **The files.** `evaluateSurface` (`engine/assets/client/shaders/surface/StandardSurface.glsl`) is the
   standard surface. `Surface.glsl` holds both structs and `toShadingInputs`. `Forward.frag.glsl`
   includes the surface directly, because no program assembly exists yet (ADR-029 §5).
 - **A missing texture is skipped by its handle**, never sampled: the factor stands alone, the
@@ -318,13 +331,13 @@ Built by S13-T1 (#267, `ea44f329`, Dec 11), by § *Decided: lights, the image an
 
 ```mermaid
 flowchart LR
-    I["Sky image<br/>2D RGB9E5, equirect"] -->|"SkyLight names it"| C["Equirect to cube<br/>one pass per face"]
+    I["Sky image<br/>2D RGB9E5, equirect"] -->|"SkyLight names it"| C["Source cube<br/>one pass per face,<br/>then generateMipmaps"]
     C --> M["Specular mips<br/>filtered importance sampling,<br/>one roughness per mip"]
-    C --> H["9 SH coefficients<br/>cosine-convolved"]
+    C -->|"16 × 16 mip"| H["9 SH coefficients<br/>cosine-convolved,<br/>a 9 × 1 texture"]
     M --> A["Ambient term"]
     H --> A
     T["DFG table"] --> A
-    C --> BG["Background<br/>if Draw as background"]
+    I --> BG["Background<br/>if Draw as background"]
 ```
 
 - **When:** at load and whenever the `SkyLight`'s image changes. E3's moving sun reruns the
@@ -333,7 +346,9 @@ flowchart LR
 - **The mips:** at least 256² for mirror-like surfaces (Frostbite). Mip = perceptual roughness
   × the last mip (Filament). Each texel's sample picks its source mip from the sample's solid
   angle, Ωs = 1/(N × pdf) (Colbert and Křivánek), so 32 samples suffice where plain importance
-  sampling needs about a thousand (Frostbite uses 32; Karis's reference code uses 1024).
+  sampling needs about a thousand (Frostbite uses 32; Karis's reference code uses 1024). That holds
+  for a sky without a sun: with one, the bake uses Filament's 1024 and compresses each sample
+  (§ *Decided*, *Bright samples in the prefilter*).
 - **The SH:** 9 coefficients, with an average error under 3% for any sky (Ramamoorthi and
   Hanrahan 2001). They are pre-convolved with the cosine lobe, as Filament does.
 - **Cubemaps, not equirect mips:** all of Unreal, Frostbite and Filament store cubes, and an
@@ -341,8 +356,8 @@ flowchart LR
   reason Colbert and Křivánek gave for avoiding them.
 - **Intensity:** the sky's luminance in cd/m² is the image's value times the `SkyLight`'s
   scale, as in Unreal.
-- **[[Known Issues]] D11** (a cut-short `.hdr` imports as a black sky) fires with the sky card,
-  which carries its fix.
+- **A cut-short `.hdr` is refused at import** (S13-T14, #282), flat or run-length, so it no
+  longer becomes a partly black sky. It was [[Known Issues]] D11, now deleted.
 
 ## The sky's formulas
 
@@ -355,22 +370,69 @@ Checked on Dec 8 against Karis 2013, Frostbite's Listing 19 and Ramamoorthi and 
   divides by the total NoL.
 - **The source mip of a sample** (Frostbite Listing 19, after Colbert and Křivánek):
   pdf = D × NoH / (4 × LoH), Ωs = 1 / (N × pdf), Ωp = 4π / (6 × w²) for a cube face of w²
-  texels, and mip = clamp(0.5 × log2(Ωs / Ωp), 0, last mip). Filament adds one mip as a bias.
-  Frostbite stops the chain above 8 × 8 to avoid cube filtering faults.
+  texels, and mip = clamp(0.5 × log2(Ωs / Ωp) + 1, 0, last mip). The + 1 is Filament's K = 4
+  (§ 9.2.2): each footprint covers four times the sample's solid angle, so neighbouring samples
+  overlap. Without it, the S13-T17 bake showed the Hammersley pattern as petals and rings around a
+  bright sun (Miguel, Dec 17). The bias removed most of it; a faint whorl stayed on rough spheres.
+  The source chain goes down to 1 × 1, as Filament's does; cutting it at 8 × 8 made the pattern
+  worse.
+- **A random azimuth per texel** (Cranley and Patterson 1976): each prefiltered texel turns its
+  Hammersley set around the normal by an angle from a PCG3D hash of its coordinates and face, so
+  the leftover pattern becomes even noise instead of a whorl that follows the tangent frame. It
+  changes no energy. A sun still showed through as even grain, which the compression in
+  § *Decided*, *Bright samples in the prefilter*, answers (Miguel, Dec 17).
 - **The SH basis** (Eq. 3), for a unit direction (x, y, z): Y00 = 0.282095;
   (Y11, Y10, Y1−1) = 0.488603 (x, z, y); (Y21, Y2−1, Y2−2) = 1.092548 (xz, yz, xy);
   Y20 = 0.315392 (3z² − 1); Y22 = 0.546274 (x² − y²).
 - **The coefficients** (Eq. 10): L_lm = Σ L(texel) × Y_lm(direction) × the texel's solid angle,
   over the cube.
-- **The irradiance** (Eq. 13), with c1 = 0.429043, c2 = 0.511664, c3 = 0.743125,
-  c4 = 0.886227 and c5 = 0.247708: E(n) = c1 L22 (x² − y²) + c3 L20 z² + c4 L00 − c5 L20
-  + 2c1 (L2−2 xy + L21 xz + L2−1 yz) + 2c2 (L11 x + L1−1 y + L10 z). The cosine convolution is
-  inside the constants.
-- **The paper's z is up.** The engine's y is up, so the sky card maps the axes once, in one
-  place, and tests it.
-- **A known answer to test against:** the paper's Figure 2 lists the nine RGB coefficients of
-  three light probes, Grace Cathedral among them, "for checking the correctness of
-  implementations".
+- **The pre-convolution** (Eq. 8): the texture stores Â_l × L_lm, with Â0 = π, Â1 = 2π/3 and
+  Â2 = π/4, in the order L00, L1−1, L10, L11, L2−2, L2−1, L20, L21, L22. The irradiance is then
+  E(n) = Σ texel_i × Y_i(n) with the same basis, and the sky's diffuse divides it by π (Miguel,
+  Dec 17, S13-T17 `/card-start`). Filament also stores the convolved coefficients.
+- **The irradiance** (Eq. 13) is the same sum written out, which checks the Â values: with
+  c1 = 0.429043, c2 = 0.511664, c3 = 0.743125, c4 = 0.886227 and c5 = 0.247708,
+  E(n) = c1 L22 (x² − y²) + c3 L20 z² + c4 L00 − c5 L20 + 2c1 (L2−2 xy + L21 xz + L2−1 yz)
+  + 2c2 (L11 x + L1−1 y + L10 z). For example, c4 = Â0 × Y00.
+- **The paper's z is up.** The engine's y is up, so `Sh.glsl` writes the basis with the engine's
+  y in the paper's z, and both the projection and the irradiance read that one basis. Any
+  consistent assignment gives the same irradiance, so the mapping only names the coefficients;
+  the test of a sky lit from +Y checks that `equirectUv` and the cube's directions agree.
+- **Grace Cathedral is not a test.** The paper's Figure 2 lists the nine RGB coefficients of
+  three light probes "for checking the correctness of implementations", but the probe is an
+  angular map, so the test would need a conversion of its own, and its file would live in the
+  repo (Miguel, Dec 17, S13-T17 `/card-start`).
+
+## The sky as built
+
+Built by S13-T14 (#282, `0bbd3f1e`, Dec 17) and S13-T17 (#283, `7a282c67`, Dec 17), by § *The sky*, § *The sky's formulas* and the Dec 17
+rows in § *Decided*.
+
+- **The background** (S13-T14): `FrameRenderer::drawSky` draws one full-screen triangle into the
+  view's HDR target before the forward pass, which then loads the colour instead of clearing it.
+  It samples the 2D image through `equirectUv` at lod 0, in its own *Sky* GPU zone.
+- **The owner.** `SkyLighting` (`engine/client/src/render/SkyLighting.cpp`) holds the source cube,
+  the output cube, the 9 × 1 SH texture and the three bake programs, which `FrameRenderer::prepare`
+  hands it on every shader upload. `prepare` calls `update` each frame, and it bakes when the
+  active sky light's image texture is not the one last baked. A bake that cannot create its
+  textures is not tried again until the image or the bake shaders change, so it logs once.
+- **The passes.** *Sky source* (six draws), *Sky prefilter* (thirty, one per level and face) and
+  *Sky SH* (one) each draw a full-screen triangle into one level and one face, and each opens a GPU
+  zone. The shaders are under `shaders/sky/`; `SkyBake.glsl` holds their uniforms and GL's face table.
+- **The cube pass's lod** comes from the image's v footprint alone. The longer of the two axes
+  over-blurred the poles and smeared a high sun into a lumpy blob.
+- **The image's height arrives as a uniform**, in `SkyBakeUniforms::sourceSize`, from
+  `GpuCopy::textureHeight`. `textureSize` on a bindless `sampler2D` crashed Mesa's shader compiler
+  under zink and failed every Linux GPU test (`929fbc7c`); no engine shader queries a bindless
+  texture's size.
+- **The forward pass** reads the cube and the SH only when the packet's active sky light names the
+  image last baked (`FrameRenderer::writeViewUniforms`), and `lightSky` in `Forward.frag.glsl` adds
+  the term.
+- **Tests:** eight `[gpu][sky]` cases: the background, the SH of a uniform sky and of a sky lit from
+  above, the cube's face axes, a white furnace, image changes, occlusion, and a sun at the zenith
+  that leaves no pattern. The furnace reads two pixels of a flat face, not spheres.
+- **Seen in a window:** MetalRoughSpheres lit by the sky alone; the sun's sample pattern was found
+  in Nsight. Not seen: the bake's GPU zones in Tracy, so its cost at 1024 samples is unmeasured.
 
 ## Shadows
 
@@ -422,9 +484,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
   tangent before it builds the frame. MikkTSpace's own notes, read from memory and not checked,
   ask for the raw interpolated vectors so the result matches the tools that bake the maps. The
   two differ slightly on smooth meshes. Owner: whoever first sees NormalTangentTest in a window.
-- **A sun inside the sky image.** An HDR image that contains the sun counts it twice beside a
-  `DirectionalLight`. Paint it out, clamp it at import, or leave it to the user. Owner: the sky
-  card.
 - **Which cone boundaries a spot light accepts.** The intensity floors the outer angle at 0.5°
   (`engine/client/src/render/LightList.hpp:31`), but the cone's scale floors cos inner − cos
   outer at 0.001 (`LightList.cpp:66-68`). So an outer angle under about 2.56° lights its own axis
@@ -438,7 +497,7 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 ## References
 
 - The forward stages the lit model card rewrites:
-  `engine/assets/client/shaders/Forward.frag.glsl`, `ForwardCommon.glsl`, and the structs it
+  `engine/assets/client/shaders/forward/Forward.frag.glsl`, `ForwardCommon.glsl`, and the structs it
   reads in `Surface.glsl`.
 - The light components: `engine/core/include/TechEngine/core/components/light/`.
 - The view targets: `engine/client/src/render/ViewTargets.cpp:111` (`Rgba8` today).

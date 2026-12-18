@@ -106,24 +106,6 @@ and it stays disabled until that runtime exits. Two editors launched from one fo
 **Trigger:** any change that starts a second engine process or moves the runtime's working
 directory, or a card that reads the session log back.
 
-### D11: A flat `.hdr` cut short after its header imports as a black sky
-
-A Radiance file whose pixel data is missing or cut short, and stored flat rather than
-run-length encoded, decodes without an error: stb_image fills the missing pixels with zeros
-and returns the image. *Import image...* then writes a valid `RGB9E5` texture that is partly
-or wholly black. Logged in #203's description, not fixed.
-
-**Silent because the file is valid.** Every check after the decode passes, the texture loads,
-and nothing in the editor draws a sky until R1.
-
-`apps/editor/src/assets/import/ImageDecoder.cpp:70-74` at `25c93a4b`.
-
-**Fix:** not decided. The decoder could compare the bytes a flat image needs against the bytes
-after the header before calling stb_image.
-
-**Trigger:** R1's sky card, the first code that draws the image, or the next change to
-`ImageDecoder`.
-
 ### D9: An editor destroyed during an import races the import's log lines
 
 `EditorApp::~EditorApp()` waits for running imports, but the destructor has already rewritten

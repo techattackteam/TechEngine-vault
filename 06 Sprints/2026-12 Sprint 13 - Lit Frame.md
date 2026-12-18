@@ -17,7 +17,8 @@ Drafted by S12-D3's `/sprint-prep` and S12-D6 on Dec 8 ([[2026-11 Sprint 12 - Re
 Groundwork]] § *Sprint 13's cut*), checked by S12-P3 on Dec 9 ([[2026-12-09 09-07 Auto Run]]),
 and fitted on Dec 11 ([[2026-12-11 Sprint 12 Retrospective]]). The prep's goal also held the asset
 edit path design; Miguel moved it to Sprint 14 at the fit, with the sky's three cards, then brought
-L6 and L7 back the same day. L8, the sky as image-based light, stays for Sprint 14.
+L6 and L7 back the same day. L8, the sky as image-based light, stayed for Sprint 14 until Miguel
+pulled it forward on Dec 17 as S13-T17.
 
 ## Artifact gate
 
@@ -46,7 +47,8 @@ L6 and L7 back the same day. L8, the sky as image-based light, stays for Sprint 
 ### Story A: Lighting (Miguel)
 
 From [[Lighting - Design]], cut by S12-D6 as L1 to L8. L1 to L5 are S13-T1 to S13-T5, L6 and L7
-are S13-T13 and S13-T14, and L8 moved to Sprint 14.
+are S13-T13 and S13-T14. L8 moved to Sprint 14 at the fit and came back as S13-T17 on Dec 17
+(Miguel), when the sprint had a slot left.
 
 - [x] **S13-T1** · The HDR image and GPU zones · P1 · 🟢 Deep · 4-6h ·
   done: each view's colour target is `Rgba16F`, single-sampled, and the forward pass scales by
@@ -111,16 +113,35 @@ are S13-T13 and S13-T14, and L8 moved to Sprint 14.
   makes the null device keep cubemaps in its slot tables. Tests: a face and a mip rendered and
   read back (`[gpu]`), and the null device's handles and misuse checks headless. Nothing in this
   sprint draws through a cubemap yet; L8 is the first user, in Sprint 14.
-- [ ] **S13-T14** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S13-T14** · `SkyLight` and the sky background · P1 · 🟠 Moderate · 2-3h ·
   done: `SkyLight` in `core/components/`, registered in both apps, names the sky texture and holds
   an intensity scale and *Draw as background* (on). A scene has at most one active `SkyLight`,
   kept the way the main camera is, and extraction puts it in the packet. With the flag on, the
   view draws the image behind the opaque pass, scaled by the intensity and the exposure. The
-  background samples the 2D equirect image, because the cube is built by L8 in Sprint 14, which
+  background samples the 2D equirect image, because the cube is built by S13-T17, which
   decides whether the background moves to it. It answers *A sun inside the sky image*
   ([[Lighting - Design]] § *Open questions*). [[Known Issues]] D11 is fixed and deleted. Shows
   itself: a GPU zone on the background pass. Tests: the one-active rule, extraction, and D11's
   cut-short file refused. After S13-T1, S13-T11 and S13-B1.
+- [x] **S13-T17** · The sky lights the scene · P1 · 🟢 Deep · 4-6h ·
+  done: at load and whenever the `SkyLight`'s image changes, the image becomes an `Rgba16F`
+  cubemap of at least 256² per face, through `Equirect.glsl`'s `equirectUv`, the one place the
+  image's axes are mapped, so the cube and the background agree. Each mip is prefiltered for one
+  roughness by filtered importance sampling (32 samples, mip = perceptual roughness × the last
+  mip), and the chain stops above 8 × 8. The same work yields 9 cosine-convolved SH coefficients,
+  with the paper's z-up mapped to the engine's y-up in one place. In the Lit view mode the
+  forward pass adds the sky's ambient term, scaled by the `SkyLight`'s intensity: the specular
+  through Fdez-Agüera's split from the DFG table, and the diffuse as albedo × the table's blue ×
+  the SH irradiance / π ([[Lighting - Design]] § *The sky*, § *The sky's formulas*). A scene with
+  no active `SkyLight` adds no ambient term. An image that holds the sun lights the scene a
+  second time beside the sun light; S13-T14 left that to the user, so this card adds no clamp.
+  Its `/card-start` settles how the SH coefficients are summed without compute, whether the
+  prefilter's shaders join `.terenderer` as the sky background's did, where the surface's
+  occlusion applies, whether the background moves to the cube, and whether the paper's Grace
+  Cathedral coefficients become a test. Shows itself: a GPU zone on each prefilter pass. Tests:
+  the SH of a uniform sky, the SH of a sky lit only from +Y (the axis mapping), and a white
+  furnace capture of spheres from smooth to rough under a uniform grey sky, against a numerical
+  integral of the lobes. After S13-T4, S13-T13 and S13-T14.
 
 ### Story B: The null device (Miguel)
 
@@ -235,9 +256,9 @@ progress*, S12-D5's cut.
 
 - [ ] **S13-D3** · Prepare Sprint 14 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 14's goal and draft cut into this sprint note. The cut carries
-  what this fit moved: L8, the sky as image-based light ([[2026-11 Sprint 12 - Renderer
-  Groundwork]] § *Sprint 13's cut: the cards*), and the asset edit path design, which is the [[Backlog]]'s
-  *Design the asset edit path* (Miguel, Dec 11). It runs in week 2, Tuesday to Thursday, so a
+  what this fit moved: the asset edit path design, which is the [[Backlog]]'s *Design the asset
+  edit path* (Miguel, Dec 11). L8 left the carry when it came back as S13-T17 (Dec 17); the cut
+  carries S13-T17 only if it has not finished. It runs in week 2, Tuesday to Thursday, so a
   weekday fire follows it: planned for **Tue Dec 22**, because Dec 24 is Christmas Eve.
 - [ ] **S13-P1** · Check Sprint 14's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 14's cut in this note against the design notes, the code, the
@@ -304,7 +325,7 @@ of another type stops the process*
 ([[2026-12-16 TechEngine Code and Architecture Review#R05 Cache history changes type validation|Review R05]]).
 Miguel's triage counts it a direct fix. It uses lane time, so none of Miguel's cards moves.
 
-- [ ] **S13-T16** · A typed request for an asset of another type fails the same way, loaded or
+- [x] **S13-T16** · A typed request for an asset of another type fails the same way, loaded or
   not · P3 · 🤖 Auto ·
   done: a `ResourceCache::request<T>` for an id whose file holds another type returns
   `ReadError::BadMagic`, the code a reload already returns when an asset's kind changed, whether
@@ -327,7 +348,8 @@ Miguel's triage counts it a direct fix. It uses lane time, so none of Miguel's c
 
 **Sprint 13's order:** S13-T11 → S13-T12, S13-T7 and S13-T6. S13-T10 → S13-T1. S13-T1 and S13-T2
 → S13-T3 → S13-T4 → S13-T5, and S13-T10 → S13-T5. S13-T7 → S13-T8 → S13-T9, and S13-T6 → S13-T9.
-S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 → S13-T14.
+S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 → S13-T14. S13-T4, S13-T13
+and S13-T14 → S13-T17.
 
 ## 🤖 Lanes
 
@@ -356,8 +378,9 @@ S13-T1 and S13-T11 → S13-T14. S13-D1 → S13-D2. S13-D3 → S13-P1. S13-B1 →
 - [x] Every pass has a GPU zone, and the *Renderer* panel shows the stats record (S13-T1,
   S13-T10). The panel: Dec 11, `d8887e32`, #266. The zones: Dec 11, `ea44f329`, #267, in the
   code; no Tracy capture of them has been seen yet.
-- [ ] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
+- [x] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
+  The background: Dec 17, `0bbd3f1e`, #282, seen in the editor at EV 0.
 - [ ] The 52 cases run on the null device without `[gpu]` (S13-T6).
 - [x] The cinematics brief and the camera paths design exist (S13-D1, S13-D2). Dec 17:
   [[Cinematics - Brief]] and [[Cinematics - Design]], with T9 cut into five cards (T9-1 to T9-5).
@@ -381,14 +404,14 @@ test harness. That adds about half a slot, which the drop order below absorbs.
   moves to Sprint 14.
 - **Fri Dec 11, before the sprint:** S13-D1 and S13-D2 touch only the vault, so they can run
   today and leave Monday's tree free for S13-T11.
-- **Drop order:** S13-T9, then S13-T8, then S13-T13, then S13-D2. S13-T13 has no user until
+- **Drop order:** S13-T17, back to Sprint 14, then S13-T9, then S13-T8, then S13-T13, then S13-D2. S13-T13 has no user until
   L8, so it can wait for Sprint 14 with it. *Proposed at the fit; Miguel reorders.*
 - **Suggested order:** Dec 11, S13-D1 and S13-D2. Mon Dec 14, merge S13-T11, then S13-T2.
   Tue Dec 15, review S13-T10 and S13-T12. Thu Dec 17, S13-T6. Fri Dec 18, S13-T1. Dec 19 or 20,
   S13-T3 and S13-T4. Mon Dec 21, S13-T5. Tue Dec 22, S13-D3. Then S13-T14, S13-T13, S13-T8 and
   S13-T9 as time allows.
-- **If a slot opens,** L8 (the sky lights the scene) is the first Sprint 14 card to pull
-  forward, after S13-T4, S13-T13 and S13-T14.
+- **A slot opened on Dec 17:** L8 (the sky lights the scene) came forward as S13-T17 (Miguel),
+  after S13-T4, S13-T13 and S13-T14. It adds one 🟢 slot, and it is the first card to drop.
 
 ## Sprint review (end)
 

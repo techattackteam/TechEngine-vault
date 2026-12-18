@@ -10,8 +10,9 @@ panels, and [[2026-10 Sprint 10 - Close E1]] closed it on Nov 14 (S10-T7). E2 is
 showcase needs (Miguel, Dec 8): [[2026-11 Sprint 11 - First Frame]] drew the first frame and
 built the asset browser, [[2026-11 Sprint 12 - Renderer Groundwork]] gave the renderer its shader
 files and debug tools, and [[2026-12 Sprint 13 - Lit Frame]] lights the scene with the sun and
-local lights, draws the sky image as the background and designs T9's camera paths. The sky as
-image-based light (L8) and the asset edit path design move to Sprint 14 (Dec 11). Phase 1's goals run from E1 to E13, with E2 split
+local lights, draws the sky image as the background and designs T9's camera paths. The asset edit
+path design moves to Sprint 14 (Dec 11). The sky as image-based light (L8) moved with it and came
+back into Sprint 13 on Dec 17. Phase 1's goals run from E1 to E13, with E2 split
 in two, about a month each, each ending in a demo and most in a showcase video ([[Channel]],
 [[Principles]] P4). Phase 2 is the game itself, TechAttack.
 

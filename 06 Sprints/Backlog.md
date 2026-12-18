@@ -465,6 +465,23 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/medium · **The null device owes `generateMipmaps`**: S13-T17 added it to `IRenderDevice`
+  (#283, Dec 17), and only `GlRenderDevice` implements it. The null device needs the call too: it
+  checks the handle, and has no contents to filter. **Trigger:** S13-T6.
+- #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
+  (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
+  image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a
+  daylight sky in the thousands, so all of it would be compressed, not only its sun. Found at
+  S13-T17's review (Dec 17). **Trigger:** the first sky image in physical units, or E3's moving sun.
+- #prio/low · **Textures have no debug names**: `TextureDescription` has no `debugName`, so Nsight
+  lists the sky cube and the SH texture by GL id only, while a buffer's name reaches
+  `glObjectLabel`. Found at S13-T17 (Dec 17), hunting the sun's sample pattern. **Trigger:** the
+  next GPU capture that has to find a texture.
+- #prio/low · **No view mode shows the sky's terms**: Lit adds the sky's specular and diffuse
+  together, and nothing shows the cube's reflection, the SH irradiance, or a cube mip drawn as the
+  background. The sun's sample pattern took Nsight to find (S13-T17, Dec 17). **Trigger:** the next
+  sky artifact, or E2's final image card.
+
 - #prio/low · **The pipeline has no depth bias**: `PipelineDescription` cannot offset depth, so
   the editor grid moves itself toward the camera by writing `gl_FragDepth` (`Grid.frag.glsl`),
   which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,
@@ -566,15 +583,6 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
-- #prio/high · **The editor keeps one flagged component per scene**: `Camera::main`,
-  `DirectionalLight::sun` (S13-T4) and `SkyLight`'s active flag (S13-T14) each allow one per
-  scene, but only the camera's editor half exists, and it is written for the camera alone:
-  `SetFieldCommand` finds the field by `CAMERA_MAIN_FIELD = 4`, `AddComponentCommand` unticks a
-  second camera, and `SceneAsset` warns on a load with two. One shared version covers all three.
-  Until it lands, two ticked suns behave like two main cameras: the first in hierarchy order wins
-  ([[Lighting - Design]] § *Decided*, *Which light is the sun*). Split from S13-T4 at its
-  `/card-start` (Miguel, Dec 12). **Trigger:** S13-T14 starts, because its `SkyLight` needs it.
-
 - #prio/low · **An unindexed `Triangle.temesh` still stops the editor**: S13-T12 (#272) made the
   startup load log and open empty when an unindexed `Startup.tescene` exists, through
   `checkNewAssetPath`. `EditorApp::createAsset` still asserts on that check, so a
@@ -633,8 +641,7 @@ groups are kept, because they show where future work will land.
   `MeshRenderer`'s mesh as field 0 with its slots after it
   (`apps/editor/src/ui/panels/InspectorPanel.cpp:47-52`,
   `apps/editor/src/edit/scene/InspectorCommands.cpp:31`). A field inserted earlier in either
-  `visit` would make those edits change another value. The camera's `CAMERA_MAIN_FIELD` (`:33`)
-  belongs to *The editor keeps one flagged component per scene*. Found by
+  `visit` would make those edits change another value. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R14 Positional inspector fields|Review R14]]
   (Dec 16). **Trigger:** the next change to `Transform`'s or `MeshRenderer`'s `visit`.
 - #prio/low · **Create a scene from the browser**: Miguel, Nov 23, during S11-T21. A new
