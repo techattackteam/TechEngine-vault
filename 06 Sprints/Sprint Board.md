@@ -9,6 +9,12 @@ kanban-plugin: board
 - [ ] Full backlog → [[Backlog]]
 
 
+## Sprint 13: finishing Fri Dec 18
+
+- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · finish Dec 18; its close goes into Sprint 13's note
+- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · after S13-T6 · finish Dec 18; its close goes into Sprint 13's note
+
+
 ## Story A: Asset edit path and transactions
 
 - [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h
@@ -40,12 +46,6 @@ kanban-plugin: board
 
 - [ ] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h · Tue Dec 29
 - [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only · not before S14-D3 is in Done
-
-
-## Story F: Carried from Sprint 13
-
-- [ ] **S14-T10** · The null device · P2 · 🟢 Deep · 4-6h · was S13-T6
-- [ ] **S14-T11** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · was S13-T9 · after S14-T10
 
 
 ## 🔨 In Progress

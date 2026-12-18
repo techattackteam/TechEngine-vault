@@ -779,7 +779,7 @@ Miguel accepted as merged on Dec 15, with no reversal:
   reads the instances after.
 - **A sky reports two step starts**, Decoding at 0 and Encoding at 0.5, with no item per mip.
 - **assimp's "unknown" report (`Update(-1)`) is dropped**, and `Update` always returns true until
-  cancel (S13-T9, carried as S14-T11).
+  cancel (S13-T9).
 
 ### Dragging from the browser
 

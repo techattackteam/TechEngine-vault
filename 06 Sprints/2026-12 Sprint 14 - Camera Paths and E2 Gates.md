@@ -32,9 +32,8 @@ ambient occlusion to E3.
 - **Showcase:** none for E2. The Dec 18 `/product-review` moved the first public showcase to E3
   ([[Channel]] § *Decided*, [[Principles]] P4 amended).
 - **[[Known Issues]]:** **D13** (*dependency added after an upload never reaches render*) is
-  answered inside `S14-D1`. **D9** stays open: S13-T9 did not finish in Sprint 13, so it carries
-  as `S14-T11`, which fixes and deletes it. `S14-T10` may be the first run to report D9's race
-  under TSan. **D12** and **D16** are untouched.
+  answered inside `S14-D1`. **D9** closed with S13-T9 (verify at Sprint 13 close). **D12** and
+  **D16** are untouched.
 - **[[Backlog]] entries pulled (5):** *Design the asset edit path* (`S14-D1`, carried from
   Sprint 13), *Textures have no debug names* (`S14-T6`), *The scene view's exposure is invisible*
   (`S14-T7`), *Rules across two fields of a component* paired with [[Lighting - Design]]'s R18
@@ -197,48 +196,9 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   candidate 🤖 Claude features. It decides nothing. **Not before `S14-D3` is in Done**: a fire
   before that leaves it in To Do.
 
-### Story F: Carried from Sprint 13 (Miguel)
-
-Neither card merged before Sprint 13 closed early on Dec 18, and no PR was open for either. Both
-carry with their Sprint 13 text; only the IDs and the dependencies changed.
-
-- [ ] **S14-T10** · The null device · P2 · 🟢 Deep · 4-6h · *(was S13-T6)* ·
-  done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
-  and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
-  exes pass GL. A null client opens its window on the null platform and loads no GL.
-  `ImGuiBridge` skips ImGui's OpenGL backend on a null client. `RecordingImGuiHook` stops
-  querying GL, and its context check moves into the contract case `RenderThreadTests.cpp:37`. The
-  cases in [[B3 - Build & Testing Notes]] § *The interim* (52 at Dec 7; Sprint 13 added more, so
-  its `/card-start` recounts the table) run on the null device and lose `[gpu]`, and that table
-  records it. The window cases that use no GL run on the null platform and lose `[gpu]` too,
-  which closes the window's GL-version entry. It also adds the null device's half of S13-T1's
-  GPU zones and S13-T10's debug names (ignored), S13-T13's cubes (slot tables, the headless
-  handle and misuse cases) and S13-T17's `generateMipmaps` (moved from the [[Backlog]] at the Dec 18 rollover). Tests: the
-  null device's handles, misuse checks and 60 Hz frames, and a headless `ClientApp` case showing
-  that an empty packet pool holds no upload back (`exchangeUploads()` runs before
-  `acquirePacket()` in `ClientApp::publishFrame`). The cases will run on Windows and under TSan
-  for the first time, so expect failures nobody has seen, [[Known Issues]] D9's race among them;
-  each one is fixed or logged, never tagged `[gpu]` again to hide it. It changes `EditorApp.cpp`
-  and `RuntimeApp.cpp`, as `S14-T2`, `S14-T4` and `S14-T9` do; whichever lands second rebases.
-- [ ] **S14-T11** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · *(was S13-T9)* ·
-  done: each toast and window row has a cancel button. A report returns whether the task goes on,
-  `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
-  and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
-  no longer holds the close until assimp returns. [[Known Issues]] D9 is fixed and deleted.
-  `TaskState` (`apps/editor/src/edit/tasks/BackgroundTasks.hpp:14`) becomes `Submitting`,
-  `Running`, `Cancelling`, `Succeeded`, `Failed` and `Cancelled`, owned by `BackgroundTasks`,
-  whose transition functions refuse an illegal transition. An entry stays `Submitting` until its
-  batch is stored, so neither a removal nor the shutdown wait can see it without its batch
-  ([[2026-12-16 TechEngine Code and Architecture Review#R06 Job lifetime versus notification lifetime|Review R06]]).
-  A toast's visibility stays the task list's own, apart from the task's state. Tests: a cancel
-  during the read and one during the encode both leave no folder, and the close cancels a running
-  create, run under TSan; a job that finishes before `start()` stores its batch is still waited
-  on, and an illegal transition is refused. Its `/card-start` re-weighs it, because the states
-  make it larger. After `S14-T10`.
-
 **Sprint 14's order:** `S14-D1` → Story A2 (cut mid-sprint or Sprint 15). `S14-D2` → Story B2
 (cut mid-sprint). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
-`S14-D3` → `S14-P1`. `S14-T10` → `S14-T11`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
+`S14-D3` → `S14-P1`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
 
 ## 🤖 Lanes
 
@@ -267,25 +227,21 @@ carry with their Sprint 13 text; only the IDs and the dependencies changed.
       cards are cut (`S14-D2`, plus implementation cards pulled in after `S14-D2` closes).
 - [ ] The four backlog cards (`S14-T6` to `S14-T9`) land cleanly with headless tests, and every
       🤖 Claude PR's *Decisions I took* list is accepted or reversed.
-- [ ] The carried cards land: the interim's cases run on the null device without `[gpu]`
-      (`S14-T10`), and a background task can be cancelled, with D9 deleted (`S14-T11`).
 - [ ] Sprint 15's draft cut is in this note (`S14-D3`), and `S14-P1`'s check has run on it.
 
 ## Capacity note
 
 Miguel's committed cards before mid-sprint cuts: **2 🟢** (`S14-D1`, `S14-T4`) and **5 🟠**
 (`S14-D2`, `S14-T2`, `S14-T3`, `S14-T8`, `S14-D3`), about **5.5 attended slots**, plus ~2h of
-lane PR review. **The Sprint 13 carry-over adds 1 🟢 and 1 🟠** (`S14-T10`, `S14-T11`, Dec 18
-rollover), so about **7 attended slots** in all, before any Story A2 or B2 pull-in.
+lane PR review.
 
 - **Holiday schedule (Dec 19 – Jan 1):** Miguel has extra time off the day job over the
   holidays, while keeping Dec 24–25 and Dec 31–Jan 1 protected for family and rest. The extra
   deep slots are deliberately left open for the **unsized build stories unlocked by `S14-D1` and
   `S14-D2`** (Story B2 anti-aliasing implementation first, then the opening cards of Story A2
   live material editing).
-- **Drop order (if capacity tightens):** `S14-T5` (Should), then `S14-T11` (P3, carried), then
-  Story A2 mid-sprint pull-ins (defer to Sprint 15), then `S14-T10` (P2, carried), then `S14-T8`.
-  The two carried cards' places were proposed at the Dec 18 rollover; Miguel reorders.
+- **Drop order (if capacity tightens):** `S14-T5` (Should), then Story A2 mid-sprint pull-ins
+  (defer to Sprint 15), then `S14-T8`.
 - **Suggested order:** Sat/Sun Dec 19–20: `S14-D1` and `S14-D2` (vault-only while `S14-T1` runs
   in the lane on Mon Dec 21). Mon Dec 21: review/merge `S14-T1`, start `S14-T2` or first AA
   build card from `S14-D2`. Tue–Wed Dec 22–23: `S14-T2`, `S14-T3`, review `S14-T7` / `S14-T6`.

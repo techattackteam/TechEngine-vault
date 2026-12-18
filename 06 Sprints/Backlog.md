@@ -437,6 +437,9 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/medium · **The null device owes `generateMipmaps`**: S13-T17 added it to `IRenderDevice`
+  (#283, Dec 17), and only `GlRenderDevice` implements it. The null device needs the call too: it
+  checks the handle, and has no contents to filter. **Trigger:** S13-T6.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a
@@ -662,7 +665,7 @@ groups are kept, because they show where future work will land.
   state each; an import gets one only if its middle states can be observed, cancelled or resumed
   (his sketches are in [[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
   R08's fix landed as S13-T15 (#279, Dec 17); a create's refused refresh (R07)
-  stays here. S13-T9 brings in the task states (Miguel, Dec 16); it carries into Sprint 14 as S14-T11.
+  stays here. S13-T9 brings in the task states (Miguel, Dec 16).
 - #prio/low · **The Euler cache is untested**: `InspectorPanel::syncEuler` holds a small state
   machine that no test reaches while it is private to the panel. It waits for the exact
   quaternion it sent in Local mode, and within 1e-4 per component in World mode (S10-T6, #188). Moving it into a class in `edit/` would make it testable. Found at S9-T17;

@@ -149,8 +149,8 @@ are S13-T13 and S13-T14. L8 moved to Sprint 14 at the fit and came back as S13-T
 From [[Renderer - Design]] § *The null device*, card 3 of S12-D4's cut. Cards 1 and 2 landed in
 Sprint 12 as S12-T16 and S12-T17.
 
-- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · **moved to Sprint 14 as S14-T10**
-  (Dec 18, not started) ·
+- [ ] **S13-T6** · The null device · P2 · 🟢 Deep · 4-6h · **finishing Fri Dec 18**, after the
+  rollover and before Sprint 14 opens ·
   done: the null device, by [[Renderer - Design]] § *The null device*. `ClientApp`, `EditorApp`
   and `RuntimeApp` take GL or null in their constructors and pass it to `Client::start`, and both
   exes pass GL. A null client opens its window on the null platform and loads no GL.
@@ -190,8 +190,8 @@ progress*, S12-D5's cut.
   get toasts and the rest are counted, the next oldest moves up when a toast closes, a done entry
   is removed 3 seconds after main first drew it, and a failed one stays until it is dismissed.
   Miguel's windowed check, on a Sponza create and on four creates at once. After S13-T7.
-- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · **moved to Sprint 14 as
-  S14-T11** (Dec 18, not started) ·
+- [ ] **S13-T9** · Cancel a background task · P3 · 🟠 Moderate · 2-3h · **finishing Fri Dec 18**,
+  after S13-T6 and before Sprint 14 opens ·
   done: each toast and window row has a cancel button. A report returns whether the task goes on,
   `ProgressHandler::Update` stops assimp's read, and a cancelled create removes its claimed folder
   and ends as cancelled. Closing the editor cancels every task before it waits, so a large source
@@ -388,7 +388,7 @@ and S13-T14 → S13-T17.
 - [x] The scene view draws the sky image behind the scene from a `SkyLight` (S13-T14), and the
   device creates and renders into cubemaps (S13-T13). The cubemaps: Dec 16, `f1315f3b`, #278.
   The background: Dec 17, `0bbd3f1e`, #282, seen in the editor at EV 0.
-- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6). **Not met:** carried as S14-T10.
+- [ ] The 52 cases run on the null device without `[gpu]` (S13-T6). **Open at the rollover:** S13-T6 finishes on Dec 18.
 - [x] The cinematics brief and the camera paths design exist (S13-D1, S13-D2). Dec 17:
   [[Cinematics - Brief]] and [[Cinematics - Design]], with T9 cut into five cards (T9-1 to T9-5).
 - [x] Every 🤖 Claude PR's *Decisions I took* list is accepted or reversed, and the reversals are
@@ -424,7 +424,7 @@ test harness. That adds about half a slot, which the drop order below absorbs.
 ## Sprint review (end)
 
 Closed early on Fri Dec 18: the goal was met on Dec 17 (S13-T14 and S13-T17), and 19 of 22 cards
-closed. The full Done entries, with their decisions and retro notes, were folded into the lines
+had closed at the rollover. The full Done entries, with their decisions and retro notes, were folded into the lines
 below on Dec 18; the design notes they link hold the decisions.
 
 - **S13-T10** · #266 (`d8887e32`), Dec 11: the renderer's stats panel and GL debug groups
@@ -456,7 +456,8 @@ below on Dec 18; the design notes they link hold the decisions.
 - **S13-T17** · #283 (`7a282c67`), Dec 17: the sky lights the scene through a prefiltered cube
   and SH.
 - **S13-D3** · Dec 18: Sprint 14's note, written with the Q1 2027 `/product-review`.
-- **Moved to Sprint 14:** S13-T6 as S14-T10 and S13-T9 as S14-T11. **Dropped:** S13-P1.
+- **Finishing Fri Dec 18**, after the rollover and before Sprint 14 opens: S13-T6, then S13-T9.
+  Each one's `/card-close` adds its line here. **Dropped:** S13-P1.
 - **The demo:** Sponza and MetalRoughSpheres seen lit in the editor at S13-T5, and the sky seen
   behind the scene at S13-T14. No before-and-after capture exists.
 

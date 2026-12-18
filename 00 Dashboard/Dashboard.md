@@ -8,9 +8,9 @@
 | | |
 |---|---|
 | **Quarter** | 2027 Q1 (Jan-Mar): [[2027-Q1]] *(Sprint 14 crosses in from [[2026-Q4]])* |
-| **Sprint** | [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] *(Dec 19 - Jan 1)*, planned early on Fri Dec 18 after Sprint 13 closed a week ahead of schedule with 19 of 22 cards ([[2026-12-18 Sprint 13 Retrospective]]). |
+| **Sprint** | [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] *(Dec 19 - Jan 1)*, planned early on Fri Dec 18. Sprint 13 closes a week ahead of schedule: 19 of 22 cards at the rollover, with S13-T6 and S13-T9 finishing on Dec 18 ([[2026-12-18 Sprint 13 Retrospective]]). |
 | **Sprint goal** | Build T9 camera paths end to end, settle E2's two remaining design gates (the asset edit path and edit transactions, and anti-aliasing), and land their first unlocked build cards, plus targeted renderer and core backlog polish. |
-| **Current focus** | Day-1 Design cards for Miguel: `S14-D1` (the asset edit path and edit transactions) and `S14-D2` (anti-aliasing research and design). Ready for the weekday lane: `S14-T1` (`CameraPath` components and evaluator, 🤖 Claude), `S14-T7` (the scene view's EV100 readout, 🤖 Auto) and `S14-T6` (texture debug names, 🤖 Auto). Carried from Sprint 13: `S14-T10` (the null device) and `S14-T11` (cancel a background task, which fixes [[Known Issues]] D9). Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]], [[Lighting - Design]]. |
+| **Current focus** | **Today, Fri Dec 18:** finish Sprint 13's S13-T6 (the null device), then S13-T9 (cancel a background task, which fixes [[Known Issues]] D9). **From Sat Dec 19**, the day-1 Design cards for Miguel: `S14-D1` (the asset edit path and edit transactions) and `S14-D2` (anti-aliasing research and design). Ready for the weekday lane: `S14-T1` (`CameraPath` components and evaluator, 🤖 Claude), `S14-T7` (the scene view's EV100 readout, 🤖 Auto) and `S14-T6` (texture debug names, 🤖 Auto). Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]], [[Lighting - Design]]. |
 | **Top blocker** | None for the goal. The lane's routine still owes its paste ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*). |
 | **Next milestone** | Close **E2 · First renderer** on an internal demo. The first public showcase moved to **E3**, with ambient occlusion, at the Dec 18 `/product-review` ([[Channel]] § *Decided*, [[Principles]] P4). |
 | **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), each ending in a demo, with public showcases from E3 on; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31 and 2026-12-18. |
@@ -223,9 +223,9 @@ Recently locked. Full set in [[ADR Index]]:
 ## Health check (2026-12-18)
 
 - **Delivery:** Sprint 13 met its goal on Dec 17, day 6, and closed a week early with 19 of 22
-  cards. S13-T6 and S13-T9 carry as S14-T10 and S14-T11; S13-P1 was dropped.
+  cards at the rollover. S13-T6 and S13-T9 finish on Dec 18, before Sprint 14; S13-P1 was dropped.
 - **Evidence:** the first *Definition of Done* line's before-and-after captures were never taken.
-  Only one of 18 engine PRs has a review, and eight PR bodies still carry the AI footer.
+  Only one of 18 engine PRs has a review. The client adds its footer to every PR body it opens.
 - **Sustainability:** work landed on six of seven days, including a planned day off and the
   relaxed day. Miguel's own read was not recorded; Dec 24-25 and Dec 31-Jan 1 are protected.
 - **Artifact health:** reconciled against `7a282c67` on Dec 18, with no hub drift. The last full
