@@ -8,7 +8,7 @@ Decided 2026-10-23, Miguel as product owner.
 
 | Kind | What it shows | When |
 |---|---|---|
-| **Showcase** | One engine system, as it lands (the renderer, voxel terrain, networking), in a scene shaped like the [[Reference Game]] | **About one a month.** Each engine goal on the [[Roadmap]] ends in a demo, and in a showcase when it has something worth a cinematic; never two goals in a row go without one ([[Principles]] P4, 2026-10-31). |
+| **Showcase** | One engine system, as it lands (the renderer, voxel terrain, networking), in a scene shaped like the [[Reference Game]] | **About one a month, starting with E3.** E1, E2 and E2b each end in an internal demo; from E3 on, each goal gets a public showcase when it has something worth a cinematic, and never two goals in a row go without one ([[Principles]] P4, amended 2026-12-18). |
 | **Devlog** | A TechAttack stage, showing the game grow and the engine carrying it | One per stage, in Phase 2 |
 | **Short** | Something fun or surprising a system just did | Any time; informal and outside the plan |
 
@@ -36,13 +36,14 @@ Each showcase's outline lives in `01 Product/Showcases/`, written with `/showcas
 |---|---|---|---|
 | | | | |
 
+## Decided
+
+| Question | Answer | Date |
+|---|---|---|
+| Where the first public showcase launches | **E3**, not E2. The first video must show a very strong renderer: E2 has no shadows and no ambient occlusion, while E3 brings the physically based sky, a moving sun, dynamic sun shadows and ambient occlusion. E2 and E2b end in internal demos, and P4 is amended accordingly. | 2026-12-18, `/product-review` |
+| Ambient occlusion in E3 | Ambient occlusion joins E3's scope alongside the sky, moving sun and sun shadows ([[Roadmap]], [[Capability Map]] § *Renderer*, [[Renderer - Brief]]). | 2026-12-18, `/product-review` |
+
 ## Open questions
 
 - The channel's name, and whether it is TechEngine's or Miguel's.
 - Whether showcases are narrated, captioned or both.
-- **Whether the first showcase moves from E2 to E3** (Miguel, Dec 8, at S12-D6). He wants the
-  first video to show a very strong renderer, and E2 has no shadows and no ambient occlusion,
-  while E3 brings the sky, a moving sun and shadows. E2 and E2b would end in internal demos or in
-  nothing. It needs P4's amendment ("never two goals in a row go without" a showcase), and it
-  settles what E3's video carries and whether ambient occlusion joins E3. Trigger: the
-  `/product-review` before the Dec 26-27 `/sprint-plan`.

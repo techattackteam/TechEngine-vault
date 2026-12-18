@@ -17,10 +17,13 @@ and [[Technical Lead Charter]].
   everyone.
 - **P3 · What before how.** A system's capability brief comes before its first ADR. An ADR with
   no requirements is decided by taste.
-- **P4 · Show it, or it is not done.** Every Phase 1 goal ends in a demo. It gets a public
-  showcase when it has something worth a cinematic ([[Channel]]), and never two goals in a row
-  go without one. Something that cannot be shown is not a goal yet. Amended 2026-10-31, because
-  E1 ends in an internal demo.
+- **P4 · Show it, or it is not done.** Every Phase 1 goal ends in a demo. The first public
+  showcase launches at **E3** (shadows, atmospheric sky, moving sun and ambient occlusion), so
+  E1, E2 and E2b each end in an internal demo instead of a public video; from E3 on, each goal
+  gets a public showcase when it has something worth a cinematic ([[Channel]]), and never two
+  goals in a row go without one. Something that cannot be shown is not a goal yet. Amended
+  2026-10-31 for E1's internal demo, and amended 2026-12-18 at the Q1 2027 `/product-review` to
+  move the first public showcase from E2 to E3.
 - **P5 · General in shape, narrow in scope.** Build an engine feature in its general form when
   that costs the same, but only to the scope the reference game needs. The engine widens to
   general-purpose 3D later, from a base that already works.

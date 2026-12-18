@@ -3,14 +3,14 @@
 **Map:** [[Capability Map]] § *Renderer*
 **Goals:** E2 and E2b (R1), with T4 import on E2's critical path and T3 viewport tools alongside; then E3, E4, E7 and E8.
 Surface shaders in code come alongside E11, with scripting.
-**Status:** agreed (2026-10-30)
+**Status:** agreed (2026-10-30), amended 2026-12-18 (`/product-review`)
 **Feeds:** R1's two renderer ADRs, the frame and device seam (with lights and culling) and
 materials and shading models, and the renderer's design note.
 
 ## Who uses it
 
-- **Players:** see the world: materials, the sky and sun, local lights, and later shadows, fog,
-  water and bounced light.
+- **Players:** see the world: materials, the sky and sun, local lights, and later shadows, ambient
+  occlusion, fog, water and bounced light.
 - **Developers:** before the demo, only Miguel. They import models, edit materials and place
   lights in the editor, and later write surface shaders in code. Viewers watch the videos;
   nobody else gets a build before T5 packaging.
@@ -27,7 +27,7 @@ materials and shading models, and the renderer's design note.
 4. He exports and starts the runtime: the same image, with correct brightness and smooth edges.
 5. Alongside E11, he writes a surface shader in code for a scrolling conveyor belt, and a Script
    sets the belt's speed. The engine lights it like everything else, and it still works after E3
-   added shadows and E8 bounced light.
+   added shadows, ambient occlusion and E8 bounced light.
 
 ## Requirements
 
@@ -39,14 +39,15 @@ materials and shading models, and the renderer's design note.
 | **Must, goal not set** | glTF's common extras: clear coat, sheen and transmission. Postponed out of E2 on 2026-11-09 (§ *Decided*). | Whether Sponza and Bistro use them is not checked |
 | **Must, E2** | Lighting: a sun and a sky image that lights and reflects. No shadows. Shiny surfaces reflect only the sky. | Scenario 3 |
 | **Must, E2b** | Hundreds of local lights. | Scenario 3; E2 split on 2026-10-31 |
-| **Must, E2** | A finished image: correct brightness for a bright sky and dark corners, and smooth edges. | Scenario 4; a comparison video |
+| **Must, E2** | A finished image: correct brightness for a bright sky and dark corners, and smooth edges. | Scenario 4; internal demo and later E3 showcase |
 | **Must, E2** | Cut-out surfaces (leaves, fences, curtains) draw correctly. | Sponza |
-| **Must, E2b** | Hundreds of thousands of objects on screen, many of them copies of one model. The video shows a stress scene of copies of the reference models. | Scenario 3 |
+| **Must, E2b** | Hundreds of thousands of objects on screen, many of them copies of one model. The demo shows a stress scene of copies of the reference models. | Scenario 3 |
+| **Must, E3** | Dynamic sun shadows, physically based sky, moving sun with day and night, and ambient occlusion. | E3 is the first public showcase (2026-12-18, `/product-review`) |
 | **Must, alongside E11** | Developers write surface shaders in code, and the engine still lights them. A Script can set a material's values. A shader keeps working when the engine adds lighting features or the frame is replaced. | Scenario 5; `/triage` |
 | **Should, E2** | Glass draws correctly. | Cut first if E2 runs long |
 | **Should, E2b** | v1's test of a million cubes moving up and down on a grid runs at 60 fps; v1 reached 20 fps. It is also an end-to-end test of the ECS, the task graph and the renderer. | Miguel |
 | **Later** | A node-graph material editor, after the demo. Developers add their own passes, or replace the whole frame through the engine's device seam. | `/triage` |
-| **Won't, for now** | Shadows in E2 (they are E3's). Reflections of nearby objects in E2. | Keeps E2 to its goal |
+| **Won't, for now** | Shadows and ambient occlusion in E2 (both are E3's). Reflections of nearby objects in E2. | Keeps E2 to its goal |
 | **Won't, for now** | Ray tracing · VR · HDR displays · low-end PCs and mobile, all until after the demo. Lighting written by developers. Replacing the device layer. | This brief; `/triage` |
 
 ## Numbers
@@ -93,7 +94,8 @@ otherwise:
 
 ## Open questions
 
-None. The three owed to `/product-review` were settled on 2026-10-31 (§ *Decided*).
+None. The three owed to `/product-review` were settled on 2026-10-31, and the E3 showcase and
+ambient occlusion questions were settled on 2026-12-18 (§ *Decided*).
 
 ## Decided
 
@@ -118,8 +120,9 @@ None. The three owed to `/product-review` were settled on 2026-10-31 (§ *Decide
 | Developers before the demo | Only Miguel. | 2026-10-30 |
 | Objects on screen | Hundreds of thousands. Instanced rendering with multi-draw indirect, as v1 did, is a must from the beginning; the technique goes to the ADR as Miguel's starting point. | 2026-10-30 |
 | The million cubes | "In the v1 I did a million cubes going up and down on a grid that did 20 fps. It would be nice to try and have this test at 60 fps." Recorded as a Should. Miguel added: "this would be a good end to end test of the new task graph with the ECS implementation and renderer" ([[Backlog]] → cross-cutting). | 2026-10-30 |
-| How E2's video shows the count | Copies of the reference models in a stress scene. | 2026-10-30 |
+| How E2b's demo shows the count | Copies of the reference models in a stress scene. | 2026-10-30 |
 | The renderer's bar | P1's one exception: stand out among indie engines (Godot 4, Flax, Bevy, Stride), without competing with Unreal or Unity. Mesh LOD joins R7; particles stay out until Phase 2 is mapped. | 2026-10-31, `/product-review` |
 | E2's scene | Reference scenes are allowed until E5; from E5 on, every showcase is shaped like TechAttack ([[Reference Game]]). | 2026-10-31, `/product-review` |
 | The three extras leave E2 | Clear coat, sheen and transmission are postponed: "I feel for now we can post pone that part." E2 ships lit and unlit. This replaces the 2026-10-30 row *E2's shading models*. Transmission also needs the scene behind the surface, which E2's frame does not draw. No goal is set for them yet; [[ADR-029 - Materials, surfaces and lobes]] §3 says how a layer is added later. | 2026-11-09, S10-D7 |
 | E2's size | Split in two. E2 shows the models, materials, sun, sky and finished image; E2b shows hundreds of local lights and the stress scene. T4 is on E2's critical path. | 2026-10-31, `/product-review` |
+| First public showcase and ambient occlusion | The first public YouTube showcase moves from E2 to E3 (E2 and E2b end in internal demos), and ambient occlusion joins E3 alongside shadows, atmospheric sky and the moving sun. | 2026-12-18, `/product-review` |

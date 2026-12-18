@@ -6,31 +6,31 @@ system must support is in the [[Capability Map]], derived from the [[Reference G
 
 **Where we are:** the foundation chain (M0 to M6) is done; M6 closed on Oct 31 with Miguel's
 windowed run ([[2026-10 Sprint 09 - Close M6]]). Phase 1 has opened with E1: Sprint 09 built its
-panels, and [[2026-10 Sprint 10 - Close E1]] closed it on Nov 14 (S10-T7). E2 is in progress, and it runs for as long as its
-showcase needs (Miguel, Dec 8): [[2026-11 Sprint 11 - First Frame]] drew the first frame and
-built the asset browser, [[2026-11 Sprint 12 - Renderer Groundwork]] gave the renderer its shader
-files and debug tools, and [[2026-12 Sprint 13 - Lit Frame]] lights the scene with the sun and
-local lights, draws the sky image as the background and designs T9's camera paths. The asset edit
-path design moves to Sprint 14 (Dec 11). The sky as image-based light (L8) moved with it and came
-back into Sprint 13 on Dec 17. Phase 1's goals run from E1 to E13, with E2 split
-in two, about a month each, each ending in a demo and most in a showcase video ([[Channel]],
-[[Principles]] P4). Phase 2 is the game itself, TechAttack.
+panels, and [[2026-10 Sprint 10 - Close E1]] closed it on Nov 14 (S10-T7). E2 is in progress:
+[[2026-11 Sprint 11 - First Frame]] drew the first frame and built the asset browser,
+[[2026-11 Sprint 12 - Renderer Groundwork]] gave the renderer its shader files and debug tools,
+[[2026-12 Sprint 13 - Lit Frame]] lit the scene with the sun, local lights and sky IBL and
+designed T9's camera paths, and [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] builds T9's
+camera paths and settles E2's two remaining design gates (the asset edit path and anti-aliasing).
+On Dec 18, `/product-review` moved the first public showcase from E2 to **E3** and added ambient
+occlusion to E3, so E2 and E2b end in internal demos. Phase 1's goals run from E1 to E13, with E2
+split in two, about a month each, each ending in a demo and (from E3 on) a showcase video
+([[Channel]], [[Principles]] P4). Phase 2 is the game itself, TechAttack.
 
 ## Phase 1: the engine, one showcase a month
 
 Each goal is sized to about two sprints and is done when its demo runs and, if it has one, its
-showcase is out. **Needs** is the
-critical path; **Alongside** can run at the same time without blocking it, and is the natural
-source of 🤖 Claude features. **Map** names the [[Capability Map]] section whose deeper brief
-must exist before the goal's first ADR.
+showcase is out. **Needs** is the critical path; **Alongside** can run at the same time without
+blocking it, and is the natural source of 🤖 Claude features. **Map** names the
+[[Capability Map]] section whose deeper brief must exist before the goal's first ADR.
 
-| Goal | The showcase shows | Needs | Alongside | Map |
+| Goal | The demo or showcase shows | Needs | Alongside | Map |
 |---|---|---|---|---|
 | **E1 · Editor and export** ✅ Nov 14 | (internal demo, no video, 2026-10-25) Build a scene of named entities in the editor (hierarchy, inspector, a simple scene view), export it, and run it in the runtime | T1 · T2 | The renderer brief and ADR | Editor |
-| **E2 · First renderer** 🔨 since Nov 14 | Imported glTF reference models with physically based materials, lit by a sun and a sky image, with a finished image, in the runtime and the editor's scene view | R1, after the **two renderer ADRs** · T4 import · T9 camera paths (2026-11-27) | T3 viewport tools | Renderer, content pipeline, cinematics |
-| **E2b · Many lights, many objects** | Hundreds of local lights at night, and a stress scene of hundreds of thousands of copies of the reference models. Split from E2 on 2026-10-31 | R1's local lights and instanced drawing | The million cubes, a Should ([[Renderer - Brief]]) · built-in primitive meshes (2026-12-07, `/triage`) | Renderer, editor |
-| **E3 · Sky and light** | A physically based sky, a moving sun, day and night, dynamic sun shadows | R2 · R3 | T8 editor workflow | Renderer |
-| **E4 · Fog and god rays** | Volumetric fog and light shafts | R4 | The terrain brief and ADR | Renderer |
+| **E2 · First renderer** 🔨 since Nov 14 | (internal demo, no video, 2026-12-18) Imported glTF reference models with physically based materials, lit by a sun and a sky image, with a finished image and camera paths, in the runtime and the editor's scene view | R1, after the **two renderer ADRs** · T4 import · T9 camera paths (2026-11-27) | T3 viewport tools | Renderer, content pipeline, cinematics |
+| **E2b · Many lights, many objects** | (internal demo, no video, 2026-12-18) Hundreds of local lights at night, and a stress scene of hundreds of thousands of copies of the reference models. Split from E2 on 2026-10-31 | R1's local lights and instanced drawing | The million cubes, a Should ([[Renderer - Brief]]) · built-in primitive meshes (2026-12-07, `/triage`) | Renderer, editor |
+| **E3 · Sky and light** *(first public showcase)* | A physically based sky, a moving sun, day and night, dynamic sun shadows, and ambient occlusion (first showcase and AO decided 2026-12-18) | R2 · R3 | T8 editor workflow | Renderer |
+| **E4 · Fog and god rays** | Volumetric fog and god rays | R4 | The terrain brief and ADR | Renderer |
 | **E5 · Voxel terrain** | Editable voxel terrain, dig and place, smooth or blocky, voxel size per world | W1, after the **terrain ADR** | P1 parallel executor | World and terrain |
 | **E6 · Endless world** | A generated world with biomes and ores, streaming about 1 km around the viewer | W2 · the precision check ([[Reference Game]] § *Decided*) | T7 terrain tools | World and terrain |
 | **E7 · Water and trees** | Static water with reflections; trees and rocks across the biomes | R6 · R7 · W5 | | Renderer, world and terrain |
@@ -67,7 +67,7 @@ cite them. Order **within** a lane is real.
 | 🔧 **T8** · Editor workflow | Undo · more than one scene · reopening the last one ([[Editor - Brief]], 2026-10-31) | R1 · T2 | E3, alongside |
 | 🔧 **T9** · Camera paths | A camera flies a keyed path in the runtime · a timeline panel that sets the keys and their interpolation and plays the path in the game view · the path drawn as a line in the scene view ([[Capability Map]] § *Cinematics*, 2026-11-27) | R1 · T3 | E2 |
 | 🎨 **R1** · Renderer v0 | Device seam (F22) · meshes, shaders and physically based materials · camera · frustum culling · GPU zones per pass (from R2, 2026-12-08) | M6 · **two renderer ADRs** (2026-10-30, S9-D4): the frame and device seam, with lights and culling, which also decides whether a per-frame allocator is owed; and materials and shading models | E2 · E2b |
-| 🎨 **R2** · Render graph and lighting | Passes · lights and shadows · depth prepass · post (auto-exposure, bloom) | R1 | E3 |
+| 🎨 **R2** · Render graph and lighting | Passes · lights and shadows · ambient occlusion (2026-12-18) · depth prepass · post (auto-exposure, bloom) | R1 | E3 |
 | 🎨 **R3** · Sky and sun | Physically based atmosphere · a moving sun · day and night | R2 | E3 |
 | 🎨 **R4** · Volumetric fog | Volumetric fog · god rays | R3 | E4 |
 | 🎨 **R5** · Global illumination | Bounced light on a world that changes | R2 · W1 | E8 |
@@ -107,7 +107,7 @@ cite them. Order **within** a lane is real.
 ## Why this order
 
 - **The product decides (2026-10-23).** The [[Capability Map]] sets what each system supports,
-  and the [[Channel]] sets the rhythm: one showcase a month.
+  and the [[Channel]] sets the rhythm: one showcase a month, launching at E3 (2026-12-18).
 - **Editor first, then the renderer.** E1 is the work already understood; E2 is the first
   renderer, and every later showcase builds on it.
 - **Look before world.** Sky, light and fog (E3, E4) work on any scene, so they come before the
@@ -147,5 +147,6 @@ for R7, once the renderer's bar was raised ([[Principles]] P1).
 
 - **2026 Q3 (Jul-Sep)**: *Foundation and Direction* → [[2026-Q3]]
 - **2026 Q4 (Oct-Dec)**: *Close the Chain, Open the Lanes* → [[2026-Q4]]
-- **2027 Q1 and beyond**: a theme is written at the planning session that opens the quarter,
+- **2027 Q1 (Jan-Mar)**: *Finish the First Renderer, Launch the Channel* → [[2027-Q1]]
+- **2027 Q2 and beyond**: a theme is written at the planning session that opens the quarter,
   never earlier. A quarter gets a direction, not a feature list.
