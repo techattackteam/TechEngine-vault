@@ -27,7 +27,6 @@ kanban-plugin: board
 
 ## Story C: Camera paths
 
-- [ ] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h
 - [ ] **S14-T2** · Runtime playback and cut-aware camera interpolation · P1 · 🟠 Moderate · 2-3h · after S14-T1
 - [ ] **S14-T3** · Scene-view path visualizers and editor preview override · P1 · 🟠 Moderate · 2-3h · after S14-T1 and S14-T2
 - [ ] **S14-T4** · Timeline panel and inspector entity picker · P1 · 🟢 Deep · 4-6h · after S14-T3
@@ -53,6 +52,8 @@ kanban-plugin: board
 
 
 ## 👀 Review / Demo
+
+- [ ] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h · PR #284 (`S14-T1/camera-path-evaluator`), green on Linux; Miguel accepts or reverses the 10 *Decisions I took* in the PR, starting with `easing` being stored now
 
 
 
