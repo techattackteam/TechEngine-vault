@@ -25,6 +25,7 @@ redesigning the data model.
 | Interpolation | Centripetal Catmull-Rom (α = 0.5) with per-segment arc-length sampling for even speed, shortest-arc Slerp with optional horizon stabilization (`keepHorizonLevel`, on by default), clamped Catmull-Rom for FOV and exposure, plus `Linear` and `Step` (hard cut). | Miguel, 2026-12-17 (S13-D2) |
 | Hard cut handling | `Step` breaks spline continuity on both sides and sets a `cameraCut` flag on `FramePacket` so `PacketHistory` snaps instead of interpolating across the cut for one render frame. | Miguel, 2026-12-17 (S13-D2) |
 | Editor preview while Stopped | Non-dirtying preview override: the editor advances preview time on main and evaluates the path into the game view's camera during frame extraction without mutating the `Scene` or raising `editRevision`. | Miguel, 2026-12-17 (S13-D2) |
+| One active path per scene in the editor | `CameraPath` is registered with its flag (`registerComponent<CameraPath, &CameraPath::active>`), so the registry record's shared rule applies: ticking `active` clears it on every other path in the same edit, a path added while another is active starts cleared, and a load with several warns, with the first in hierarchy order winning. No helper is owed; S14-T1 registers the flag in both apps ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | S13-T14 (#282), Dec 17; closed Dec 18 |
 | E2 runtime playback start | Runtime starts paused at key 0 on the active path. `Space` starts or pauses playback; `R` resets to key 0 paused. Replaced by E11 scripting triggers later. | Miguel, 2026-12-17 (S13-D2) |
 
 ## Why a separate path entity
@@ -326,11 +327,6 @@ has capacity (target: Sprint 14 or 15). Every card fits one 2–6h session.
 
 ## Open questions
 
-- **One flagged `CameraPath` per scene in the editor:** toggling `CameraPath::active` on in the
-  inspector should clear `active` on other paths in the same scene, sharing the Backlog's *The
-  editor keeps one flagged component per scene* helper alongside `Camera::main`,
-  `DirectionalLight::sun`, and `SkyLight`. Owner: T9-4 (or whichever card builds the shared
-  helper first).
 - **Scripted cut-scene playback API and camera blending:** how a game script starts, stops,
   listens for completion, and blends back to the player camera. Owner: E11 (A1) design.
 

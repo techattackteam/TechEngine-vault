@@ -32,8 +32,11 @@ ambient occlusion to E3.
 - **Showcase:** none for E2. The Dec 18 `/product-review` moved the first public showcase to E3
   ([[Channel]] § *Decided*, [[Principles]] P4 amended).
 - **[[Known Issues]]:** **D13** (*dependency added after an upload never reaches render*) is
-  answered inside `S14-D1`. **D9** closed with S13-T9 (verify at Sprint 13 close). **D12** and
-  **D16** are untouched.
+  answered inside `S14-D1`. **D9** closed with S13-T9 (verify at Sprint 13 close). **D12** is
+  untouched. **D16** is in play for `S14-T1`, which adds `CameraPath` and `CameraPathKey`: a
+  `Startup.tescene` saved with a path on its branch and opened on a branch without those
+  components loses their blocks at the next save (D16's third trigger). Do not carry an
+  uncommitted `Startup.tescene` holding a path to a branch without `S14-T1` (Dec 18).
 - **[[Backlog]] entries pulled (5):** *Design the asset edit path* (`S14-D1`, carried from
   Sprint 13), *Textures have no debug names* (`S14-T6`), *The scene view's exposure is invisible*
   (`S14-T7`), *Rules across two fields of a component* paired with [[Lighting - Design]]'s R18
