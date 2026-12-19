@@ -26,7 +26,6 @@ kanban-plugin: board
 
 ## Story C: Camera paths
 
-- [ ] **S14-T2** · Runtime playback and cut-aware camera interpolation · P1 · 🟠 Moderate · 2-3h · after S14-T1
 - [ ] **S14-T3** · Scene-view path visualizers and editor preview override · P1 · 🟠 Moderate · 2-3h · after S14-T1 and S14-T2
 - [ ] **S14-T4** · Timeline panel and inspector entity picker · P1 · 🟢 Deep · 4-6h · after S14-T3
 - [ ] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · 1-2h · not before S14-T1 and S14-T4 are in Done
@@ -51,11 +50,11 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
-- [ ] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h · PR #284 (`S14-T1/camera-path-evaluator`), green on Linux; Miguel accepts or reverses the 10 *Decisions I took* in the PR, starting with `easing` being stored now
-
 
 ## ✅ Done: Sprint 14
 
+- [x] **S14-T2** · Runtime playback and cut-aware camera interpolation · #287 (`8416bca2`) · 2026-12-19 · The `done:` clause's `FramePacket::mainCameraCut` was never built. A one-tick flag is lost when the simulation runs several ticks per publish, or when the mailbox replaces a packet render never took, so the cut travels as `Camera::cutCount`, an unsaved counter, and `PacketHistory` snaps whenever two packets disagree on the count or on the main camera entity ([[Cinematics - Design]] § *Decided*, *Hard cut handling*). The entity check is the design condition the prep check found missing from the card. Against the note's step 1, the first frame shows the camera's saved pose for one tick, then cuts to key 0. The card answers the camera half of R17 ([[Renderer - Design]] § *Open questions*); meshes still lerp. The PR also groups Camera, Camera Path and Camera Path Key in one Add Component submenu, which was not in the card. Seen working in `runtime.exe` with `Space` and `R` (Miguel's recording, Dec 19). Unblocks `S14-T3` and `S14-T9`.
+- [x] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · 🤖 Claude · #284 (`e81081ba`) · 2026-12-18 · Merged with all 10 *Decisions I took* kept and none reversed. The PR has no review conversation, so nothing records what was weighed. The `done:` clause's "`Step` (with cut flag)" landed as a query, `crossesCut(from, to)`, not as a flag on the sample ([[Cinematics - Design]] § *Decided*, *Evaluator shape*). Storing `easing` now leaves `S14-T5` with only the remapping and the Timeline's tooltips. The `Camera` ranges are now written twice, parked in [[Backlog]] § *core*. Unblocked `S14-T2` to `S14-T4`.
 - [x] **S14-D2** · Research and design anti-aliasing · vault `e784d5f` · 2026-12-19 · One switchable setting (Off, MSAA 2×/4×/8×, TAA): MSAA cut as Story B2 (`S14-T14` to `S14-T16`), TAA designed by Sprint 15's first Design card ([[Renderer - Design]] § *Anti-aliasing*). No ADR: ADR-028 says nothing on anti-aliasing. The first pick was MSAA alone; the checked docs showed all three engines recommend TAA for photoreal scenes, and Miguel chose both, as games' video settings offer. Checking the open points changed the design: lavapipe offers only 1× and 4×, so "clamp to the GPU's maximum" became a per-format supported-count query, and a bindless `sampler2DMS` is allowed by the spec but unproven on drivers, so S14-T14's `[gpu]` case tests it. Retro, second card in a row: the baseline was first written from memory and framed wrongly ("MSAA suits forward"). Five papers validated after a full read; Golus's alpha-to-coverage post and the TAA survey were not readable. Unblocks Story B2.
 - [x] **S14-D1** · Design the asset edit path and edit transactions · vault `f2a64e0` · 2026-12-19 · [[ADR-024]] §9 amended (`decision`) for in-memory copy-and-swap; [[ADR-027]] unchanged. Chose a GL sampler-object pool (`glGetTextureSamplerHandleARB`) over recreating GPU textures because `ARB_bindless_texture` locks sampler parameters once a handle exists. Kept E2 Inspector-first and left the node-graph Material Editor in *Later* ([[Capability Map]]). Retro: first drafted the Unity/Unreal baseline from memory (wrong on Unity Play Mode material persistence) before verifying against official docs. Unblocks Story A2 (`S14-T10`–`S14-T13`) and settles [[Known Issues]] D13's fix.
 

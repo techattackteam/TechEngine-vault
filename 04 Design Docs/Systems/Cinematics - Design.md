@@ -1,6 +1,6 @@
 # Cinematics: Design
 
-**Module:** `core` (components, path evaluation, playback system), `client` (frame packet cut flag, camera interpolation, path visualizers), `apps/editor` (timeline panel, preview override, key commands), `apps/runtime` (playback system registration and E2 keybind)
+**Module:** `core` (components, path evaluation, playback system), `client` (cut-aware camera interpolation, path visualizers), `apps/editor` (timeline panel, preview override, key commands), `apps/runtime` (playback system registration and E2 keybind)
 **Kind:** system
 **Status:** draft
 **ADRs:** [[ADR-018 - Main and simulation threads, render-owned GL]] · [[ADR-019 - Fixed simulation ticks, render interpolation and shared clock]] · [[ADR-021 - Immediate Scene transform propagation]] · [[ADR-027 - Editor threads, edit commands and play sessions]]
@@ -23,13 +23,13 @@ redesigning the data model.
 | Path entity placement | A separate entity holds `CameraPath` and parents the key entities. It drives the scene's active main `Camera` by default, or an optional `Camera` `Entity` reference. | Miguel, 2026-12-17 (S13-D2) |
 | Active path selection | `CameraPath::active` uses `ComponentFlag` so multiple paths can live in one scene and the first active one in hierarchy order plays in the runtime. | Miguel, 2026-12-17 (S13-D2) |
 | Interpolation | Centripetal Catmull-Rom (α = 0.5) with per-segment arc-length sampling for even speed, shortest-arc Slerp with optional horizon stabilization (`keepHorizonLevel`, on by default), clamped Catmull-Rom for FOV and exposure, plus `Linear` and `Step` (hard cut). | Miguel, 2026-12-17 (S13-D2) |
-| Hard cut handling | `Step` breaks spline continuity on both sides and sets a `cameraCut` flag on `FramePacket` so `PacketHistory` snaps instead of interpolating across the cut for one render frame. | Miguel, 2026-12-17 (S13-D2) |
+| Hard cut handling | `Step` breaks spline continuity on both sides. A tick that jumps the camera adds one to `Camera::cutCount` (unsaved), and `PacketHistory` snaps instead of blending whenever two packets disagree on the count or on the main camera entity. A one-tick `FramePacket` flag was dropped because render can miss the packet that carries it (§ *Render thread camera interpolation*). | Miguel, 2026-12-17 (S13-D2); carrier changed in S14-T2 (#287), Dec 19 |
 | Editor preview while Stopped | Non-dirtying preview override: the editor advances preview time on main and evaluates the path into the game view's camera during frame extraction without mutating the `Scene` or raising `editRevision`. | Miguel, 2026-12-17 (S13-D2) |
 | One active path per scene in the editor | `CameraPath` is registered with its flag (`registerComponent<CameraPath, &CameraPath::active>`), so the registry record's shared rule applies: ticking `active` clears it on every other path in the same edit, a path added while another is active starts cleared, and a load with several warns, with the first in hierarchy order winning. No helper is owed; S14-T1 registers the flag in both apps ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | S13-T14 (#282), Dec 17; closed Dec 18 |
-| E2 runtime playback start | Runtime starts paused at key 0 on the active path. `Space` starts or pauses playback; `R` resets to key 0 paused. Replaced by E11 scripting triggers later. | Miguel, 2026-12-17 (S13-D2) |
-| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. | S14-T1 (#284), lane decision, Dec 18; pending Miguel's review |
-| `easing` before T9-5 | Stored and saved from T9-1 but not applied, so T9-5 does not change `CameraPathKey`'s payload (a changed payload makes a load skip every saved key). Both enums are saved as `uint8`; an unknown byte reads back as the default. | S14-T1 (#284), lane decision, Dec 18; pending Miguel's review |
-| Lens and horizon details | FOV and exposure on a `Smooth` segment use uniform Catmull-Rom over the time fraction, clamped between the segment's two keys, so they never overshoot. `keepHorizonLevel` levels every pose, keys and held `Step` keys included. Look-at always keeps world up. Two keys at one time break the spline like a `Step`. A negative or NaN key time counts as 0. | S14-T1 (#284), lane decision, Dec 18; pending Miguel's review |
+| E2 runtime playback start | Runtime starts paused at key 0 on the active path, one frame after the camera's saved pose. `Space` starts or pauses playback, and restarts a finished path that does not loop; `R` resets to key 0 paused. Replaced by E11 scripting triggers later. | Miguel, 2026-12-17 (S13-D2); first frame from S14-T2 (#287), Dec 19 |
+| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
+| `easing` before T9-5 | Stored and saved from T9-1 but not applied, so T9-5 does not change `CameraPathKey`'s payload (a changed payload makes a load skip every saved key). Both enums are saved as `uint8`; an unknown byte reads back as the default. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
+| Lens and horizon details | FOV and exposure on a `Smooth` segment use uniform Catmull-Rom over the time fraction, clamped between the segment's two keys, so they never overshoot. `keepHorizonLevel` levels every pose, keys and held `Step` keys included. Look-at always keeps world up. Two keys at one time break the spline like a `Step`. A negative or NaN key time counts as 0. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
 
 ## Why a separate path entity
 
@@ -125,33 +125,36 @@ Given sorted keys `K[0] ... K[n - 1]` and sample time `t`:
 
 ### Runtime playback (`CameraPathSystem`)
 
-`CameraPathSystem` runs in `core` during the fixed 60 Hz `Tick` phase and is registered by
-`RuntimeApp` (never ticked by `EditorApp` while Stopped).
+`CameraPathSystem` (`engine/core/src/cinematics/CameraPathSystem.cpp`) is an `ISystem` in the
+fixed 60 Hz tick, and `RuntimeApp` schedules it as its only system. `EditorApp` never schedules
+it. As built by S14-T2 (#287, Dec 19):
 
-1. On startup (after scene load), locate the active `CameraPath` via `ComponentFlag::findFirst`
-   and its target `Camera` (either `path.camera` or `Camera::findMainCamera`). Start in
-   `Paused` state at `time = firstKey.time`, and apply key 0 immediately so the first frame
-   opens cleanly on key 0 for OBS recording.
-2. Each tick, read the tick's `InputFrame`: on `Space` pressed, toggle `Playing` / `Paused`
-   (if stopped at the end of a non-looping path, `Space` rewinds to key 0 and starts); on `R`
-   pressed, set `Paused`, rewind to key 0, and mark a camera cut.
-3. While `Playing`, advance `time += fixedDeltaTime`, evaluate `CameraPathEvaluator`, and write
-   the target camera entity's `Transform` (`setWorld`) and `Camera` (`verticalFieldOfView`,
-   `exposure`). Record a one-tick `cameraCut` flag whenever a `Step` boundary, wrap-around
-   jump, or `R` reset occurred on that tick.
+1. Each tick it finds the active `CameraPath` with `ComponentFlag::findFirst` and its camera:
+   `path.camera` when that entity has a `Camera`, otherwise the main camera. With no path or no
+   camera it leaves every camera alone and forgets the path.
+2. When the active path differs from the one it played last tick, it rebuilds the evaluator,
+   pauses at the first key's time, and writes that key as a cut. The system first ticks after
+   the first frame, so that frame shows the camera's saved pose, then the view cuts to key 0.
+3. `Space` (an `onInput` handler, before the tick) toggles playing and paused. A tick that
+   starts playing at the end of a path that does not loop rewinds to the first key, and that
+   counts as a cut. `R` forgets the path, so the next tick rebuilds it as in step 2.
+4. While playing, time advances by `fixedDeltaTime` and stops on the last key unless the path
+   loops. The sample goes to the camera's `Transform` (`setWorld`, keeping its scale) and to its
+   `Camera` (`verticalFieldOfView`, `exposure`). A tick counts a cut when it rewound or
+   `crossesCut(previous, current)` is true.
 
 ### Render thread camera interpolation (`PacketHistory`)
 
-Today `PacketHistory::interpolateScene` (`PacketHistory.cpp:118-127`) blends `camera.world`
-with column-wise `blendWorld` and copies `camera.settings` uninterpolated. T9 makes two small
-fixes in `client`:
-- Carry `bool mainCameraCut = false` on `FramePacket` (`FramePacket.hpp:52`). When set,
-  `PacketHistory` skips camera blending for that tick and snaps straight to `m_current` so hard
-  cuts never smear for one render frame.
-- When `mainCameraCut` is false and both packets share the same main camera entity, interpolate
-  `verticalFieldOfView` and `exposure` with `std::lerp`, and decompose or orthonormalize camera
-  rotation (position lerp + shortest-arc quaternion slerp) so fast showcase pans do not shrink
-  basis vectors under column-wise matrix lerp.
+A cut adds one to `Camera::cutCount`, which is not saved or shown. A one-tick flag on
+`FramePacket` was the first design, but render would lose it whenever the simulation runs
+several ticks before it publishes, or the mailbox replaces a packet render never took. A
+counter survives both, because render compares two packets' counts, not one packet's flag.
+
+`PacketHistory::interpolateScene` copies the current packet's camera, then blends only when
+`continuesCamera` holds: both packets carry the same main camera entity with the same
+`cutCount` (`engine/client/src/render/PacketHistory.cpp:130-140`). `blendCamera` decomposes both
+worlds, lerps position and scale, slerps rotation along the short arc, and lerps
+`verticalFieldOfView` and `exposure`. The planes come from the current packet (`:150-179`).
 
 ## Editor preview and Timeline panel
 
@@ -240,7 +243,7 @@ Checked against official documentation on 2026-12-17.
 | Viewport framing & keying | Scene view waypoints + Timeline Record (auto-key) button | Pilot (`Lock Cine Camera`) inside viewport + `Enter` hotkey to key Transform | `Align Active Camera to View` + `Lock Camera to View` + `I` keyframe hotkey | `Cameras / Use Camera` viewport link + record keyframes or `Camera Morph` | **Capture / Update from Scene Camera** (`FlyCamera` pose + FOV + EV100) + **Jump Scene Camera to Key** |
 | Interpolation & visual cues | Spline curve + Animation Track curves | Cubic Auto/User/Break, Linear, Constant (hotkeys `1–5`), distinct key icon shapes | Bezier (default ease), Linear, Constant (`T` menu in Graph Editor) | Linear, Cubic (`Soft 1`), Akima (`Soft 2`) in `Camera Morph` + F-Curves | Centripetal Catmull-Rom (`Smooth`), `Linear`, `Step`, easing presets (Should), distinct key shapes |
 | Orientation, look-at, roll | Look-At target + `Path` / `Path No Roll` + `Cinemachine Spline Roll` | `Lock Orientation to Rail` + CineCamera Lookat Tracking | `Track To` constraint (`-Z` track, `Y` up) stacked below `Follow Path` | `Target` tag (Null, optionally on a second spline) + `Camera Morph` `Stabilize` (zero roll) | Per-key `lookAtTarget` entity + `keepHorizonLevel` (default on) to prevent Slerp roll tilt |
-| Hard cuts | Virtual Camera clips / cuts on Cinemachine Track | Dedicated Camera Cuts track + Constant tangents | Scene Timeline camera markers (`Bind Camera to Markers`) | `Stage` object switching between cameras | `Step` key mode + `mainCameraCut` flag suppressing `PacketHistory` blend |
+| Hard cuts | Virtual Camera clips / cuts on Cinemachine Track | Dedicated Camera Cuts track + Constant tangents | Scene Timeline camera markers (`Bind Camera to Markers`) | `Stage` object switching between cameras | `Step` key mode + `Camera::cutCount`, which makes `PacketHistory` snap instead of blend |
 | Editor preview | Timeline Preview mode (FixedSpeed Auto-Dolly runs in Play only) | Sequencer scrubs live and restores pre-animated state on close | Scrubs live in 3D Viewport / Camera View | Scrubs live in Perspective View | Non-dirtying extraction override; `Scene` components are never mutated |
 
 ### Intentionally deferred from the baseline

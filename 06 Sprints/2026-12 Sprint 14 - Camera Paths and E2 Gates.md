@@ -212,7 +212,7 @@ behind its own Design card ([[Backlog]] § *client*).
 From [[Cinematics - Design]] (S13-D2, Dec 17). `S14-T1` runs in the 🤖 Claude lane so it unblocks
 Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 
-- [ ] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h ·
+- [x] **S14-T1** · `CameraPath` components and `CameraPathEvaluator` · P1 · 🤖 Claude · 2-3h ·
   done: `CameraPath` (with `active`, `loop`, `keepHorizonLevel`, `camera`) and `CameraPathKey`
   in `engine/core/include/TechEngine/core/components/`, registered in both `EditorApp` and
   `RuntimeApp` with `CameraPath::active` wired into S13-T14's shared `ComponentFlag` rule;
@@ -225,7 +225,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   preserving intentional roll when false), spline continuity broken across `Step`, uneven key
   spacing with no overshoot or NaN, look-at orbit orientation, loop wrap, one-active flag rule,
   and `SceneAsset` save/load round-trip. *(T9-1.)*
-- [ ] **S14-T2** · Runtime playback and cut-aware camera interpolation · P1 · 🟠 Moderate ·
+- [x] **S14-T2** · Runtime playback and cut-aware camera interpolation · P1 · 🟠 Moderate ·
   2-3h ·
   done: `CameraPathSystem` in `core` wired into `RuntimeApp`; starts paused on key 0 of the
   active path (`ComponentFlag`), `Space` toggles Play/Pause (restarting from key 0 if stopped at

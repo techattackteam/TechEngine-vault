@@ -191,6 +191,12 @@ groups are kept, because they show where future work will land.
 
 ## core
 
+- #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
+  `Camera`'s field labels and again as constants in
+  `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no
+  named constants for both to share, so a changed range must be changed in both. Found in
+  S14-T1's PR (#284), Dec 18.
+
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
   format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:44`,
