@@ -154,10 +154,57 @@ questions*).
   from § *Open questions*, and cuts Story B2's build cards (each with how its work and cost are
   shown: GPU zone, view mode or before/after captures).
 
-### Story B2: Smooth edges (anti-aliasing) · ~1-2 tasks · size after S14-D2
+### Story B2: Smooth edges with MSAA (cut by S14-D2)
 
-Unsized until `S14-D2` closes. Intended to be pulled into Sprint 14 once `S14-D2` cuts its
-cards.
+Cut from `S14-D2` on Dec 19 ([[Renderer - Design]] § *Anti-aliasing*). Anti-aliasing is one
+setting: Off, MSAA 2×, 4× or 8×, and TAA. MSAA lands this sprint; TAA follows in Sprint 15
+behind its own Design card ([[Backlog]] § *client*).
+
+- [ ] **S14-T14** · Multisampled textures and alpha-to-coverage in the device · P1 · 🟠 Moderate ·
+  2-3h ·
+  done: `TextureDescription` gains `samples` (default 1); `GlRenderDevice` creates a multisampled
+  `Texture2D` with `glTextureStorage2DMultisample`, and `NullRenderDevice` records the count;
+  `IRenderDevice` answers whether it supports a sample count for a format, from
+  `glGetInternalformativ(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES)` on GL and 1, 2, 4 and 8
+  on the null device; `RenderObjects` refuses as `InvalidRenderDescription` a count other than
+  1, 2, 4 or 8 or one the device does not support for the format, more than one sample on a
+  cube, with mips or in an asset format, and a render target whose colour and depth counts
+  differ; `updateTexture`, `readTexture` and `generateMipmaps` on a multisampled texture fire a
+  check; `PipelineDescription::alphaToCoverage` is applied on every `bindPipeline`. Shows
+  itself: none, because it draws nothing by itself. Tests (headless, null device): each
+  refusal, the count mismatch, the three misuse checks and the supported counts. `[gpu]`, at 4×
+  because CI's lavapipe offers only 1× and 4×: a 4× `Rgba16F` and `Depth32F` target is created
+  and cleared with no GL error, and a fragment pass reads a 4× texture through a bindless
+  `sampler2DMS` and writes each sample's value to a single-sample target, which proves the
+  resolve's path on Miguel's GPU and on zink.
+- [ ] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · P1 · 🟢 Deep ·
+  4-6h ·
+  done: `AntiAliasing` (`Off`, `Msaa2x`, `Msaa4x`, `Msaa8x`) beside `Tonemap` in `core/renderer`;
+  `.terenderer` version 8 writes it after the tonemap, default `Msaa4x`, a value past the last is
+  `Malformed`, and the startup refresh keeps it; `ViewTargets` builds each view's and the
+  window's image and depth at the smallest count at or above the setting that both formats
+  support (or the largest they support when none is), warning once when it differs from the
+  setting, and rebuilds them when the count changes; `Final.frag.glsl` gains a
+  `TE_MULTISAMPLE` program that reads every sample through a bindless `sampler2DMS`, applies the
+  curve to each in a Lit view, then averages and encodes; the cut-out pipelines set
+  `alphaToCoverage`, and the cut-out stage writes the sharpened alpha when `FrameUniforms` says
+  the view is multisampled. Shows itself: before and after captures of Sponza at Off and 4× (the
+  columns against the sky, the chains, the plants), and the *View* and *Final* GPU zones at both.
+  Tests (headless): `.terenderer` round-trips every value, refuses a value past the last, and the
+  refresh keeps it; `ViewTargets` on the null device builds targets at the setting's count
+  and rebuilds on a change; the count choice against lavapipe's set (1 and 4) turns 2× and 8×
+  into 4×. `[gpu]`: a 4× view of a triangle edge resolves
+  to an in-between value in `displayColor` where Off gives only the two colours; the existing
+  `FrameRendererTests` still pass (the cut-out case is the one to re-check). After `S14-T14`.
+- [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h ·
+  done: the *Settings* section shows the project's anti-aliasing read-only beside the tonemap;
+  the *Debug* section previews another value for the scene view only and never saves it, as the
+  tonemap preview does (`ViewRequest` gains `overridesAntiAliasing` and `antiAliasing`, and
+  `ViewTargets` builds that view at the previewed count); picking the project's value ends the
+  preview. Shows itself: the panel row, and the scene view switching between Off and 4×. Tests
+  (headless): a scene view request with a preview builds its target at the previewed count while
+  the game view keeps the project's, and picking the project's value ends the preview. After
+  `S14-T15`.
 
 ### Story C: Camera paths (T9)
 
@@ -270,7 +317,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   before that leaves it in To Do.
 
 **Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
-in as holiday capacity allows or carry to Sprint 15). `S14-D2` → Story B2 (cut mid-sprint). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
+in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
 `S14-D3` → `S14-P1`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
 
 ## 🤖 Lanes

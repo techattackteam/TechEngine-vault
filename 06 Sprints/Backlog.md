@@ -437,6 +437,19 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/high · **Design TAA**: the anti-aliasing setting's fifth value, after MSAA (S14-D2, Dec 19).
+  [[Renderer - Design]] § *Open questions*, *TAA's mechanism*, lists what the design must settle,
+  against the baseline in § *Anti-aliasing: the baseline*. It cuts TAA's build cards. Its references
+  are [[Paper#High Quality Temporal Supersampling]] and, once it is read, Yang, Liu and Salvi's
+  survey ([[Research]] § *TO VALIDATE - MIGUEL REVIEW*).
+  **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
+- #prio/medium · **Specular aliasing has no answer under MSAA**: MSAA smooths triangle edges only,
+  so normal-mapped, shiny surfaces still shimmer as the camera moves. Godot turns on a
+  screen-space roughness limiter by default, and Unreal tells MSAA projects to use *Normal to
+  Roughness* ([[Renderer - Design]] § *Anti-aliasing: the baseline*). The fix to use is Equation 13
+  of [[Paper#Stable Geometric Specular Antialiasing with Projected-Space NDF Filtering]]. Raised at
+  S14-D2 (Dec 19).
+  **Trigger:** S14-T15's Sponza captures show shimmer, or TAA's Design card.
 - #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
   *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
   and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
@@ -1038,6 +1051,11 @@ groups are kept, because they show where future work will land.
 ## Ideas (unsorted)
 
 - _drop raw ideas here; untagged until triage gives them a `#prio/…` and, when useful, a `Trigger:`_
+- **A graphics settings menu for players**: in a shipped game, players pick the anti-aliasing
+  (and later other quality options) in a video settings menu, as most PC games allow. Miguel's
+  idea at S14-D2 (Dec 19). The setting itself is decided and lives in `.terenderer`
+  ([[Renderer - Design]] § *Decided*, *Anti-aliasing is a setting*); a menu in the runtime is not
+  on the [[Capability Map]], so `/triage` comes first.
 - **Several renderer settings assets, one active**: create more than one `.terenderer` and pick
   which one `project.toml`'s `[settings]` names, as Unity's Graphics settings pick the active
   render pipeline asset. Miguel's idea at S12-T15 (Dec 1). It is not on the [[Capability Map]], so

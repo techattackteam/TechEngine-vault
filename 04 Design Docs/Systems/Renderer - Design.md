@@ -117,6 +117,11 @@ the render thread that draws packets through a small device.
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass, which land with the lit pass ([[Lighting - Design]], ADR-013 §8 amended 2026-12-08); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups are S13-T10 ([[2026-12 Sprint 13 - Lit Frame]]). | Miguel, 2026-11-27 (S12-D1) |
 | How a view mode reaches the shader | A view's record names a `ViewMode`, which render writes into the frame uniforms as a number, and the forward fragment stage branches on it. The three forward programs stay three, and a new mode is one value and one branch, as v1's heat map was one `uniform bool` (`geometryFragment.glsl` at `v1-reference`). Wireframe is also pipeline state: a second set of the forward pipelines, twelve since S13-T3, with a Line fill mode, which the device applies on every bind. It draws only the edges, depth-tested, over the clear colour, as Unity's *Wireframe* does. The grid and the visualizers draw in every mode. Only the scene view picks a mode, in the *Debug* section of the editor's *Renderer* panel, which is also the home of the stats panel in the row above; the scene view's toolbar has none, and the renderer's settings asset holds none, because it ships to the runtime and applies to every view. A define per mode was turned down because it multiplies the programs by the modes and *Reload shaders* rebuilds them all. | Miguel, 2026-12-07 (S12-T8 `/card-start`) |
+| Anti-aliasing is a setting | One value with five choices: Off, MSAA 2×, 4× and 8×, and TAA, which follows in Sprint 15. MSAA and TAA never run together; Unity does not allow combining them either. The value lives in `.terenderer`, so an export ships it. The default is MSAA 4× until TAA exists, then TAA, because the engine's showcase scenes are photorealistic and all three baseline engines recommend a temporal method for them (§ *Anti-aliasing: the baseline*). FXAA and SMAA are not offered: they work on single frames of pixels, so thin geometry still crawls in a camera fly-through and specular shimmer stays. A menu where players change the value in a shipped game is not designed, and `/triage` is owed for it ([[Backlog]] § *Ideas*). | Miguel, Dec 19 (S14-D2); § *Anti-aliasing* |
+| How MSAA is drawn | Each view's `Rgba16F` image and its `Depth32F` depth are multisampled at the setting's count, or the nearest count the GPU supports. The sky, forward, grid and shape passes draw into them unchanged. The final pass resolves: it reads every sample, applies the curve to each one in a Lit view, averages them, then encodes sRGB. A hardware resolve was turned down, because it averages before the curve, so one bright sky sample keeps an edge against dark stone jagged. This is Pettineo's "Tone Map Subsamples" ([[Paper#Experimenting with Reconstruction Filters for MSAA Resolve]]); he found a box filter the weakest choice, so a 2 to 3 pixel B-spline is the upgrade if edges still look harsh. | Miguel, Dec 19 (S14-D2) |
+| Cut-outs under MSAA | The cut-out pipelines turn on alpha-to-coverage, as Unreal's forward renderer and Godot's alpha antialiasing do. In a multisampled view the cut-out stage writes a sharpened alpha, `(a - cutoff) / fwidth(a) + 0.5`, instead of discarding at the cutoff; in a single-sample view it discards as today. GL applies alpha-to-coverage only to a framebuffer with sample buffers, so one set of pipelines serves both. The sharpened alpha is Golus's (2017), not yet read in full ([[Research]] § *TO VALIDATE - MIGUEL REVIEW*). | Miguel, Dec 19 (S14-D2) |
+| A multisampled texture | `TextureDescription` gains a sample count, 1 by default. A count other than 1, 2, 4 or 8, or one the device does not support for that format, is refused as `InvalidRenderDescription`, and so are more than one sample on a cube, with mips or in an asset format, and a target whose colour and depth counts differ. Uploading to one, reading it back or building its mips is misuse. The checks live in `RenderObjects`, so both devices enforce them. | Miguel, Dec 19 (S14-D2) |
+| Screen-space effects under MSAA | Every later pass that reads depth or colour after the forward pass must work in both modes, and under MSAA it reads a resolved single-sample copy. E3's ambient occlusion therefore pays for a depth resolve. Unreal's forward renderer turns SSAO off under MSAA instead. | Miguel, Dec 19 (S14-D2) |
 
 ## Design
 
@@ -906,6 +911,65 @@ took the calls below, and Miguel's review accepted them.
   frame streams, the geometry block buffers and the material buffer. The same three passes carry
   GPU zones ([[Lighting - Design]] § *The image as built*).
 
+### Anti-aliasing
+
+Designed by S14-D2 on Dec 19, by the rows from *Anti-aliasing is a setting* to *Screen-space
+effects under MSAA*. MSAA is cut as S14-T14 to S14-T16; TAA's mechanism is open (§ *Open
+questions*).
+
+```mermaid
+flowchart LR
+    S["Sky, forward, grid, shapes"] --> I["View image and depth<br/>multisampled at the setting's count"]
+    I --> F["Final pass<br/>per sample: curve, then average"]
+    F --> D["Display texture or window<br/>sRGB, one sample"]
+```
+
+| Part | As designed |
+|---|---|
+| The setting | `AntiAliasing` (`Off`, `Msaa2x`, `Msaa4x`, `Msaa8x`) beside `Tonemap` in `core/renderer`. `.terenderer` version 8 writes it after the tonemap; a value past the last is `Malformed`, and the startup refresh keeps it, as it keeps the tonemap. TAA appends a value. |
+| The count | A GPU supports a set of counts per format, not every count up to a maximum: lavapipe offers 1 and 4 only. The device answers whether it supports a count for a format, from `glGetInternalformativ(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES)` on GL; the null device supports 1, 2, 4 and 8. `ViewTargets` takes the smallest count at or above the setting that both `Rgba16F` and `Depth32F` support, or the largest they support when none is, and warns once when it differs from the setting. |
+| Targets | `ViewTargets` builds every view's image and depth, and the window's, at that count, and rebuilds them all when it changes. The `Rgba8` display texture keeps one sample. |
+| The resolve | `Final.frag.glsl` gives two programs, as `Forward` gives three: the plain one, and one with `TE_MULTISAMPLE` that reads the image through a bindless `sampler2DMS`. The curve is applied per sample only in a Lit view; every other mode averages the raw values. |
+| Cut-outs | `FrameUniforms` tells the forward stage whether the view is multisampled, so the cut-out stage picks between the sharpened alpha and the discard. |
+| The editor | The *Renderer* panel's *Settings* section shows the project's value read-only, until S14-T12 makes `.terenderer` editable. Its *Debug* section previews another value for the scene view only and never saves it, as the tonemap preview does. |
+| What shows the cost | The *View* and *Final* GPU zones at Off and at 4×, and before and after captures of Sponza. |
+
+- **Memory.** At 1080p and 4×, a view's image is about 66 MB and its depth about 33 MB. The
+  editor's scene view and game view together hold about 200 MB.
+- **The grid writes `gl_FragDepth`,** so its depth is one value per pixel, and the line where
+  it crosses a floor is not smoothed. Its own lines are already smoothed in its shader.
+- **Overlapping cut-outs may look see-through.** Hardware alpha-to-coverage dithers every layer
+  with the same pattern, so two leaves at the same alpha cover the same samples
+  ([[Paper#Hashed Alpha Testing]] § 6). Their per-sample hashed thresholds fix it, if Sponza's
+  plants show it in S14-T15's captures.
+- **The `[gpu]` cases in `FrameRendererTests` read `displayColor`,** the resolved image, so
+  they keep working; pixels on an edge change under MSAA.
+- **A bindless `sampler2DMS` is allowed on paper, and untried here.** `ARB_bindless_texture`
+  converts a handle to "any sampler type" whose target matches the texture, and names no
+  exception for multisampled textures. Mesa's `texturebindless.c` checks completeness and the
+  border colour, and nothing about the target or the samples. Zink's handle creation was not
+  read (Dec 19). S14-T14's `[gpu]` case on Miguel's GPU and on CI's zink is the real check; if
+  either refuses, the device needs a plain texture bind for the resolve, which it lacks today.
+- **CI's lavapipe offers 1× and 4× only** (`sample_counts` in `lvp_device.c`'s
+  `lvp_get_properties`, read Dec 19 on Android's Mesa mirror). So the `[gpu]` cases use 4×, and
+  2× and 8× are tested only headless on the null device.
+
+### Anti-aliasing: the baseline
+
+Read on Dec 19 in each engine's current docs: Unreal 5's [anti-aliasing and upscaling](https://dev.epicgames.com/documentation/unreal-engine/anti-aliasing-and-upscaling-in-unreal-engine)
+and [forward shading renderer](https://dev.epicgames.com/documentation/unreal-engine/forward-shading-renderer-in-unreal-engine)
+pages, Unity 6 URP's [anti-aliasing](https://docs.unity3d.com/6000.1/Documentation/Manual/urp/anti-aliasing.html)
+page, and Godot's [3D antialiasing](https://docs.godotengine.org/en/latest/tutorials/3d/3d_antialiasing.html) page.
+
+| Engine | Methods | What its docs recommend |
+|---|---|---|
+| Unreal | TSR, TAAU, FXAA, and MSAA with the forward renderer only. | TAA in most cases, because it removes geometric and specular aliasing; MSAA for VR. MSAA cost about 25% more GPU time than TAA in Epic's tests, and turns off SSR, SSAO and contact shadows. Masked materials get alpha-to-coverage. |
+| Unity URP | MSAA on the pipeline asset; FXAA, SMAA and TAA per camera. | MSAA is best on triangle edges but misses specular and texture aliasing. TAA cannot be combined with MSAA. FXAA is the cheapest, for mobile. |
+| Godot 4 | MSAA, TAA, FSR2, FXAA, SMAA 1x, supersampling, and a roughness limiter. | TAA for photorealistic art; MSAA for stylized art and competitive games. Alpha antialiasing needs MSAA, because it is alpha-to-coverage. |
+
+TechEngine takes Unity's split (MSAA or TAA, never both) and Unreal's and Godot's
+alpha-to-coverage. It keeps screen-space effects under MSAA, which Unreal gives up.
+
 ### Build notes
 
 Mechanism sections land as the build cards are cut. Known build work:
@@ -970,8 +1034,11 @@ Mechanism sections land as the build cards are cut. Known build work:
   extracted), and when GPU zones land (with the lit pass, ADR-013 §8 amended).
 - **Orbit around the selection** for the scene view's camera. The fly camera and its focus are
   decided (§ *Decided*). Owner: T3's viewport tools.
-- **The anti-aliasing method** for the brief's smooth edges. MSAA suits forward shading.
-  Owner: none since S11-T9 left it out (Nov 20); the next R1 cut assigns it.
+- **TAA's mechanism.** The jitter sequence; motion vectors for interpolated instances, which
+  need the previous frame's interpolated worlds; how the history is clamped; and when it resets:
+  on a camera cut (`FramePacket::mainCameraCut`, S14-T2), a resize or a change of the setting.
+  Blended materials write no depth and no motion vector, so they will ghost. Owner: Sprint 15's first Design card
+  ([[Backlog]] § *client*).
 - **How a developer's surface declares its values,** and how a Script sets one on a single
   entity. Owner: the surface shader card, alongside E11.
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.

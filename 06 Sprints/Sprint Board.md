@@ -19,6 +19,9 @@ kanban-plugin: board
 
 ## Story B: Anti-aliasing
 
+- [ ] **S14-T14** · Multisampled textures and alpha-to-coverage in the device · P1 · 🟠 Moderate · 2-3h
+- [ ] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · P1 · 🟢 Deep · 4-6h · after S14-T14
+- [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h · after S14-T15
 
 
 ## Story C: Camera paths
