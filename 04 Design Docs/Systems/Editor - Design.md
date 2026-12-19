@@ -113,6 +113,12 @@ message. This note says how those messages are shaped.
 | Tasks show as toasts and in one window | The three oldest tasks each get a toast in the bottom-right corner, with a line saying what is being read or written, how long the task has run, and a progress bar. A "+N more" line under them opens the *Background Tasks* window, which lists every task, and so does a new *Window* menu. | Miguel, 2026-12-08 (S12-D5); the elapsed time Miguel, 2026-12-15 (S13-T8), § *The task toasts and window as built* |
 | A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A cancelled task does the same with *Cancelled*. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5); cancelled Miguel, 2026-12-18 (S13-T9 `/card-start`), § *The task toasts and window* |
 | A task's states are the board's | `BackgroundTasks` owns six states and refuses any move its table does not list. An entry is `Submitting` until its batch is stored, so nothing waits on an entry without its batch. A cancel is a request: the job ends the task, and one that never reaches another report point ends as succeeded or failed. | Miguel, 2026-12-16 and 2026-12-18 (S13-T9 `/card-start`), § *The task states* |
+| Asset edits are Inspector-first and copy-and-swap | Materials, textures (`TextureSampler`), and `.terenderer` settings are edited live in the Inspector through `ResourceId`-keyed commands. The simulation thread clones the loaded payload, replaces dependencies in slot order, retires the old payload if an upload is in flight, and records a fresh upload. No dedicated Material Editor window or node graph in E2. | Miguel, 2026-12-19 (S14-D1); ADR-024 §9 amended, § *Asset edit path* |
+| Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
+| Play keeps unsaved asset edits live | Because one `ResourceCache` spans Stopped and Playing (ADR-024 §4), unsaved asset edits stay live during Play with no per-asset backup copy, matching Unity's asset persistence and Unreal's package/PIE split. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
+| One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, entity create/destroy) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), § *Edit transactions and unsaved assets* |
+| GPU replacement commits only on success | Upload handlers return `std::error_code`; `GpuCopies::apply` swaps and retires the old copy only when the handler succeeds, and `uploadMaterial` never frees the live record on a failed write (R10). | Miguel, 2026-12-19 (S14-D1), § *GPU replacement and D13* |
+| `addEntryDependency` refuses uploaded types | Uploaded/marked types must replace their full payload and slot-ordered dependency list through the copy-and-swap path, so D13 cannot produce a silent stale binding on render. | Miguel, 2026-12-19 (S14-D1); [[Known Issues]] D13, § *GPU replacement and D13* |
 
 ## Threads and channels
 
@@ -821,6 +827,83 @@ in `cmake/deps.cmake`, because its last tag (1.83) predates our ImGui.
 - **The handle sits on the pivot.** Sponza's meshes keep their vertices in model space, so their
   pivots are near the model's origin. A *Pivot / Center* toggle waits for mesh bounds ([[Backlog]]
   § *editor & tooling*).
+
+## Asset edit path
+
+Decided on 2026-12-19 (`S14-D1`), starting with materials (`Material`), texture sampling
+(`Texture::sampler`), and renderer settings (`RendererSettings`).
+
+- **Inspector-first in E2.** Selecting an asset in the asset browser shows its fields in the
+  existing Inspector through the same field-visitor and command pipeline used for components.
+  Every edit goes through a `ResourceId`-keyed command on the simulation thread, never through a
+  direct UI mutation.
+- **Copy-and-swap inside `ResourceCache`.** Because `recordUpload` hands render the live
+  `entry.payload.get()` pointer until `finishUploads` (`engine/core/src/resources/ResourceCache.cpp:510-518`),
+  the simulation thread never mutates a loaded payload in place. It clones the payload, applies
+  the edit, acquires the full new dependency list in compact slot order (cycle-checked) before
+  releasing the old list, calls `retirePayload` (`ResourceCache.cpp:533-538`), swaps in the new
+  payload, and calls `recordUpload`.
+- **Sampler-object pool for textures.** `GlRenderDevice` currently calls
+  `glGetTextureHandleARB`, which permanently locks a texture's internal sampler parameters under
+  `ARB_bindless_texture` (`engine/client/src/render/device/GlRenderDevice.cpp:63-117`). Moving
+  sampled textures to a small sampler-object pool (3×3×2 = 18 combinations of `wrapU`, `wrapV`,
+  `filter`) with `glGetTextureSamplerHandleARB` lets sampler edits switch bindless handles and
+  refresh referencing materials with zero mip re-upload and no extra pixel VRAM.
+- **Play mode.** One `ResourceCache` lives across Stopped and Playing (ADR-024 §4), so unsaved
+  asset edits remain live during Play with no per-asset backup copy.
+- **Seam for the future node-graph Material Editor.** A dedicated Material Editor window and node
+  graph remain *Later* ([[Capability Map]] § *Renderer*). Three choices keep that addition clean:
+  asset edits are `ResourceId`-keyed commands decoupled from Inspector widgets, dirty asset
+  tracking lives in `EditSession` keyed by `ResourceId`, and surface code generation stays
+  separate from material values ([[ADR-029 - Materials, surfaces and lobes]] §1).
+
+### Baseline comparison (Unity & Unreal)
+
+Checked against official documentation on 2026-12-19:
+
+- **Unity:** `Undo.RecordObject` snapshots an asset before mutation, `EditorUtility.SetDirty`
+  marks it unsaved, and `AssetDatabase.SaveAssets` / `SaveAssetIfDirty` writes it to disk.
+  Edits to a `Material` asset (or `sharedMaterial`) **persist after exiting Play Mode**; only
+  runtime instances (`renderer.material`) reset.
+- **Unreal:** `FScopedTransaction` + `UObject::Modify()` groups undo state and dirties the outer
+  `UPackage`; `FEditorFileUtils::GetDirtyPackages` / `SaveDirtyPackages` manage saving. PIE
+  duplicates the world, not asset packages. Materials use a separate node-graph editor that
+  compiles to HLSL on **Apply** or **Save**.
+
+## Edit transactions and unsaved assets
+
+Covers Review R15 and R16 ([[2026-12-16 TechEngine Code and Architecture Review]]).
+
+- **`EditTransaction`.** `EditSession` exposes a lightweight transaction scope (`begin`,
+  `record`, `commit`, `rollback`) that groups all records produced by one user action into a
+  single undo step and discards partial records if the command fails before commit. It replaces
+  ad-hoc multi-record emission for `ComponentFlag` switches, `MeshRenderer::rebuildSlots`
+  (capturing dropped slot overrides alongside the mesh ID change), and entity create/destroy.
+- **Shared command helper (R15).** Common live-entity checks, record-on-change, and dirty
+  marking move into one small helper in `apps/editor/src/edit/scene/` while keeping the
+  distinction between skipping a refused entity and rejecting the whole command.
+- **Asset undo identity.** Undo records for asset edits store the asset's `ResourceId` and its
+  previous value (or previous payload snapshot for structural changes), never a `ResourceHandle`
+  or `ResourceSlotId`.
+- **Unsaved asset tracking.** `EditSession` tracks a set of dirty asset `ResourceId`s beside
+  (and separate from) the scene's `editRevision` / `savedRevision`. Saving writes each dirty
+  asset back to its indexed path and removes it from the set only on success; the unsaved marker
+  and close prompt check both the scene and the dirty-asset set.
+
+## GPU replacement and D13
+
+- **R10 (commit on success).** `uploadMesh`, `uploadTexture`, `uploadMaterial`, `uploadShader`,
+  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:30-59`).
+  `GpuCopies::apply` replaces `existing->second` and retires the old copy **only** when the
+  handler succeeds; on failure it logs the error, keeps the old GPU copy and bindings intact, and
+  still acknowledges the upload token via `finished` so `ResourceCache` can release the retired
+  CPU payload. `uploadMaterial` (`GpuCopies.cpp:262-270`) never frees the previous copy's live
+  `materialRecord` when `m_materials.write` fails.
+- **D13 (uploaded types).** `ResourceCache::addEntryDependency`
+  (`engine/core/src/resources/ResourceCache.cpp:144-154`) refuses uploaded/marked types (checked
+  via `isUploaded(entry->typeTag)`), because appending a slot without emitting a fresh upload and
+  without preserving compact slot order leaves render with stale bindings. All dependency changes
+  on uploaded types go through copy-and-swap replacement instead.
 
 ## Open questions
 

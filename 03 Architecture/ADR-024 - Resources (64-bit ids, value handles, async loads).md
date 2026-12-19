@@ -29,6 +29,13 @@
   is removed (Miguel, S11-D3), so `ResourceCache::reload` stays built with no caller. The asset
   edit path is its expected next one. Reload on a file change, and eviction, still wait.
   [[Content Pipeline - Design]] § *Creating from a source*.
+- **Amended 2026-12-19, decision:** §9's "a reload will replace the data behind a live handle
+  in a loading phase" (and the 2026-11-09/21 entries) → **in-memory editor edits may also replace
+  a loaded payload behind its live handle** on the simulation thread, without reading from disk.
+  The edit clones the payload, acquires its new dependencies (cycle-checked) before releasing the
+  old ones, retires the previous payload if an upload is in flight, and records a fresh upload.
+  Reload on a file change, and eviction, still wait. S14-D1; [[Editor - Design]] § *Asset edit
+  path*.
 - **Partially supersedes:** each rowed in [[ADR Index]] § *Partial supersessions*.
   - ADR-006 §4, the **`ResourceRegistry& resources` field** of the `EngineContext` sketch, and
     §5's "injected via `EngineContext`" for this one service (§4 below). The DI rule, context
@@ -183,6 +190,8 @@ client mesh. A replicated component carries the `ResourceId`, never a handle (AD
 
 > **Amended 2026-11-09:** a reload lands with re-import, as a loading phase while the editor is
 > Stopped; reload on a file change and eviction still wait (S10-D10).
+> **Amended 2026-12-19:** in-memory editor edits may also replace a loaded payload behind its
+> live handle via copy-and-swap, without reading from disk (S14-D1).
 
 A reload will replace the data behind a live handle in a loading phase, without a generation
 bump, so no consumer keeps a pointer into resource data across a loading phase. Eviction is

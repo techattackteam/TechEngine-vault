@@ -64,10 +64,57 @@ R15, R16) and [[Known Issues]] D13.
   Unity and Unreal as the baseline ([[Technical Lead Charter]]). Cuts Story A2's build cards
   into this sprint note or Sprint 15's cut. *From the Backlog.*
 
-### Story A2: Live material editing in the inspector · ~3-4 tasks · size after S14-D1
+### Story A2: Live asset editing in the inspector (cut by S14-D1)
 
-Unsized until `S14-D1` closes. With holiday time off, the first unlocked build cards may be
-pulled directly into Sprint 14 once `S14-D1` cuts them.
+Cut from `S14-D1` ([[Editor - Design]] § *Asset edit path*, § *Edit transactions and unsaved
+assets*, § *GPU replacement and D13*). Pull the first cards into Sprint 14 as holiday capacity
+allows, or carry the rest into Sprint 15.
+
+- [ ] **S14-T10** · Cache copy-and-swap, D13 guard and R10 GPU commit · P1 · 🟠 Moderate · 2-3h ·
+  done: `ResourceCache` gains an in-memory payload replacement helper matching `publishReload`
+  (clone/accept new payload, cycle-checked dependency swap in slot order, `retirePayload`,
+  `recordUpload`); `addEntryDependency` refuses uploaded types (closing [[Known Issues]] D13);
+  `GpuCopies` upload handlers return `std::error_code` and `GpuCopies::apply` swaps/retires only
+  on success, and `uploadMaterial` does not free the previous copy's live `materialRecord` on a
+  failed write (R10). Tests (headless): replace payload with in-flight upload token keeps old
+  payload alive until `finishUploads`, cyclic dependency rejected leaving old payload intact,
+  `addEntryDependency` refuses uploaded type, `NullRenderDevice` / `GpuCopies` failed texture and
+  material replacements preserve the previous GPU copy and bindings while acknowledging the upload
+  token.
+- [ ] **S14-T11** · `EditTransaction`, shared command helper and dirty asset tracking · P1 ·
+  🟠 Moderate · 2-3h ·
+  done: `EditSession` gains `EditTransaction` (`begin`, `record`, `commit`, `rollback`) plus a
+  `ResourceId`-keyed dirty-asset set separate from `editRevision` / `savedRevision`, and asset
+  undo records keyed by `ResourceId`; common live-entity checks and record-on-change move into a
+  shared helper in `apps/editor/src/edit/scene/` (R15); `ComponentFlag` switches,
+  `MeshRenderer::rebuildSlots` (capturing dropped slot overrides) and entity create/destroy record
+  inside one transaction (R16). Tests (headless): transaction commit groups multiple records,
+  rollback discards partial records, `rebuildSlots` preserves dropped override info in the record,
+  dirty-asset set tracks save/unsaved independently of the scene revision.
+- [ ] **S14-T12** · Live `Material` and `.terenderer` editing in the Inspector · P1 · 🟢 Deep ·
+  4-6h ·
+  done: selecting a `Material` or `RendererSettings` asset in the asset browser displays its
+  fields in the Inspector (reusing `FieldVisitor` / drawers); edits send `ResourceId`-keyed
+  commands through `EditorCommands` that replace the payload via `S14-T10`, update the live scene
+  view with no recompile/reload, record undo via `S14-T11`, and mark the asset dirty; Save (and
+  the close prompt) writes dirty assets back to their indexed paths and clears them only on
+  success. Tests (headless): `Material` scalar and texture-slot edits swap payload and
+  dependencies in slot order, `.terenderer` tonemap edit updates payload and marks asset dirty,
+  save writes asset and clears dirty flag only on success, failed edit rolls back cleanly. After
+  `S14-T10` and `S14-T11`.
+- [ ] **S14-T13** · GL sampler-object pool and live `TextureSampler` editing · P2 · 🟠 Moderate ·
+  2-3h ·
+  done: `GlRenderDevice` keeps a small sampler-object pool covering `TextureSampler` (`wrapU`,
+  `wrapV`, `filter`, 18 combinations) and creates bindless handles via
+  `glGetTextureSamplerHandleARB` instead of `glGetTextureHandleARB` (updating `IRenderDevice` and
+  `NullRenderDevice`); changing a texture's `TextureSampler` in the Inspector swaps the texture
+  payload via `S14-T10`, acquires/switches the bindless handle for the new sampler without
+  re-uploading mip data, and refreshes referencing materials (retiring the old handle behind the
+  fence). Shows itself: changing wrap/filter in the Inspector updates Sponza surfaces immediately.
+  Tests (headless): `NullRenderDevice` tracks distinct sampler handles per `(texture, sampler)`
+  pair without pixel re-upload; `GpuCopies` refreshes referencing materials on sampler change;
+  `GlRenderDevice` test verifies sampler pool creation and clean shutdown (`[gpu]`). After
+  `S14-T10` and `S14-T12`.
 
 ### Story B: Anti-aliasing (Miguel)
 
@@ -199,8 +246,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   candidate 🤖 Claude features. It decides nothing. **Not before `S14-D3` is in Done**: a fire
   before that leaves it in To Do.
 
-**Sprint 14's order:** `S14-D1` → Story A2 (cut mid-sprint or Sprint 15). `S14-D2` → Story B2
-(cut mid-sprint). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
+**Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
+in as holiday capacity allows or carry to Sprint 15). `S14-D2` → Story B2 (cut mid-sprint). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
 `S14-D3` → `S14-P1`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
 
 ## 🤖 Lanes

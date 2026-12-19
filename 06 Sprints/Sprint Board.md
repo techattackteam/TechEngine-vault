@@ -11,7 +11,6 @@ kanban-plugin: board
 
 ## Story A: Asset edit path and transactions
 
-- [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h
 
 
 ## Story B: Anti-aliasing
@@ -43,6 +42,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h
 
 
 ## 👀 Review / Demo

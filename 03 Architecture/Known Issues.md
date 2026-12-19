@@ -80,7 +80,10 @@ and a scene is not a marked type.
 **Silent because** a material's handler finds its textures through those slots (S11-T8), so a
 texture added this way would simply not be bound, and the material would draw without it.
 
-**Fix:** not decided. `addDependency` on a marked type could record a fresh upload, or refuse.
+**Fix:** decided on 2026-12-19 (`S14-D1`, [[Editor - Design]] § *GPU replacement and D13*).
+`addEntryDependency` refuses uploaded/marked types; all dependency changes on uploaded types go
+through the copy-and-swap path that replaces the full slot-ordered dependency list and records a
+fresh upload. This entry stays until the code commit lands.
 
 **Trigger:** the first `addDependency` call whose holder is a `Mesh`, `Texture` or `Material`.
 
