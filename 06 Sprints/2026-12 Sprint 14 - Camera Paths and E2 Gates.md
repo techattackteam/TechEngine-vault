@@ -42,6 +42,29 @@ ambient occlusion to E3.
   (`S14-T7`), *Rules across two fields of a component* paired with [[Lighting - Design]]'s R18
   open question (`S14-T8`, fired by S13-T5), and *`Scene` has no tree-order walk* (`S14-T9`,
   fired).
+- **Prep check (Dec 19):** run by hand in an attended session in place of the dropped S13-P1,
+  against engine `e81081ba` (#284 merged) and the vault after `S14-D1`. It decides nothing, and
+  no build was run. Every *Decided* row in [[Cinematics - Design]] and every row `S14-D1` added
+  to [[Editor - Design]] has a card. No open question blocks a card. What it found:
+  - **`S14-T5` is partly done.** #284 already stores `CameraPathKey::easing` and shows it in the
+    Inspector as a number from 0 to 3. What remains is the remapping, the Timeline tooltips and
+    maybe a dropdown, once Miguel accepts #284's `easing` decision.
+  - **`S14-T2` drops a design condition.** [[Cinematics - Design]] blends the camera only when
+    both packets name the same main camera entity; the card's `done:` does not say so, so a
+    camera switch would still blend. T2 also answers the camera half of [[Renderer - Design]]
+    § *Open questions*, *How a mesh's world matrix is interpolated* (R17), and does not narrow it.
+  - **Fired [[Backlog]] entries neither taken nor declined:** *Component registration still
+    takes its tag* (fired Dec 17), *No test reads back what `GeometryBuffers::place` writes*
+    (declined twice), *Blended draws are not sorted* (fired Dec 12), *Export refuses a reference
+    that no file holds* (declined twice), and five older entries fired in October and November
+    and never re-armed (the clang-format include order, import's untested paths, entity names in
+    log lines, the citation checker, commas in test names). Their evidence was not re-checked.
+  - **[[Known Issues]] D12** has been untouched since Nov 14, past the three-sprint rule, so it
+    is owed a card or a deletion. Nothing in this sprint reaches it.
+  - **Lane candidates:** the `GeometryBuffers` read-back test (move `runOnContext` into
+    `tests/support`, add `readBuffer`) and the registration tag alignment.
+  - The Backlog entries and D12 are for `S14-D3`'s grooming; the `S14-T2` points are for its
+    `/card-start`.
 
 ## Stories & tasks
 
@@ -51,7 +74,7 @@ Carried from Sprint 13's fit (Dec 11) and expanded on Dec 16 to cover edit trans
 and GPU replacement commit/rollback ([[2026-12-16 TechEngine Code and Architecture Review]] R10,
 R15, R16) and [[Known Issues]] D13.
 
-- [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h ·
+- [x] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h ·
   done: reads [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] and
   [[ADR-027 - Editor threads, edit commands and play sessions]] to decide whether this lands as
   a section in [[Editor - Design]] or needs an ADR amendment; settles how the inspector edits an
@@ -271,8 +294,9 @@ in as holiday capacity allows or carry to Sprint 15). `S14-D2` → Story B2 (cut
       cut is authored in the Timeline panel, scrubs live in the game view without dirtying the
       scene, draws its path line in the scene view, and plays in the exported `runtime.exe` with
       `Space` and `R` (`S14-T1` to `S14-T4`).
-- [ ] The asset edit path, edit transactions (R15/R16), GPU replacement rollback (R10) and D13
-      have a written design, and Story A2's build cards are cut (`S14-D1`).
+- [x] The asset edit path, edit transactions (R15/R16), GPU replacement rollback (R10) and D13
+      have a written design, and Story A2's build cards are cut (`S14-D1`, 2026-12-19, vault
+      `f2a64e0`).
 - [ ] Anti-aliasing has a settled design decision in [[Renderer - Design]], and Story B2's build
       cards are cut (`S14-D2`, plus implementation cards pulled in after `S14-D2` closes).
 - [ ] The four backlog cards (`S14-T6` to `S14-T9`) land cleanly with headless tests, and every

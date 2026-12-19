@@ -11,11 +11,14 @@ kanban-plugin: board
 
 ## Story A: Asset edit path and transactions
 
+- [ ] **S14-T10** · Cache copy-and-swap, D13 guard and R10 GPU commit · P1 · 🟠 Moderate · 2-3h
+- [ ] **S14-T11** · `EditTransaction`, shared command helper and dirty asset tracking · P1 · 🟠 Moderate · 2-3h
+- [ ] **S14-T12** · Live `Material` and `.terenderer` editing in the Inspector · P1 · 🟢 Deep · 4-6h · after S14-T10 and S14-T11
+- [ ] **S14-T13** · GL sampler-object pool and live `TextureSampler` editing · P2 · 🟠 Moderate · 2-3h · after S14-T10 and S14-T12
 
 
 ## Story B: Anti-aliasing
 
-- [ ] **S14-D2** · Research and design anti-aliasing · P1 · 🟠 Moderate · 2-3h
 
 
 ## Story C: Camera paths
@@ -42,7 +45,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S14-D1** · Design the asset edit path and edit transactions · P1 · 🟢 Deep · 4-6h
+- [ ] **S14-D2** · Research and design anti-aliasing · P1 · 🟠 Moderate · 2-3h
 
 
 ## 👀 Review / Demo
@@ -52,6 +55,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 14
 
+- [x] **S14-D1** · Design the asset edit path and edit transactions · vault `f2a64e0` · 2026-12-19 · [[ADR-024]] §9 amended (`decision`) for in-memory copy-and-swap; [[ADR-027]] unchanged. Chose a GL sampler-object pool (`glGetTextureSamplerHandleARB`) over recreating GPU textures because `ARB_bindless_texture` locks sampler parameters once a handle exists. Kept E2 Inspector-first and left the node-graph Material Editor in *Later* ([[Capability Map]]). Retro: first drafted the Unity/Unreal baseline from memory (wrong on Unity Play Mode material persistence) before verifying against official docs. Unblocks Story A2 (`S14-T10`–`S14-T13`) and settles [[Known Issues]] D13's fix.
 
 
 

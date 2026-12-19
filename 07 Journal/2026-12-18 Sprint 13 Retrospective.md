@@ -23,7 +23,9 @@ point and spot lights and the sky, in an HDR image with a tonemap and GPU zones.
   Neither had a PR open at the rollover. Their `/card-close` adds them to the sprint review and
   the count; [[Known Issues]] D9 closes with S13-T9.
 - **Dropped, said out loud:** S13-P1, the 🤖 Auto check of Sprint 14's cut. The prep and the fit
-  ran in one session on Dec 18, so no fire came between them. Sprint 14's cut was never checked.
+  ran in one session on Dec 18, so no fire came between them. Miguel ran the check by hand on
+  Dec 19, in an attended session; its findings are in [[2026-12 Sprint 14 - Camera Paths and E2
+  Gates]] § *Artifact gate*, *Prep check*.
 - **Bugs:** one card, S13-B1, added mid-sprint from Review R03. It took a sweep fire's place,
   not one of Miguel's cards, and Miguel then built it in the attended session (#277).
   [[Known Issues]] D11 closed with S13-T14; D9's trigger fired with S13-T7.
@@ -85,9 +87,9 @@ conversation, so "accepted" means merged as listed. No card stopped.
 
 ## 🤖 Auto lane
 
-10 reports for the sprint's fires (`autoruns/2026-12-11` 18:50 to `2026-12-18`): the extra
-S13-T10 fire on Dec 11 and nine of the ten weekday fires from Dec 14 to 18. **The Dec 18
-afternoon fire had left no report when this retro was written.** No fire stopped. The Dec 18
+11 reports for the sprint's fires (`autoruns/2026-12-11` 18:50 to `2026-12-18`): the extra
+S13-T10 fire on Dec 11 and all ten weekday fires from Dec 14 to 18. The Dec 18 afternoon report
+landed after this retro was first written; that fire opened S14-T1 as #284. No fire stopped. The Dec 18
 morning fire's worker was restarted and ran about four hours late; the rerun repaired the shallow
 checkouts and the identity.
 
@@ -145,8 +147,13 @@ was run.
 
 Work landed on six of the seven days from Fri Dec 11 to Thu Dec 17, including Sat Dec 12, which
 the plan held off for kart maintenance (three merges), and Wed Dec 16, the relaxed day (three
-merges). Two merges landed after 23:00. **Miguel's own read of energy and balance was not recorded
-at this rollover;** Sprint 14 already protects Dec 24-25 and Dec 31-Jan 1.
+merges). Two merges landed after 23:00. Sprint 14 already protects Dec 24-25 and Dec 31-Jan 1.
+
+**Miguel's read (Dec 19): energy was great.** He fit work in around the kart track, both on the
+maintenance day and on a track day. Without a car he goes to the office less, so one more day a
+week is a home day with no commute, and that gives him more energy. The extra days worked are
+that freed time, not overwork. They are why the sprint closed a week early, and the Rhythm
+table's capacity does not count them.
 
 ## Carry-over to next sprint
 

@@ -437,6 +437,11 @@ groups are kept, because they show where future work will land.
 
 ## client
 
+- #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
+  *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
+  and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
+  Khronos scenes S13-T3 named, only MetalRoughSpheres is in `projects/dev`. **Trigger:** E2's
+  internal demo, or the next render card that needs a "before" image.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a

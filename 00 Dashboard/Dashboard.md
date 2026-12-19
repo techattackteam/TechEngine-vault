@@ -10,7 +10,7 @@
 | **Quarter** | 2027 Q1 (Jan-Mar): [[2027-Q1]] *(Sprint 14 crosses in from [[2026-Q4]])* |
 | **Sprint** | [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] *(Dec 19 - Jan 1)*, planned early on Fri Dec 18. Sprint 13 closed a week ahead of schedule: 19 of 22 cards at the rollover, then S13-T9 (#285) and S13-T6 (#286) on Dec 18 ([[2026-12-18 Sprint 13 Retrospective]]). |
 | **Sprint goal** | Build T9 camera paths end to end, settle E2's two remaining design gates (the asset edit path and edit transactions, and anti-aliasing), and land their first unlocked build cards, plus targeted renderer and core backlog polish. |
-| **Current focus** | **Sprint 14 opens Sat Dec 19.** Miguel's day-1 Design cards are `S14-D1` (the asset edit path and edit transactions) and `S14-D2` (anti-aliasing research and design). `S14-T1` (`CameraPath` components and evaluator, 🤖 Claude) merged as #284 and waits for its *Decisions I took* and its close; `S14-T7` and `S14-T6` (🤖 Auto) are ready for the weekday lane. With the null device in (S13-T6), editor and client cases now run on Windows and under TSan. Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]], [[Lighting - Design]]. |
+| **Current focus** | **Sprint 14 is underway (Sat Dec 19).** `S14-D1` closed (vault `f2a64e0`) and cut Story A2 (`S14-T10`–`S14-T13`) into the board; `S14-D2` (anti-aliasing research and design) is the remaining day-1 Design card. `S14-T1` (`CameraPath` components and evaluator, 🤖 Claude) merged as #284 and waits for its *Decisions I took* and close, while `S14-T6` and `S14-T7` (🤖 Auto) are ready for the weekday lane. Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]], [[Lighting - Design]]. |
 | **Top blocker** | None for the goal. The lane's routine still owes its paste ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*). |
 | **Next milestone** | Close **E2 · First renderer** on an internal demo. The first public showcase moved to **E3**, with ambient occlusion, at the Dec 18 `/product-review` ([[Channel]] § *Decided*, [[Principles]] P4). |
 | **Direction** | An engine company, shown on YouTube ([[Vision]]). Phase 1 builds the engine one goal a month (E1 to E13, with E2 split in two, [[Capability Map]]), each ending in a demo, with public showcases from E3 on; the engine's first release ships when its contents are done, without waiting for TechAttack. Phase 2 builds TechAttack ([[Reference Game]], [[Channel]]). Decided 2026-10-23, revised at `/product-review` on 2026-10-31 and 2026-12-18. |
@@ -227,6 +227,7 @@ Recently locked. Full set in [[ADR Index]]:
 - **Evidence:** the first *Definition of Done* line's before-and-after captures were never taken.
   Only one of 18 engine PRs has a review. The client adds its footer to every PR body it opens.
 - **Sustainability:** work landed on six of seven days, including a planned day off and the
-  relaxed day. Miguel's own read was not recorded; Dec 24-25 and Dec 31-Jan 1 are protected.
+  relaxed day. Miguel's read (Dec 19): great energy, helped by fewer office days and no commute.
+  Dec 24-25 and Dec 31-Jan 1 are protected.
 - **Artifact health:** reconciled against `7a282c67` on Dec 18, with no hub drift. The last full
   reconciliation was Oct 10.
