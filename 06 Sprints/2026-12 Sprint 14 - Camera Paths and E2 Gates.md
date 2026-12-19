@@ -235,8 +235,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   Tests (headless): `CameraPathSystem` tick progression, `Space` play/pause/restart-at-end, `R`
   reset, `mainCameraCut` suppressing `PacketHistory` blend, and FOV/exposure interpolation.
   After `S14-T1`. *(T9-2.)*
-- [ ] **S14-T3** · Scene-view path visualizers and editor preview override · P1 · 🟠 Moderate ·
-  2-3h ·
+- [x] **S14-T3** · Scene-view path visualizers and editor preview override · P1 · 🟠 Moderate ·
+  2-3h · **done 2026-12-19**, #288 (`f9c8551f`) ·
   done: `FrameExtraction` extracts `PacketCameraPath` and applies the editor's non-dirtying
   preview override to the game-view `PacketCamera` plus a preview frustum marker; `Visualizers`
   draws curve segments, dashed `Step` cuts, key markers, selection highlight and the preview

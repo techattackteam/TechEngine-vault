@@ -24,10 +24,12 @@ redesigning the data model.
 | Active path selection | `CameraPath::active` uses `ComponentFlag` so multiple paths can live in one scene and the first active one in hierarchy order plays in the runtime. | Miguel, 2026-12-17 (S13-D2) |
 | Interpolation | Centripetal Catmull-Rom (α = 0.5) with per-segment arc-length sampling for even speed, shortest-arc Slerp with optional horizon stabilization (`keepHorizonLevel`, on by default), clamped Catmull-Rom for FOV and exposure, plus `Linear` and `Step` (hard cut). | Miguel, 2026-12-17 (S13-D2) |
 | Hard cut handling | `Step` breaks spline continuity on both sides. A tick that jumps the camera adds one to `Camera::cutCount` (unsaved), and `PacketHistory` snaps instead of blending whenever two packets disagree on the count or on the main camera entity. A one-tick `FramePacket` flag was dropped because render can miss the packet that carries it (§ *Render thread camera interpolation*). | Miguel, 2026-12-17 (S13-D2); carrier changed in S14-T2 (#287), Dec 19 |
-| Editor preview while Stopped | Non-dirtying preview override: the editor advances preview time on main and evaluates the path into the game view's camera during frame extraction without mutating the `Scene` or raising `editRevision`. | Miguel, 2026-12-17 (S13-D2) |
+| Editor preview while Stopped | Non-dirtying preview override. A non-edit command stores the path and time in `EditSession`, and frame extraction overwrites the target camera's entry in the packet and flags it `previewed`. The packet holds no camera of the game view's own (the game view reads the main camera's entry), and the flagged entry's frustum is the scene view's preview marker. The `Scene` and `editRevision` never change. | Miguel, 2026-12-17 (S13-D2); in place, Miguel at S14-T3's `/card-start` (#288), Dec 19 |
 | One active path per scene in the editor | `CameraPath` is registered with its flag (`registerComponent<CameraPath, &CameraPath::active>`), so the registry record's shared rule applies: ticking `active` clears it on every other path in the same edit, a path added while another is active starts cleared, and a load with several warns, with the first in hierarchy order winning. No helper is owed; S14-T1 registers the flag in both apps ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | S13-T14 (#282), Dec 17; closed Dec 18 |
 | E2 runtime playback start | Runtime starts paused at key 0 on the active path, one frame after the camera's saved pose. `Space` starts or pauses playback, and restarts a finished path that does not loop; `R` resets to key 0 paused. Replaced by E11 scripting triggers later. | Miguel, 2026-12-17 (S13-D2); first frame from S14-T2 (#287), Dec 19 |
-| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
+| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. Also public since S14-T3: `getKeys` (sorted, each with its entity), `getKeyRotation` (the rotation the camera takes at a key) and `breaksAfter(key)`, which also sees a cut between two keys at one time, where `crossesCut` has no time to cross. | S14-T1 (#284), lane decision, Dec 18; kept at merge. Accessors from S14-T3 (#288), Dec 19 |
+| Camera choice | `CameraPath::findCamera` picks the path's named camera when it is a live entity with a `Camera`, else the main camera. The runtime system and the editor preview both call it. | S14-T3 (#288), Dec 19 |
+| Scene-view path drawing | Frame extraction samples each path's line into the packet, only when the app asks for it (`ClientApp::describeFrameExtraction`; the runtime asks for none). `Visualizers` only draws it: lines, dashed cuts, and per key a camera marker plus a see-through cube (§ *Scene-view path visualization*). | S14-T3 (#288), Dec 19 |
 | `easing` before T9-5 | Stored and saved from T9-1 but not applied, so T9-5 does not change `CameraPathKey`'s payload (a changed payload makes a load skip every saved key). Both enums are saved as `uint8`; an unknown byte reads back as the default. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
 | Lens and horizon details | FOV and exposure on a `Smooth` segment use uniform Catmull-Rom over the time fraction, clamped between the segment's two keys, so they never overshoot. `keepHorizonLevel` levels every pose, keys and held `Step` keys included. Look-at always keeps world up. Two keys at one time break the spline like a `Step`. A negative or NaN key time counts as 0. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
 
@@ -90,7 +92,8 @@ Given sorted keys `K[0] ... K[n - 1]` and sample time `t`:
 2. Locate segment `[K[i], K[i + 1]]` with `t_i <= t <= t_{i+1}` and compute
    `u = (t - t_i) / (t_{i+1} - t_i)`.
 3. If `K[i].interpolation == Step`: hold `K[i]` for `t < t_{i+1}` and snap to `K[i + 1]`
-   when crossing `t_{i+1}`, setting `sample.cut = true` on the tick that crosses the cut.
+   when crossing `t_{i+1}`. The caller asks `crossesCut` whether a tick crossed the cut
+   (§ *Decided*, *Evaluator shape*).
 4. For the Should easing modes, remap `u` with a monotonic curve (`Linear`: `u`; `EaseIn`:
    `u²`; `EaseOut`: `1 - (1 - u)²`; `EaseInOut`: `3u² - 2u³`).
 
@@ -166,24 +169,31 @@ until E11 (T6). Timeline preview must therefore run without mutating the `Scene`
 
 ```mermaid
 flowchart LR
-    TL["Timeline Panel (main)<br/>Play / Pause / Stop / Scrub"] -->|"updates time, requests frame"| PS["EditorPreviewState<br/>(activePath, time, active)"]
-    PS -->|"EditorCommand: SetPreview"| SIM["Simulation Thread (idle)<br/>evaluates CameraPathEvaluator"]
-    SIM -->|"override game-view PacketCamera<br/>(Scene untouched)"| FP["FramePacket"]
+    TL["Timeline Panel (main)<br/>Play / Pause / Stop / Scrub"] -->|"SetCameraPathPreviewCommand"| PS["EditSession preview<br/>(active, path, time)"]
+    PS -->|"describeFrameExtraction"| SIM["FrameExtraction (simulation thread)<br/>evaluates CameraPathEvaluator"]
+    SIM -->|"overwrites the target camera's entry<br/>(Scene untouched)"| FP["FramePacket"]
     FP -->|"game view draws preview"| GV["Game View"]
     FP -->|"scene view draws path line<br/>+ preview frustum"| SV["Scene View"]
 ```
 
-- When the user drags the scrub bar or presses Play in the Timeline panel, main stores the
-  active preview state (`previewActive`, `playing`, `pathEntity`, `time`) and sends a
-  lightweight non-edit `SetCameraPathPreviewCommand` to the simulation thread.
+- When the user drags the scrub bar or presses Play in the Timeline panel, main sends a
+  non-edit `SetCameraPathPreviewCommand` (`EditorCommands::setCameraPathPreview`) carrying a
+  `CameraPathPreview` (`active`, `path`, `time`). The simulation thread stores it in
+  `EditSession` beside the selection. It records nothing, so `editRevision` and the saved state
+  stay as they were. Stop sends an inactive preview.
 - While `playing`, main advances `time` by ImGui's delta time each frame and calls
   `requestMainFrame` (the same mechanism `TaskList` uses) so frames keep flowing smoothly
   without a periodic background timer.
-- During `FrameExtraction::extractCameras` (`FrameExtraction.cpp:17-34`), if a preview is
-  active, the simulation thread evaluates `CameraPathEvaluator` and overrides only the game
-  view's `PacketCamera` (plus emits a preview frustum marker for the scene view). Neither the
-  camera entity's `Transform` nor its `Camera` component is modified, so `editRevision` stays
-  unchanged and pressing **Stop** simply clears the preview override.
+- `EditorApp::describeFrameExtraction` hands the preview to frame extraction, and
+  `FrameExtraction::applyCameraPathPreview` (`FrameExtraction.cpp:42-76`) runs after the
+  cameras are extracted. It picks the camera with `CameraPath::findCamera`, evaluates the path
+  at the preview time, and overwrites that camera's packet entry: position and rotation, with
+  the camera's scale kept as the runtime keeps it, then FOV and exposure. It sets `previewed`,
+  and the scene view draws that entry's frustum in the preview colour. Neither the camera
+  entity's `Transform` nor its `Camera` component changes.
+- A path that is dead, has no `CameraPath` or has no keys previews nothing. While Stopped,
+  every packet carries the same tick, so `PacketHistory` replaces the current packet instead of
+  blending two, and a preview that jumps needs no `cutCount`.
 
 ### Timeline panel UI
 
@@ -217,21 +227,24 @@ from the *Window* menu (alongside *Background Tasks*):
 
 ## Scene-view path visualization
 
-Path lines plug directly into `Visualizers` (`Visualizers.hpp:31-62`, `Visualizers.cpp:20-40`),
-so they draw in the scene view only and never appear in the game view or the runtime:
-- `FramePacket` carries a lightweight `std::vector<PacketCameraPath>` extracted by
-  `FrameExtraction` (one record per `CameraPath` entity: entity id, key entity ids, evaluated
-  polyline segments tagged as curve vs. cut, and optional preview camera frustum when preview
-  is active).
-- `Visualizers::build` appends line pairs (`ShapeVertex`) for each path:
-  - **Curve segments:** sample `Smooth` segments at 16 subdivisions (1 segment for `Linear`)
-    with a distinct path colour, brighter when the path or any of its key entities is selected.
-  - **Hard cuts (`Step`):** draw a dashed line (or omit the solid line with a small cut tick)
-    between the two keys so cuts read clearly apart from continuous motion.
-  - **Key markers:** draw a small forward-pointing chevron or mini-frustum at each key,
-    highlighted when that key entity is selected.
-  - **Preview ghost:** while Timeline preview is active, draw a camera frustum at the current
-    preview pose along the path so Miguel can see where the game camera is from the scene view.
+Path lines plug into `Visualizers` (`Visualizers.cpp:26-49`), so they draw only in a view
+that asks for shapes, which is the scene view, and never in the game view or the runtime. As
+built by S14-T3 (#288, Dec 19):
+- **Extraction samples the line.** `FrameExtraction::extractCameraPaths`
+  (`FrameExtraction.cpp:143-211`) writes one `PacketCameraPath` per `CameraPath` entity, with
+  ranges into `cameraPathKeys` (each key's entity, and a world turned by `getKeyRotation`) and
+  `cameraPathPoints`. The points start on the first key. A segment the evaluator
+  `breaksAfter` adds one cut point on the next key, a `Linear` segment adds the next key, and a
+  `Smooth` segment adds 16 evaluated points ending on it.
+- **Lines:** `Visualizers::addCameraPath` (`Visualizers.cpp:95-114`) draws a solid line into
+  each point and a dashed line into a cut point (0.25 m dashes and gaps, at least two dashes),
+  in the path colour, brighter when the path or any of its keys is selected.
+- **Key markers:** a 0.4 m camera shape with a small roll triangle on top, in the selected-key
+  colour when that key is selected, plus a 0.08 m cube at 35% opacity on the key's position. The
+  cube is triangles, drawn after the lines by the shape pass's second, alpha-blended pipeline
+  (`FrameRenderer.cpp:511-517`, `:631-636`).
+- **Preview marker:** the previewed camera's own frustum, in the preview colour whether it is
+  selected or not (§ *Non-dirtying preview override*).
 
 ## Baseline: Unity, Unreal, Blender, and Cinema 4D
 
@@ -347,9 +360,9 @@ has capacity (target: Sprint 14 or 15). Every card fits one 2–6h session.
   `apps/editor/src/edit/camera/FlyCamera.hpp:31-80`,
   `apps/editor/src/edit/camera/FlyCamera.cpp:44-47`.
 - Extraction, camera interpolation, and visualizers:
-  `engine/client/include/TechEngine/client/render/FramePacket.hpp:20-69`,
-  `engine/client/src/render/FrameExtraction.cpp:17-34`,
+  `engine/client/include/TechEngine/client/render/FramePacket.hpp:22-95`,
+  `engine/client/src/render/FrameExtraction.cpp:22-76`,
   `engine/client/src/render/PacketHistory.cpp:104-135`,
-  `engine/client/src/render/Visualizers.hpp:14-62`,
-  `engine/client/src/render/Visualizers.cpp:20-40`.
+  `engine/client/src/render/Visualizers.hpp:38-79`,
+  `engine/client/src/render/Visualizers.cpp:26-49`.
 - Runtime registration: `apps/runtime/src/RuntimeApp.cpp:47-63`.

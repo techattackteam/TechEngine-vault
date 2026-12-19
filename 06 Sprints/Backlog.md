@@ -578,6 +578,11 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/medium · **A camera path preview rebuilds the whole editor snapshot on every frame**: every
+  applied command runs `publishEdits` before `publishFrame` (`engine/app/src/SimulationThread.cpp:214-224`),
+  and S14-T3 (#288) made the preview a command. S14-T4's 60 fps Timeline playback will therefore rebuild
+  the snapshot, asset records included, once per frame for a change the snapshot never shows. Found at
+  S14-T3's `/card-start`; not measured. **Trigger:** S14-T4's playback, measured in the profiler.
 - #prio/medium · **No `EditorApp` case shows that closing the editor cancels a running create**:
   S13-T9 (#285) owed one "run under TSan once S13-T6 has merged", and its close recorded it as
   waiting for the null device. S13-T6 (#286, Dec 18) put every editor case on the null device and
