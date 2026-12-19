@@ -440,8 +440,8 @@ groups are kept, because they show where future work will land.
 - #prio/high · **Design TAA**: the anti-aliasing setting's fifth value, after MSAA (S14-D2, Dec 19).
   [[Renderer - Design]] § *Open questions*, *TAA's mechanism*, lists what the design must settle,
   against the baseline in § *Anti-aliasing: the baseline*. It cuts TAA's build cards. Its references
-  are [[Paper#High Quality Temporal Supersampling]] and, once it is read, Yang, Liu and Salvi's
-  survey ([[Research]] § *TO VALIDATE - MIGUEL REVIEW*).
+  are [[Paper#High Quality Temporal Supersampling]] and, once it is read,
+  [[Paper#A Survey of Temporal Antialiasing Techniques]].
   **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
 - #prio/medium · **Specular aliasing has no answer under MSAA**: MSAA smooths triangle edges only,
   so normal-mapped, shiny surfaces still shimmer as the camera moves. Godot turns on a

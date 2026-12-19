@@ -144,7 +144,8 @@ allows, or carry the rest into Sprint 15.
 Closes E2's *smooth edges* requirement ([[Renderer - Brief]], [[Renderer - Design]] § *Open
 questions*).
 
-- [ ] **S14-D2** · Research and design anti-aliasing · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-D2** · Research and design anti-aliasing · P1 · 🟠 Moderate · 2-3h · **done 2026-12-19**,
+  vault `e784d5f` ·
   done: evaluates MSAA (including 4× MSAA on the forward HDR pass, alpha-to-coverage for
   cut-outs, and MSAA resolve into the final pass), post-process AA (FXAA, SMAA) and TAA
   (motion-vector and history implications for E3/E4) against Unity, Unreal and Godot baselines
@@ -344,8 +345,10 @@ in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` →
 - [x] The asset edit path, edit transactions (R15/R16), GPU replacement rollback (R10) and D13
       have a written design, and Story A2's build cards are cut (`S14-D1`, 2026-12-19, vault
       `f2a64e0`).
-- [ ] Anti-aliasing has a settled design decision in [[Renderer - Design]], and Story B2's build
+- [x] Anti-aliasing has a settled design decision in [[Renderer - Design]], and Story B2's build
       cards are cut (`S14-D2`, plus implementation cards pulled in after `S14-D2` closes).
+      2026-12-19, vault `e784d5f`: § *Anti-aliasing*, and `S14-T14` to `S14-T16` cut into this
+      sprint.
 - [ ] The four backlog cards (`S14-T6` to `S14-T9`) land cleanly with headless tests, and every
       🤖 Claude PR's *Decisions I took* list is accepted or reversed.
 - [ ] Sprint 15's draft cut is in this note (`S14-D3`), and `S14-P1`'s check has run on it.

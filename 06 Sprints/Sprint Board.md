@@ -48,8 +48,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S14-D2** · Research and design anti-aliasing · P1 · 🟠 Moderate · 2-3h
-
 
 ## 👀 Review / Demo
 
@@ -58,6 +56,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 14
 
+- [x] **S14-D2** · Research and design anti-aliasing · vault `e784d5f` · 2026-12-19 · One switchable setting (Off, MSAA 2×/4×/8×, TAA): MSAA cut as Story B2 (`S14-T14` to `S14-T16`), TAA designed by Sprint 15's first Design card ([[Renderer - Design]] § *Anti-aliasing*). No ADR: ADR-028 says nothing on anti-aliasing. The first pick was MSAA alone; the checked docs showed all three engines recommend TAA for photoreal scenes, and Miguel chose both, as games' video settings offer. Checking the open points changed the design: lavapipe offers only 1× and 4×, so "clamp to the GPU's maximum" became a per-format supported-count query, and a bindless `sampler2DMS` is allowed by the spec but unproven on drivers, so S14-T14's `[gpu]` case tests it. Retro, second card in a row: the baseline was first written from memory and framed wrongly ("MSAA suits forward"). Five papers validated after a full read; Golus's alpha-to-coverage post and the TAA survey were not readable. Unblocks Story B2.
 - [x] **S14-D1** · Design the asset edit path and edit transactions · vault `f2a64e0` · 2026-12-19 · [[ADR-024]] §9 amended (`decision`) for in-memory copy-and-swap; [[ADR-027]] unchanged. Chose a GL sampler-object pool (`glGetTextureSamplerHandleARB`) over recreating GPU textures because `ARB_bindless_texture` locks sampler parameters once a handle exists. Kept E2 Inspector-first and left the node-graph Material Editor in *Later* ([[Capability Map]]). Retro: first drafted the Unity/Unreal baseline from memory (wrong on Unity Play Mode material persistence) before verifying against official docs. Unblocks Story A2 (`S14-T10`–`S14-T13`) and settles [[Known Issues]] D13's fix.
 
 
