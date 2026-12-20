@@ -245,7 +245,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   view. Tests (headless): visualizer vertex counts for smooth/linear/step paths and selection
   colours; preview override changes game-view `PacketCamera` while leaving `Scene` camera
   `Transform` and `editRevision` unchanged. After `S14-T1` and `S14-T2`. *(T9-3.)*
-- [ ] **S14-T4** · Timeline panel and inspector entity picker · P1 · 🟢 Deep · 4-6h ·
+- [x] **S14-T4** · Timeline panel and inspector entity picker · P1 · 🟢 Deep · 4-6h ·
+  **done 2026-12-20**, #289 (`f4d5c841`) ·
   done: dockable `TimelinePanel` under the *Window* menu with path selector, Play/Pause, Stop,
   Loop, time ruler, live playhead scrubbing, distinct key marker shapes (`Smooth` circle,
   `Linear` diamond, `Step` square) synced with Hierarchy/Inspector selection, horizontal time
@@ -264,6 +265,18 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   monotonic boundary values (`u = 0, 0.5, 1`) and midpoint slopes for all four easing modes.
   **Not before `S14-T1` and `S14-T4` are in Done**: a fire before that leaves it in To Do.
   *(T9-5; cut first if Sprint 14 runs long.)*
+- [ ] **S14-T17** · Camera path keys named and ordered by time · P3 · 🟡 Light · 1-2h ·
+  done: whenever a key's time changes or a key is added (marker drag, an Inspector edit of
+  `time`, Distribute, Add Key, Capture), the path's key children are reordered in the Hierarchy to
+  match their time order, and renamed `Key #1`, `Key #2` and so on in that order. Two choices
+  are open for its `/card-start`: which code owns the reorder (the generic `SetFieldCommand`
+  must not learn about camera paths; the registry record's per-component flag rule is the
+  precedent to check), and which keys a rename may touch (proposed: only a key whose name is
+  empty or already reads `Key #n`, so a name Miguel typed survives). Playback is unchanged: keys
+  already play by `time`, not by sibling order. Tests (headless): a time edit that passes
+  another key swaps their sibling order and their numbers; Distribute and Add Key leave the
+  children in time order; a hand-named key keeps its name. **Not before `S14-T4` is in Done.**
+  *(Miguel, at S14-T4's windowed check, Dec 20.)*
 
 ### Story D: Lighting, renderer and scene polish (from Backlog)
 
@@ -318,7 +331,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   before that leaves it in To Do.
 
 **Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
-in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5`. `S14-T2` → `S14-T9`.
+in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5` & `S14-T17`. `S14-T2` → `S14-T9`.
 `S14-D3` → `S14-P1`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
 
 ## 🤖 Lanes
@@ -338,10 +351,11 @@ in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` →
 
 ## Definition of Done
 
-- [ ] A Sponza camera path with smooth curves, a look-at orbit, keyed FOV/exposure and a hard
+- [x] A Sponza camera path with smooth curves, a look-at orbit, keyed FOV/exposure and a hard
       cut is authored in the Timeline panel, scrubs live in the game view without dirtying the
       scene, draws its path line in the scene view, and plays in the exported `runtime.exe` with
-      `Space` and `R` (`S14-T1` to `S14-T4`).
+      `Space` and `R` (`S14-T1` to `S14-T4`). 2026-12-20, #289 (`f4d5c841`): Miguel's windowed
+      check and his `runtime.exe` recording.
 - [x] The asset edit path, edit transactions (R15/R16), GPU replacement rollback (R10) and D13
       have a written design, and Story A2's build cards are cut (`S14-D1`, 2026-12-19, vault
       `f2a64e0`).

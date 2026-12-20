@@ -58,7 +58,7 @@ message. This note says how those messages are shaped.
 | The editor ends ImGui around the client | GLFW's backend shuts down while the window exists, then the client stops, then the context is destroyed. Both `shutdown()` and the destructor run it, and each step checks its own state. | 2026-10-26 (S9-T11), § *The ImGui frame on main* |
 | ImGui's GL is the one GL outside `client` | Third-party code in the editor issues GL, on the render thread only. | 2026-10-26; [[Window - Design]] |
 | Every `visit` field has a name | `archive.field("mesh", value.mesh)`. `Writer`, `Reader` and `ReferenceVisitor` ignore it. | 2026-10-26; [[Serialization - Design]] |
-| The inspector reads field rows | A field visitor in `core` flattens a component into rows; main draws widgets from rows and never sees the C++ type. A row's value has the field's exact C++ type, and the read-only kinds reach the visitor by value. An asset field reaches it by reference with its type tag, so the set command can write its id and handle. | 2026-10-26; exact types 2026-10-30 (S9-T17); asset fields 2026-11-06 (S10-T8), § *Fields* |
+| The inspector reads field rows | A field visitor in `core` flattens a component into rows; main draws widgets from rows and never sees the C++ type. A row's value has the field's exact C++ type, and the read-only kinds reach the visitor by value. An asset field reaches it by reference with its type tag, so the set command can write its id and handle, and an entity field reaches it by reference, so the set command can write its target. | 2026-10-26; exact types 2026-10-30 (S9-T17); asset fields 2026-11-06 (S10-T8); entity fields 2026-12-20 (S14-T4, #289), § *Fields* |
 | A field edit assigns through the type | The edit walk writes a copy and assigns it back with the component's own `operator=`, so `Transform` re-propagates its subtree. It is a second record entry, `editFields`, beside `visitFields`. | 2026-10-30 (S9-T17), § *Fields* |
 | The editor reaches a component by its type id | `Scene` makes `componentRaw` public and gains `addComponentRaw` (a default value) and `removeComponentRaw`. Both refuse `Hierarchy`, `Transform` and `Name`, and return `bool` like the `Scene` mutators beside them. | 2026-10-30 (S9-T17), § *The inspector* |
 | Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, and a removed component with its payload bytes. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); ADR-027 §3 §5, § *The inspector* |
@@ -285,6 +285,8 @@ the first edit, so without it the panels would start empty. The snapshot holds:
   (§ *Multi-select*), the components every selected entity has as the active entity's field
   rows, each with a mixed flag, one mixed flag per Euler axis of `Transform`'s rotation, and the
   types that any selected entity lacks (§ *The inspector*);
+- one row per camera path, in hierarchy order, with its evaluator already built
+  ([[Cinematics - Design]] § *Decided*, *Timeline data*);
 - the edit revision, raised by each command that changes the scene, and the saved revision.
 
 Roots come in the order `Scene` keeps for them since S10-B2 (#197, Nov 10; [[Scene - Design]]
@@ -349,7 +351,7 @@ subtree (`engine/core/src/components/Transform.cpp:8`). Neither walk refuses a z
 | `std::string` | Text field. The entity's name is the inspector's header instead (§ *The inspector*). |
 | `StringId` | Read-only, shown as its hash. |
 | `AssetRef<T>` | A picker over the client and common assets of the field's type, shown by path. It has no None entry, so a reference cannot be cleared yet. Set through `SetAssetFieldCommand` (§ *Commands and the idle simulation*); built by S10-T8 (#190 `6764a8a`). |
-| `Entity` | Read-only in E1, shown as the target's name. |
+| `Entity` | A combo over the hierarchy, with None first, that is also a drop target for one entity dragged from the Hierarchy. A dead target shows as None. Set through `SetFieldCommand`; built by S14-T4 (#289). |
 | A bulk vector | Read-only, shown as its element count. |
 
 ## The inspector
@@ -363,7 +365,8 @@ at S9-T17's `/card-start` on 2026-10-30.
   collector that turns a component into rows `{field index, name, label, tooltip, kind, value,
   labels}` under their component, and a setter that writes one value at one field index. A
   row's `FieldValue` is a variant of the exact C++ types. A read-only kind holds what is shown:
-  a hash, an id or a count as `std::uint64_t`, or a target's name as a string. The field index is
+  a hash, an id or a count as `std::uint64_t`. An `Entity` field holds its target, or the empty
+  entity when the target is dead, and its row carries the target's name beside it. The field index is
   the field's position in `visit`, counting every field, so it is stable within one build.
 - **Set field.** The command carries the entity, the component type, the field index and the
   value, and edits through `editFields`. It refuses a value whose type differs from the field's,

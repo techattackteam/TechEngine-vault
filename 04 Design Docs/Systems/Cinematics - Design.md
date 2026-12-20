@@ -27,7 +27,11 @@ redesigning the data model.
 | Editor preview while Stopped | Non-dirtying preview override. A non-edit command stores the path and time in `EditSession`, and frame extraction overwrites the target camera's entry in the packet and flags it `previewed`. The packet holds no camera of the game view's own (the game view reads the main camera's entry), and the flagged entry's frustum is the scene view's preview marker. The `Scene` and `editRevision` never change. | Miguel, 2026-12-17 (S13-D2); in place, Miguel at S14-T3's `/card-start` (#288), Dec 19 |
 | One active path per scene in the editor | `CameraPath` is registered with its flag (`registerComponent<CameraPath, &CameraPath::active>`), so the registry record's shared rule applies: ticking `active` clears it on every other path in the same edit, a path added while another is active starts cleared, and a load with several warns, with the first in hierarchy order winning. No helper is owed; S14-T1 registers the flag in both apps ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | S13-T14 (#282), Dec 17; closed Dec 18 |
 | E2 runtime playback start | Runtime starts paused at key 0 on the active path, one frame after the camera's saved pose. `Space` starts or pauses playback, and restarts a finished path that does not loop; `R` resets to key 0 paused. Replaced by E11 scripting triggers later. | Miguel, 2026-12-17 (S13-D2); first frame from S14-T2 (#287), Dec 19 |
-| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. Also public since S14-T3: `getKeys` (sorted, each with its entity), `getKeyRotation` (the rotation the camera takes at a key) and `breaksAfter(key)`, which also sees a cut between two keys at one time, where `crossesCut` has no time to cross. | S14-T1 (#284), lane decision, Dec 18; kept at merge. Accessors from S14-T3 (#288), Dec 19 |
+| Evaluator shape | `CameraPathEvaluator::build(scene, path)` copies the keys and targets (rebuild after they move); `evaluate(time, sample)` fills position, rotation, FOV and exposure; the cut is a query, `crossesCut(from, to)`, true across a `Step` cut, two keys at one time, or a loop wrap (even on a closed loop). Lives in `core/cinematics/`. Also public since S14-T3: `getKeys` (sorted, each with its entity), `getKeyRotation` (the rotation the camera takes at a key) and `breaksAfter(key)`, which also sees a cut between two keys at one time, where `crossesCut` has no time to cross. `toPathTime(time)` is public since S14-T4, so the Timeline wraps a looping path with the evaluator's own rule. | S14-T1 (#284), lane decision, Dec 18; kept at merge. Accessors from S14-T3 (#288), Dec 19; `toPathTime` from S14-T4 (#289), Dec 20 |
+| Timeline data | The editor snapshot holds one row per camera path, in hierarchy order, each with its `CameraPathEvaluator` already built (`EditorSnapshot::cameraPaths`), so the Timeline reads keys, evaluates poses and wraps loops on main without the scene. | S14-T4 (#289), Dec 20 |
+| Key authoring from the Timeline | Add Key takes the path's pose at the playhead, or the scene camera's on a path with no keys. Add Key and Capture are disabled while a key sits at the playhead, because a second key at one time is a hard cut and selecting a key parks the playhead exactly there. Closing the Timeline ends the preview. | S14-T4 (#289); the guard and the close from `/card-review`, Dec 20 |
+| Distribute Times by Distance | The first key keeps its time. A Smooth segment is measured along its curve and a Linear one as a straight line. A Step segment, two keys at one time and a turn in place (no distance) keep their duration; the moving segments share what is left of a total duration, or move at a speed. It refuses a total the fixed segments already use up, and a path that never moves. | S14-T4 (#289); the fixed segments from `/card-review`, taken in the fix and kept at merge, Dec 20 |
+| Key editing and key preview | The Inspector stays the one editor of a key's fields; the Timeline sets only `time` (marker drag), the pose (Capture/Update) and `interpolation` (marker right-click). Selecting a key parks the preview on its `time`, so the Game View shows the key's shot while it is edited (§ *Timeline panel UI*). | Miguel at S14-T4's `/card-start`, Dec 19 |
 | Camera choice | `CameraPath::findCamera` picks the path's named camera when it is a live entity with a `Camera`, else the main camera. The runtime system and the editor preview both call it. | S14-T3 (#288), Dec 19 |
 | Scene-view path drawing | Frame extraction samples each path's line into the packet, only when the app asks for it (`ClientApp::describeFrameExtraction`; the runtime asks for none). `Visualizers` only draws it: lines, dashed cuts, and per key a camera marker plus a see-through cube (§ *Scene-view path visualization*). | S14-T3 (#288), Dec 19 |
 | `easing` before T9-5 | Stored and saved from T9-1 but not applied, so T9-5 does not change `CameraPathKey`'s payload (a changed payload makes a load skip every saved key). Both enums are saved as `uint8`; an unknown byte reads back as the default. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
@@ -208,22 +212,30 @@ from the *Window* menu (alongside *Background Tasks*):
   the selected key with `FlyCamera`'s current parameters), **Jump Scene Camera to Key**
   (moves `FlyCamera` to the selected key's pose, FOV, and exposure—also triggered by
   double-clicking a key marker—via a `FlyCamera::setPose` helper using the yaw/pitch extraction
-  in `FlyCamera.cpp:44-47`), and **Distribute Times by Distance** (prompts for total duration
-  or speed in m/s and assigns timestamps across non-`Step` keys in proportion to each segment's
-  evaluated arc length).
+  in `FlyCamera.cpp:44-47`), and **Distribute Times by Distance** (a total duration or a speed
+  in m/s; what it measures and which segments keep their time is § *Decided*, *Distribute Times
+  by Distance*).
 - **Track ruler:** horizontal time ruler with zoom/pan, draggable playhead (live scrubbing),
   and clickable key markers whose shape matches the key's interpolation mode (circle for
   `Smooth`, diamond for `Linear`, square for `Step`, following Unreal Sequencer's visual cue
   so hard cuts stand out immediately).
 - **Selection sync:** clicking a key marker selects that key entity in the Hierarchy and
   Inspector, where its `Transform`, `time`, `interpolation`, `easing`, `verticalFieldOfView`,
-  `exposure`, and `lookAtTarget` are edited through standard edit commands. Dragging a marker
+  `exposure`, and `lookAtTarget` are edited through standard edit commands. The Inspector stays
+  the one editor of a key's fields; the Timeline adds only what it can show: a marker's
+  right-click menu sets `interpolation` (Smooth, Linear, Step). Dragging a marker
   horizontally edits its `time` through a normal edit command on release (avoiding command
   flooding mid-drag).
-- **Inspector entity picker note:** `FieldKind::Entity` is currently read-only in the
-  inspector (`FieldValue.hpp:12-16`). Picking `CameraPath::camera` and
-  `CameraPathKey::lookAtTarget` needs an entity dropdown or Hierarchy drag-drop target in the
-  inspector (included in T9's editor card below).
+- **Selection parks the preview:** when the selection lands on a key of the shown path (from a
+  marker or from the Hierarchy), the Timeline pauses and moves the playhead to that key's
+  `time`. The Game View then shows the key's shot, and an Inspector edit to the key shows on
+  the next frame, because the preview rebuilds the path from the scene on every extraction.
+  Play runs on from the playhead, so it shows the move to the next key. The playhead jumps only
+  when the selection changes and never follows the key afterwards, so scrubbing never fights
+  the selection.
+- **Inspector entity picker:** an `Entity` field (`CameraPath::camera`,
+  `CameraPathKey::lookAtTarget`) is a combo over the hierarchy, with None first, and a drop
+  target for one entity dragged from the Hierarchy ([[Editor - Design]] § *Fields*).
 
 ## Scene-view path visualization
 

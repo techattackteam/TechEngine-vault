@@ -191,6 +191,16 @@ groups are kept, because they show where future work will land.
 
 ## core
 
+- #prio/medium · **Finer control over a camera path's curve**: the path is centripetal Catmull-Rom
+  with no per-key shape control, and authoring the showcase demos may need more. Two directions
+  to investigate: Kochanek-Bartels (tension, continuity and bias per key, three Inspector fields,
+  no handle UI, and all at 0 gives plain Catmull-Rom; how it combines with the *centripetal*
+  form is the open question), or Bézier tangent handles (a scene-view handle gizmo, plus how
+  handles interact with the arc-length table and `keepHorizonLevel`). The Cinematics brief lists
+  manual tangent handles and a curve editor as **Won't, for now**, so `/triage` comes before any
+  research card. Raised by Miguel after S14-T4's windowed check, Dec 20. **Trigger:** S14-D3's
+  `/sprint-prep` (Tue Dec 29).
+
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in
   `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no
@@ -582,7 +592,9 @@ groups are kept, because they show where future work will land.
   applied command runs `publishEdits` before `publishFrame` (`engine/app/src/SimulationThread.cpp:214-224`),
   and S14-T3 (#288) made the preview a command. S14-T4's 60 fps Timeline playback will therefore rebuild
   the snapshot, asset records included, once per frame for a change the snapshot never shows. Found at
-  S14-T3's `/card-start`; not measured. **Trigger:** S14-T4's playback, measured in the profiler.
+  S14-T3's `/card-start`; not measured. **Trigger:** fired with S14-T4 (#289, Dec 20), whose Timeline
+  sends a preview every frame while it plays; still unmeasured, so the next step is a profiler capture
+  of Timeline playback.
 - #prio/medium · **No `EditorApp` case shows that closing the editor cancels a running create**:
   S13-T9 (#285) owed one "run under TSan once S13-T6 has merged", and its close recorded it as
   waiting for the null device. S13-T6 (#286, Dec 18) put every editor case on the null device and
