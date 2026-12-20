@@ -384,7 +384,8 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
   whose file is broken with a scene still held fails to load, leaves the `Scene` empty and
   returns the mesh's error; the same scene loaded with an empty cache fails the same way, as
   today; a scene whose references are all Ready still loads.
-- [ ] **S14-T19** · Open a scene from the browser · P1 · 🟢 Deep · 4-6h ·
+- [x] **S14-T19** · Open a scene from the browser · P1 · 🟢 Deep · 4-6h ·
+  **done 2026-12-20**, #292 (`7d48d03e`) ·
   done: a double-click on a `.tescene` tile sends `OpenSceneCommand`; the open (one function,
   [[Editor - Design]] § *Opening a scene*) does nothing for the open scene, otherwise clears the
   live `Scene`, loads the new scene with a second handle, runs `rebuildMaterialSlots`, releases

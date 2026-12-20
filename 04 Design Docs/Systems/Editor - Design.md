@@ -24,7 +24,8 @@ Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08
 `eda496d0`. The board is built (S13-T7, #274 `4992a1c5`), and so are the toasts and the window
 (S13-T8, #275 `b6f70cba`) (§ *Background tasks as built*, § *The task toasts and window as
 built*). Opening and creating scenes is designed (S14-D4, 2026-12-20) against engine `915b8078`
-(§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22.
+(§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22. The open is
+built (S14-T19, #292 `7d48d03e`).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -64,7 +65,7 @@ message. This note says how those messages are shaped.
 | The editor reaches a component by its type id | `Scene` makes `componentRaw` public and gains `addComponentRaw` (a default value) and `removeComponentRaw`. Both refuse `Hierarchy`, `Transform` and `Name`, and return `bool` like the `Scene` mutators beside them. | 2026-10-30 (S9-T17), § *The inspector* |
 | Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, and a removed component with its payload bytes. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); ADR-027 §3 §5, § *The inspector* |
 | An `AssetRef` is set through a picker, and loads before it is written | The picker offers the asset index's ids of the field's type. The set command refuses an unknown id, a server asset, an id of another type and a scene with no cache entry, and the picker leaves server assets out. It adds the id as a dependency of the scene entry, runs the loading phase itself, and writes the fields only when the new entry is Ready. A failed load therefore changes nothing and only warns, and the failed entry stays held until the scene is released. | 2026-11-06 (S10-T8 `/card-start`; server assets at its `/card-review`), § *Commands and the idle simulation* |
-| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through `SceneAsset::load` and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. S14-T20 replaces the triangle scene it writes with the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
+| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through the open (`OpenSceneCommand::open`, § *Opening a scene*) and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. S14-T20 replaces the triangle scene it writes with the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
 | The name is the inspector's header | It is drawn above the components and sent through `EditorCommands::rename`. `Name` is never listed as a component, and a set-field command refuses it, so a rename always leaves a `RenameRecord`. | 2026-10-30 (S9-T17), § *The inspector* |
 | The inspector draws by a drawer table | Each entry names a component type, its drawer and its Add Component menu path, such as `Light/Point Light`. A type with no entry draws one row per field, by kind and labels, and sits at the menu's top level under its tag's last segment. Field labels are [[Serialization - Design]]'s. | Miguel, 2026-12-06 (S12-T5 `/card-start`), § *The inspector panel* |
 | Transform is drawn as v1 drew it | Translation, Rotation and Scale, each as X, Y and Z drags behind red, green and blue letters that reset the axis when clicked. Rotation is shown in Euler degrees. | 2026-10-30 (S9-T17), § *The inspector panel* |
@@ -75,7 +76,7 @@ message. This note says how those messages are shaped.
 | Every entity has a name | A `Name` component, created with every entity. Names need not be unique. `Scene` refuses to add or remove it, as it does `Transform`. | [[Editor - Brief]], 2026-10-26; 2026-10-27 (S9-T15), § *Entity names* |
 | Persistent entity ids stay opt-in | An entity's disk id is its row in its scene file, reassigned at each save. A UUID is an opt-in component for cross-document entities. | ADR-007 §1 |
 | Save is a command | The simulation writes the scene and publishes the saved revision. Save is T1's; T2 keeps only Export. | 2026-10-26, § *Save* |
-| A save writes only the file the live scene came from | The edit session holds a scene file only after the startup load read that file or created it. A failed load, or a `Startup.tescene` the index skipped, leaves it unset, and a save is refused with a warning. | 2026-10-31 (S9-T18), § *Save* |
+| A save writes only the file the live scene came from | The edit session holds a scene file only after the startup load or an open read that file, or the startup load created it. A failed load, or a `Startup.tescene` the index skipped, leaves it unset, and a save is refused with a warning. | 2026-10-31 (S9-T18), § *Save* |
 | A named startup scene that no file holds is replaced | When the asset index does not know the id `project.toml` names, the startup load logs it and adopts or creates `Startup.tescene`, as it does with no scene named. A named scene whose file exists but does not load opens empty and is never overwritten. A scene indexed on the server side counts as held. | 2026-11-14 (S10-B4, #204 `6836c87`) |
 | Save on close is one command | Save in the close prompt sends a save command that requests the stop itself, on the simulation thread, after a successful write. A stop cancels the commands still queued, so main cannot submit a save and then stop. A failed save leaves the editor open. | 2026-10-31 (S9-T18), § *Save* |
 | A command never waits for a tick | An accepted command wakes the simulation thread, which applies the batch at the top of each loop pass, never inside a tick. The queue is open only while that thread runs. | 2026-10-26 (S9-T12), § *Commands and the idle simulation* |
@@ -941,9 +942,12 @@ Settings) and S14-T22 (the per-user file).
 
 ## Opening a scene
 
-A double-click on a `.tescene` tile in the asset browser sends `OpenSceneCommand` with the
-scene's id. The open is one function on the simulation thread, which that command and a save
-with an open target both call. It:
+A double-click on a client or common `.tescene` tile in the asset browser sends
+`OpenSceneCommand` with the scene's id. A server scene does not open, as the asset picker leaves
+server assets out, and a double-click on the open scene sends nothing and never asks (both
+Miguel at S14-T19's `/card-start`). The open is one function on the simulation thread,
+`OpenSceneCommand::open`, which that command, a save with an open target and the startup load
+all call, so the first snapshot already names the scene (S14-T19). It:
 
 1. does nothing when the id is the open scene's;
 2. keeps `m_sceneHandle`, clears the live `Scene`, loads the new scene into it with
@@ -953,13 +957,14 @@ with an open target both call. It:
    resets*) and publishes.
 
 - **A failed open** still releases the old handle, and leaves an empty scene with no scene file,
-  so a save is refused.
+  so a save is refused. The command logs the failure; the startup load logs its own.
 - **A shared reference that already Failed** drains no error, because the old scene still holds
   it. Since S14-T18 (#291) the load checks each reference's state after its phase and fails with
   that entry's own error, as the first load of it would; a failure one dependency deeper still
   passes ([[Resources - Design]] § *Reference fields*).
 - **Unsaved edits.** The double-click opens the close prompt's dialog, naming the scene to open.
-  Save sends `SaveSceneCommand` with the open target, which opens only after a successful write.
+  Save sends `SaveSceneCommand` with the open target (`AfterSave::Open`, holding the open
+  command), which opens only after a successful write.
   Discard sends the open alone. Cancel sends nothing.
 
 ### Why the open clears first
@@ -986,15 +991,17 @@ with an open target both call. It:
   (`engine/core/src/scene/EntitySlots.cpp:63-77`). An `Entity` that main or a queued command
   still holds is dead in the new scene, and every command already skips a dead entity, so no
   command carries a scene id.
-- **Main's signal.** The snapshot carries the open scene's id, empty with no scene file, and a
-  `sceneRevision` that each open raises, a failed one included. When it changes, main drops its
+- **Main's signal.** The snapshot carries the open scene's file, its id and path, empty with no
+  scene file, so the title needs no lookup, and a `sceneRevision` that each open raises, a failed
+  one included. When it changes, main drops its
   selection set and its wait on a select, the inspector's Euler cache, a gizmo drag in flight,
   the hierarchy's collapsed rows and a rename in progress, and the Timeline's state. The scene
   view restores that scene's camera (§ *Which scene the editor opens*).
 - **What stays:** the layout, the console, the background tasks, the asset browser's folder and
   selection, the transform space, and unsaved asset edits (§ *Edit transactions and unsaved
   assets*).
-- **The title** names the open scene's file, then the unsaved marker.
+- **The title** names the open scene's file (`AssetPaths::nameOf`), or *Untitled* with none,
+  then the unsaved marker.
 
 ## Which scene the editor opens
 
