@@ -620,12 +620,6 @@ groups are kept, because they show where future work will land.
   TSan, but no such case is in `EditorAppTests.cpp`; only `BackgroundTasksTests.cpp` covers
   `cancelAll` on the board. Found at S13-T6's close. **Trigger:** the next card that touches the
   editor's shutdown or the task board.
-- #prio/low · **An unindexed `Triangle.temesh` still stops the editor**: S13-T12 (#272) made the
-  startup load log and open empty when an unindexed `Startup.tescene` exists, through
-  `checkNewAssetPath`. `EditorApp::createAsset` still asserts on that check, so a
-  `Triangle.temesh` the index skipped stops the editor through `TE_CHECK` on the first launch.
-  Left out of S13-T12 because its card named only `Startup.tescene`. **Trigger:** the next card
-  that touches the startup load or `createAsset`.
 - #prio/low · **The editor loads a real typeface**: S12-T11 scales ImGui's built-in vector font,
   which is still Proggy. A proper UI typeface, such as Inter or Roboto, would be a `.ttf` in
   `engine/editor/`, read as `engine://editor/...` ([[Project - Design]] § *Engine assets*).

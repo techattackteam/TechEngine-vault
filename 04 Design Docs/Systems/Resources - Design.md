@@ -560,12 +560,10 @@ with S9-T6, and the bake's walk with S9-T7.
   `core/components/MeshRenderer.hpp` holds one `AssetRef<Mesh>`. The name follows v1, whose
   `MeshRenderer` paired a mesh with a material. Since S10-T18 (#199, Nov 10) it also holds one
   material per mesh slot ([[Content Pipeline - Design]] § *Materials per slot*). The editor registers it in `configureSimulation()`.
-  When the editor creates the startup scene, it writes the triangle as
-  `assets/client/Triangle.temesh`, a client asset, and puts a `MeshRenderer` on the scene's root.
-  An indexed mesh at that path is reused. Both assets go through `EditorApp::createAsset(path,
-  typeTag, side, write)`: it refuses a path that exists, draws the id, writes the file and adds
-  the index record. The scene's path is checked before the mesh is written, so a refused scene
-  leaves nothing behind.
+  Since S14-T20 (#293) the startup scene the editor creates references no mesh: it holds a camera
+  and a sun ([[Editor - Design]] § *Creating a scene*). It goes through
+  `EditorApp::createAsset(path, typeTag, side, write)`, which refuses a path that exists, draws
+  the id, writes the file and adds the index record.
 
 ### Pack layout and the boot record
 

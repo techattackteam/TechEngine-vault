@@ -1032,12 +1032,20 @@ all call, so the first snapshot already names the scene (S14-T19). It:
   (`AssetPaths::isValidName`).
 - **`CreateSceneCommand`** writes the file on the simulation thread with no job, as
   `CreateMaterialCommand` does, then lists the assets again. It does not open the scene.
-- **The new scene** holds two roots: *Main Camera*, with a `Camera` whose `main` is ticked, set
-  back from the origin and looking at it, and *Sun*, with a `DirectionalLight` whose `sun` is
-  ticked, tilted down. The exact poses are S14-T20's.
-- **One writer.** The first-launch fallback writes the same scene as `Startup.tescene`, so
-  `writeStartupScene` and `findOrCreateTriangleMesh` go (`apps/editor/src/EditorApp.cpp:616-650`).
-  An existing `Triangle.temesh` stays on disk.
+- **A server folder is refused by the command too.** The request carries no side, so the
+  command splits off the `project://` alias and asks `AssetPaths::sideOf` about the output path,
+  because `sideOf` refuses a bare side folder such as `assets/server` (S14-T20). A folder under
+  no side folder is not refused; the grid offers no creator there.
+- **The new scene** holds two roots: *Main Camera*, with a `Camera` whose `main` is ticked, at
+  (0, 0, 5) looking down -Z at the origin, and *Sun*, with a `DirectionalLight` whose `sun` is
+  ticked, rotated by Euler (-50°, 30°, 0°) so it shines down (S14-T20).
+- **One writer.** `CreateSceneCommand::writeNewScene` builds only the bytes, in a scratch `Scene`
+  of its own, never the live one. The command writes them at the first free name through
+  `AssetPaths::claimFirstFree`; the first-launch fallback writes them as `Startup.tescene`
+  through `EditorApp::createAsset`, its one remaining caller. `writeStartupScene` and
+  `findOrCreateTriangleMesh` are gone (S14-T20, #293), so the startup scene references no mesh.
+  An existing `Triangle.temesh` stays on disk, and one the index skipped no longer stops a first
+  launch.
 
 ## The startup scene
 

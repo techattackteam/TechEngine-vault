@@ -401,7 +401,8 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
   a save with an open target whose write fails keeps the old scene; the session's selection,
   records and preview are cleared and the saved revision equals the edit revision; each open
   raises `sceneRevision`, a failed one too. After `S14-T18`.
-- [ ] **S14-T20** · Create a scene from the browser · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T20** · Create a scene from the browser · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-20**, #293 (`ec45796f`) ·
   done: `SceneCreator` adds *Create scene...* to the grid's empty-space menu under client and
   common; the shared dialog takes the name, "New Scene" at first; `CreateSceneCommand` writes a
   scene holding *Main Camera* (a `Camera` with `main` ticked) and *Sun* (a `DirectionalLight`
