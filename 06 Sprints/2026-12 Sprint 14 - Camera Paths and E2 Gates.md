@@ -260,23 +260,31 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   a Sponza fly-through with FOV/exposure, look-at orbit and a hard cut, then exporting and
   playing it in `runtime.exe` with `Space`/`R`. After `S14-T3`. *(T9-4.)*
 - [ ] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · 1-2h ·
-  done: `EaseIn`, `EaseOut` and `EaseInOut` remapping in `CameraPathEvaluator`, exposed on
-  `CameraPathKey` in the Inspector and reflected in Timeline key tooltips. Tests (headless):
+  done: `EaseIn`, `EaseOut` and `EaseInOut` remapping in `CameraPathEvaluator`, and each key's
+  easing named in its Timeline marker tooltip, read from `CAMERA_PATH_EASING_NAMES` in
+  `CameraPathKey.hpp`. The Inspector already shows Easing as a named dropdown (S14-T17), so this
+  card adds no Inspector code. Tests (headless):
   monotonic boundary values (`u = 0, 0.5, 1`) and midpoint slopes for all four easing modes.
   **Not before `S14-T1` and `S14-T4` are in Done**: a fire before that leaves it in To Do.
   *(T9-5; cut first if Sprint 14 runs long.)*
-- [ ] **S14-T17** · Camera path keys named and ordered by time · P3 · 🟡 Light · 1-2h ·
-  done: whenever a key's time changes or a key is added (marker drag, an Inspector edit of
-  `time`, Distribute, Add Key, Capture), the path's key children are reordered in the Hierarchy to
-  match their time order, and renamed `Key #1`, `Key #2` and so on in that order. Two choices
-  are open for its `/card-start`: which code owns the reorder (the generic `SetFieldCommand`
-  must not learn about camera paths; the registry record's per-component flag rule is the
-  precedent to check), and which keys a rename may touch (proposed: only a key whose name is
-  empty or already reads `Key #n`, so a name Miguel typed survives). Playback is unchanged: keys
-  already play by `time`, not by sibling order. Tests (headless): a time edit that passes
-  another key swaps their sibling order and their numbers; Distribute and Add Key leave the
-  children in time order; a hand-named key keeps its name. **Not before `S14-T4` is in Done.**
-  *(Miguel, at S14-T4's windowed check, Dec 20.)*
+- [x] **S14-T17** · Camera path keys named and ordered by time · P3 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-20**, #290 (`915b8078`) ·
+  done: a camera path's keys always sit in time order among its children, and each is named
+  `Key #n` by its place, whatever name it had. `CameraPath::orderKeys` in `core` does both, taking
+  the order from `CameraPathEvaluator`; a child that is not a key keeps its slot. Add Key, Capture
+  and Distribute call it directly. `SetFieldCommand` (marker drag, an Inspector edit), Add
+  Component, Remove Component and Delete reach it through a new registry record pointer,
+  `orderUnderParent`, which `CameraPathKey` registers in both apps, so no generic command names
+  camera paths. The Hierarchy may delete a key but not rename or move it: Rename skips a key,
+  Reparent refuses a move that holds one, and the Hierarchy and Inspector offer neither, read from
+  a new `HierarchyRow::orderedByParent`. An automatic rename or reorder leaves no edit record,
+  because both follow from the keys' times. Playback is unchanged: keys already play by `time`.
+  Tests (headless): a time edit that passes another key swaps their sibling order and their
+  numbers; Distribute and Add Key leave the children in time order; a typed name gives way to the
+  key's place; Delete, Add Component and Remove Component number the keys again; Rename and
+  Reparent refuse a key; a drop that drags a key row is refused. **Not before `S14-T4` is in Done.**
+  *(Miguel, at S14-T4's windowed check, Dec 20. Grown from 🟡 Light at its `/card-start`, Dec 20,
+  where Miguel chose derived names and the Hierarchy lock and folded the lock into this card.)*
 
 ### Story D: Lighting, renderer and scene polish (from Backlog)
 

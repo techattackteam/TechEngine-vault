@@ -19,7 +19,8 @@ redesigning the data model.
 
 | Decision | Answer | Source |
 |---|---|---|
-| Key storage | Child entities under the path entity (`Transform` + `CameraPathKey`), ordered by `time` rather than sibling order. | Miguel, 2026-12-17 (S13-D2) |
+| Key storage | Child entities under the path entity (`Transform` + `CameraPathKey`). Playback orders them by `time`; the editor keeps their sibling order matching it (*Key order and names*). | Miguel, 2026-12-17 (S13-D2); sibling order from S14-T17 (#290), Dec 20 |
+| Key order and names | `CameraPath::orderKeys` puts a path's keys in time order among its children, taking the order from `CameraPathEvaluator`, and names each `Key #n` by its place, whatever name it had. Any other child keeps its slot. Add Key, Capture and Distribute call it; a field edit, Add or Remove Component and Delete reach it through the registry record ([[Editor - Design]] § *Decided*, *An entity its parent orders*). The Hierarchy may delete a key but not rename or move it. A reorder or rename leaves no edit record, because both follow from the times, so an undo that restores a key's `time` must order its path again. A scene saved before this keeps its keys' old names until their first edit. | Miguel at S14-T17's `/card-start`, Dec 20; #290 |
 | Path entity placement | A separate entity holds `CameraPath` and parents the key entities. It drives the scene's active main `Camera` by default, or an optional `Camera` `Entity` reference. | Miguel, 2026-12-17 (S13-D2) |
 | Active path selection | `CameraPath::active` uses `ComponentFlag` so multiple paths can live in one scene and the first active one in hierarchy order plays in the runtime. | Miguel, 2026-12-17 (S13-D2) |
 | Interpolation | Centripetal Catmull-Rom (α = 0.5) with per-segment arc-length sampling for even speed, shortest-arc Slerp with optional horizon stabilization (`keepHorizonLevel`, on by default), clamped Catmull-Rom for FOV and exposure, plus `Linear` and `Step` (hard cut). | Miguel, 2026-12-17 (S13-D2) |
@@ -218,7 +219,9 @@ from the *Window* menu (alongside *Background Tasks*):
 - **Track ruler:** horizontal time ruler with zoom/pan, draggable playhead (live scrubbing),
   and clickable key markers whose shape matches the key's interpolation mode (circle for
   `Smooth`, diamond for `Linear`, square for `Step`, following Unreal Sequencer's visual cue
-  so hard cuts stand out immediately).
+  so hard cuts stand out immediately). A horizontal scroll bar under the track pans the view;
+  its thumb is the visible span over the path's length, so it shrinks as the view zooms in, and
+  it still reaches a view panned or scrubbed past the last key (S14-T17, #290).
 - **Selection sync:** clicking a key marker selects that key entity in the Hierarchy and
   Inspector, where its `Transform`, `time`, `interpolation`, `easing`, `verticalFieldOfView`,
   `exposure`, and `lookAtTarget` are edited through standard edit commands. The Inspector stays

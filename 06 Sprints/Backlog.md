@@ -201,6 +201,18 @@ groups are kept, because they show where future work will land.
   research card. Raised by Miguel after S14-T4's windowed check, Dec 20. **Trigger:** S14-D3's
   `/sprint-prep` (Tue Dec 29).
 
+- #prio/medium · **An adjustable amount of easing on a camera path segment**: S14-T5 gives each
+  segment one of four fixed curves (Linear, Ease In, Ease Out, Ease In Out), so the amount is fixed
+  by the curve: Ease In ends at twice the segment's average speed, and Ease In Out peaks at one and
+  a half times it. Miguel wants to choose how much the camera speeds up or slows down. An amount
+  needs a new `CameraPathKey` field, and a changed payload makes a load skip every saved key
+  ([[Cinematics - Design]] § *Decided*, *`easing` before T9-5*), so the payload change needs an
+  answer first. A related gap: a segment eased on one side only makes the speed jump at the key
+  where it meets a Linear neighbour. Triage it together with *Finer control over a camera path's
+  curve* above, since both are per-key shape control and a curve editor would answer both.
+  `/triage` comes before any design. Raised by Miguel at S14-T17's `/card-review`, Dec 20.
+  **Trigger:** S14-D3's `/sprint-prep` (Tue Dec 29).
+
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in
   `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no
@@ -587,6 +599,14 @@ groups are kept, because they show where future work will land.
 - *(none)*
 
 ## editor & tooling *(exe)*
+
+- #prio/low · **No test proves a field's value names reach its Inspector row**: `FieldCollector`
+  copies `FieldLabels::options` into `FieldRow::options` and clears `labels.options`
+  (`apps/editor/src/edit/fields/FieldCollector.cpp`), the rule `displayName` and `tooltip` follow.
+  The case beside them in `apps/editor/tests/edit/session/EditSessionTests.cpp` ("a field row
+  carries its field's labels, but never a pointer into the visit") does not cover options, so a
+  dropped line would quietly turn the dropdown back into a number field. Found at S14-T17's
+  `/card-review`, Dec 20; not fixed before merge.
 
 - #prio/medium · **A camera path preview rebuilds the whole editor snapshot on every frame**: every
   applied command runs `publishEdits` before `publishFrame` (`engine/app/src/SimulationThread.cpp:214-224`),
