@@ -23,7 +23,8 @@ Panels declare their shortcuts as data (S12-T10, #259 `fca00a30`).
 Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08) against engine
 `eda496d0`. The board is built (S13-T7, #274 `4992a1c5`), and so are the toasts and the window
 (S13-T8, #275 `b6f70cba`) (§ *Background tasks as built*, § *The task toasts and window as
-built*).
+built*). Opening and creating scenes is designed (S14-D4, 2026-12-20) against engine `915b8078`
+(§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22.
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -63,7 +64,7 @@ message. This note says how those messages are shaped.
 | The editor reaches a component by its type id | `Scene` makes `componentRaw` public and gains `addComponentRaw` (a default value) and `removeComponentRaw`. Both refuse `Hierarchy`, `Transform` and `Name`, and return `bool` like the `Scene` mutators beside them. | 2026-10-30 (S9-T17), § *The inspector* |
 | Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, and a removed component with its payload bytes. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); ADR-027 §3 §5, § *The inspector* |
 | An `AssetRef` is set through a picker, and loads before it is written | The picker offers the asset index's ids of the field's type. The set command refuses an unknown id, a server asset, an id of another type and a scene with no cache entry, and the picker leaves server assets out. It adds the id as a dependency of the scene entry, runs the loading phase itself, and writes the fields only when the new entry is Ready. A failed load therefore changes nothing and only warns, and the failed entry stays held until the scene is released. | 2026-11-06 (S10-T8 `/card-start`; server assets at its `/card-review`), § *Commands and the idle simulation* |
-| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through `SceneAsset::load` and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
+| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through `SceneAsset::load` and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. S14-T20 replaces the triangle scene it writes with the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
 | The name is the inspector's header | It is drawn above the components and sent through `EditorCommands::rename`. `Name` is never listed as a component, and a set-field command refuses it, so a rename always leaves a `RenameRecord`. | 2026-10-30 (S9-T17), § *The inspector* |
 | The inspector draws by a drawer table | Each entry names a component type, its drawer and its Add Component menu path, such as `Light/Point Light`. A type with no entry draws one row per field, by kind and labels, and sits at the menu's top level under its tag's last segment. Field labels are [[Serialization - Design]]'s. | Miguel, 2026-12-06 (S12-T5 `/card-start`), § *The inspector panel* |
 | Transform is drawn as v1 drew it | Translation, Rotation and Scale, each as X, Y and Z drags behind red, green and blue letters that reset the axis when clicked. Rotation is shown in Euler degrees. | 2026-10-30 (S9-T17), § *The inspector panel* |
@@ -120,6 +121,14 @@ message. This note says how those messages are shaped.
 | One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, entity create/destroy) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), § *Edit transactions and unsaved assets* |
 | GPU replacement commits only on success | Upload handlers return `std::error_code`; `GpuCopies::apply` swaps and retires the old copy only when the handler succeeds, and `uploadMaterial` never frees the live record on a failed write (R10). | Miguel, 2026-12-19 (S14-D1), § *GPU replacement and D13* |
 | `addEntryDependency` refuses uploaded types | Uploaded/marked types must replace their full payload and slot-ordered dependency list through the copy-and-swap path, so D13 cannot produce a silent stale binding on render. | Miguel, 2026-12-19 (S14-D1); [[Known Issues]] D13, § *GPU replacement and D13* |
+| An open replaces the live scene in place | One `Scene` stays live. An open clears it, loads the new scene into it with `SceneAsset::load` while the old scene's handle is still held, then releases that handle and drains frees, so content the two scenes share is never reloaded. Opening the scene that is already open does nothing. A staging `Scene` and a swap were rejected (§ *Opening a scene*). | Miguel, 2026-12-20 (S14-D4); ADR-024 §4; [[Scene - Design]] § *Ownership and lifetime* |
+| A failed open opens an empty scene | The old scene's handle is released, the editor opens on an empty scene with no scene file, and a save is refused, as after a failed startup load. Nothing on disk is lost, because the unsaved prompt has already run. | Miguel, 2026-12-20 (S14-D4), § *Opening a scene* |
+| A switch with unsaved edits asks first | The close prompt's Save, Discard and Cancel. Save then open is one command (`AfterSave` gains an open target, as it has `Close`), so a failed save leaves the current scene open. Unsaved asset edits are not scene state and survive a switch. | Miguel, 2026-12-20 (S14-D4), § *Opening a scene* |
+| A switch resets the scene's session state | The selection, the records, the gesture, the Timeline preview and the delete preview are cleared. The snapshot carries the open scene's id and a counter that each open raises, and main resets its own state when the counter changes. | Miguel, 2026-12-20 (S14-D4), § *What a switch resets* |
+| The editor reopens the last opened scene | Per user, in `editorSettings/scenes.toml`. With none, or with an id the asset index does not hold, it opens the startup scene that `project.toml` names, as Unreal's *Load Level at Startup: Last Opened* does. | Miguel, 2026-12-20 (S14-D4), § *Which scene the editor opens* |
+| The scene view camera is remembered per scene, per user | The same file keeps each scene's fly camera pose by scene id, and an open restores it. Moving the camera never marks the scene unsaved. | Miguel, 2026-12-20 (S14-D4), § *Which scene the editor opens* |
+| A new scene has a typed name, a camera and a sun | The shared create dialog, "New Scene" at first, under client and common only. It holds a main `Camera` and a sun `DirectionalLight`, and creating it does not open it. The first-launch fallback writes the same scene, so the triangle mesh goes. | Miguel, 2026-12-20 (S14-D4), § *Creating a scene* |
+| The startup scene is set in Project Settings | A *Project Settings* window picks the client startup scene and saves `project.toml`, as Unreal's *Maps & Modes* sets its *Game Default Map*. Delete refuses the startup scene, as it refuses the open one. | Miguel, 2026-12-20 (S14-D4), § *The startup scene* |
 
 ## Threads and channels
 
@@ -770,7 +779,8 @@ refuses an existing path, so save writes through `FileAccess` directly, not thro
 - **The prompt** (`ui/ClosePrompt`) opens only from inside an ImGui frame, so the close check
   calls `open()` and the frame's `draw()` opens it. Discard requests the stop; Cancel and
   Escape close the prompt and keep the window open.
-- E1 has one scene, the startup scene. Since S10-T3 (#179) File → Export, below Save, exports
+- E1 has one scene, the startup scene. From T10 a save writes the open scene's file, whichever
+  scene that is (§ *Opening a scene*). Since S10-T3 (#179) File → Export, below Save, exports
   the saved files and warns about unsaved edits; the startup load no longer exports
   ([[Resources - Design]] § *The export command*). Since S10-T4 (#181) File → Run, below Export,
   exports the same way and then starts the exported runtime ([[Resources - Design]] § *The Run
@@ -909,10 +919,136 @@ Covers Review R15 and R16 ([[2026-12-16 TechEngine Code and Architecture Review]
   without preserving compact slot order leaves render with stale bindings. All dependency changes
   on uploaded types go through copy-and-swap replacement instead.
 
+## Opening and creating scenes
+
+Designed by S14-D4 on 2026-12-20 with Miguel, for T10 ([[Editor - Brief]] § *Requirements*).
+One scene is open at a time; scenes loaded side by side stay a Won't. The cards are S14-T18 (a
+scene load reports a Failed reference), S14-T19 (open), S14-T20 (create), S14-T21 (Project
+Settings) and S14-T22 (the per-user file).
+
+- **Baseline.** Unreal keeps two project settings in *Maps & Modes*: the *Game Default Map*
+  that the packaged game loads, and an *Editor Startup Map*. A per-user editor preference,
+  *Load Level at Startup*, picks the project's map or the last opened one
+  ([Changing the default level](https://dev.epicgames.com/documentation/en-us/unreal-engine/changing-the-default-level-of-an-unreal-engine-project),
+  checked 2026-12-20). Unity creates a scene from a template in its *New Scene* dialog, and its
+  basic template holds a camera and a light
+  ([Introduction to scenes](https://docs.unity3d.com/Manual/CreatingScenes), checked
+  2026-12-20). Unity asks Save, Don't Save or Cancel before it leaves a modified scene (from
+  memory).
+- **Ours takes Unreal's split without the editor startup scene.** `project.toml` names only the
+  scene that the export and the runtime play, and each user's editor reopens the scene that user
+  had open. Our new scene holds what Unity's basic template holds.
+
+## Opening a scene
+
+A double-click on a `.tescene` tile in the asset browser sends `OpenSceneCommand` with the
+scene's id. The open is one function on the simulation thread, which that command and a save
+with an open target both call. It:
+
+1. does nothing when the id is the open scene's;
+2. keeps `m_sceneHandle`, clears the live `Scene`, loads the new scene into it with
+   `SceneAsset::load` and a second handle, and runs `rebuildMaterialSlots`;
+3. releases the old handle and drains frees, so only what the new scene does not hold is freed;
+4. sets the session's scene file from the index record, resets the session (§ *What a switch
+   resets*) and publishes.
+
+- **A failed open** still releases the old handle, and leaves an empty scene with no scene file,
+  so a save is refused.
+- **A shared reference that already Failed** drains no error, because the old scene still holds
+  it. S14-T18 makes `acquireReferences` check every slot's state after its phase and fail with
+  that entry's own error (`ResourceCache::getError`), as the first load of it would.
+- **Unsaved edits.** The double-click opens the close prompt's dialog, naming the scene to open.
+  Save sends `SaveSceneCommand` with the open target, which opens only after a successful write.
+  Discard sends the open alone. Cancel sends nothing.
+
+### Why the open clears first
+
+- **The load needs an empty `Scene`.** `SceneAsset::load` reads into an empty `Scene` and clears it on any
+  failure (`engine/core/src/scene/SceneAsset.cpp:213-265`). The old scene's references are
+  dependencies of its cache entry, not of the `Scene`'s contents, so clearing the `Scene`
+  releases nothing while that handle is held.
+- **Why the open scene does nothing.** While its handle is held, `load` refuses it as
+  `ReadError::AlreadyLoaded` (`SceneAsset.cpp:225-229`). A revert would have to release first
+  and reload the shared content, and nothing asks for one.
+- **Staging was rejected.** Loading into a second `Scene` and swapping would keep the old scene
+  after a failure, but `Scene` cannot be moved (`Scene.hpp:51-57`), it breaks the one live
+  `Scene` rule, and a fresh `Scene` starts its generations at 0, so main's old handles would
+  name new entities.
+
+## What a switch resets
+
+- **On the simulation thread** `EditSession` clears the selection and the active entity, the
+  records, the gesture, the camera path preview and the delete preview. It raises the edit
+  revision and sets the saved revision to it, so the unsaved marker clears and no revision goes
+  backwards.
+- **Stale handles are safe.** `Scene::clear` raises every occupied slot's generation
+  (`engine/core/src/scene/EntitySlots.cpp:63-77`). An `Entity` that main or a queued command
+  still holds is dead in the new scene, and every command already skips a dead entity, so no
+  command carries a scene id.
+- **Main's signal.** The snapshot carries the open scene's id, empty with no scene file, and a
+  `sceneRevision` that each open raises, a failed one included. When it changes, main drops its
+  selection set and its wait on a select, the inspector's Euler cache, a gizmo drag in flight,
+  the hierarchy's collapsed rows and a rename in progress, and the Timeline's state. The scene
+  view restores that scene's camera (§ *Which scene the editor opens*).
+- **What stays:** the layout, the console, the background tasks, the asset browser's folder and
+  selection, the transform space, and unsaved asset edits (§ *Edit transactions and unsaved
+  assets*).
+- **The title** names the open scene's file, then the unsaved marker.
+
+## Which scene the editor opens
+
+- **`editorSettings/scenes.toml`**, git-ignored with its folder, holds the last opened scene's id
+  and one fly camera pose per scene id: its position, yaw and pitch. It is not `layout.ini`,
+  because a layout is meant to be reused in other projects ([[Editor - Brief]] § *Decided*) and
+  a scene id is not.
+- **Main owns the file.** `init()` reads it before the simulation thread starts, so the startup
+  load reads the last opened id with no lock. Main writes it when the snapshot's open scene
+  changes and once at shutdown, through `FileAccess`, as it writes the layout. `NotFound` is an
+  empty file; any other read error logs a warning and is treated the same way.
+- **The startup load's order:** the last opened scene when the asset index holds it; else the
+  client startup scene that `project.toml` names; else the first-launch fallback (§ *Decided*,
+  *A named startup scene that no file holds is replaced*). A scene the index holds that does not
+  load opens empty, as today.
+- **The camera.** On a new `sceneRevision`, main stores the fly camera's pose under the scene it
+  leaves, then restores the new scene's pose and ends any ease. A scene with no stored pose keeps
+  the camera where it is. An empty scene from a failed open stores nothing.
+- **A deleted scene's pose** is dropped at the next write, which keeps only ids the index holds.
+
+## Creating a scene
+
+- **A creator of its own:** `SceneCreator` in the browser's list ([[Content Pipeline - Design]]
+  § *Creators*), as *Create scene...* in the grid's empty-space menu under `assets/client` and
+  `assets/common`. A server scene waits for netcode, because only the client has a startup scene.
+- **The shared dialog** takes the typed name, "New Scene" at first, shows the first free file
+  (`New Scene.tescene`, then `New Scene_1.tescene`) and refuses the names every create refuses
+  (`AssetPaths::isValidName`).
+- **`CreateSceneCommand`** writes the file on the simulation thread with no job, as
+  `CreateMaterialCommand` does, then lists the assets again. It does not open the scene.
+- **The new scene** holds two roots: *Main Camera*, with a `Camera` whose `main` is ticked, set
+  back from the origin and looking at it, and *Sun*, with a `DirectionalLight` whose `sun` is
+  ticked, tilted down. The exact poses are S14-T20's.
+- **One writer.** The first-launch fallback writes the same scene as `Startup.tescene`, so
+  `writeStartupScene` and `findOrCreateTriangleMesh` go (`apps/editor/src/EditorApp.cpp:616-650`).
+  An existing `Triangle.temesh` stays on disk.
+
+## The startup scene
+
+- **The *Project Settings* window** is a closable panel (`Panel::makeClosable`), opened from
+  *File → Project Settings...*. T10 gives it one row: the startup scene, a picker over the indexed
+  client and common scenes, shown by path, with no None entry.
+- **`SetStartupSceneCommand`** sets the client startup scene on the simulation thread and saves
+  `project.toml`, as `createStartupScene` does (`EditorApp.cpp:611-613`). A failed save logs and
+  puts the old id back, so the window and the file never disagree. The snapshot carries the
+  startup scene's id. The export reads the same `Project` on the same thread.
+- **Delete refuses the startup scene** and a folder that holds it, as it refuses the open scene
+  (`apps/editor/src/edit/assets/DeleteAssetsCommand.cpp:27-29`). Without that, the next launch
+  silently replaces the deleted scene by the rule in § *Decided*.
+- **Only the client has a startup scene** (`apps/editor/src/project/Project.hpp:30`), so the
+  window offers no role. The server's waits for netcode.
+
 ## Open questions
 
-- **A second scene load in one process.** The [[Backlog]]'s "a scene load does not notice a
-  reference that was already Failed" fires on the first reload. E1 never reloads.
+None.
 
 ## References
 

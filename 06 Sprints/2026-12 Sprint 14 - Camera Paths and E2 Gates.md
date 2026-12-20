@@ -42,6 +42,11 @@ ambient occlusion to E3.
   (`S14-T7`), *Rules across two fields of a component* paired with [[Lighting - Design]]'s R18
   open question (`S14-T8`, fired by S13-T5), and *`Scene` has no tree-order walk* (`S14-T9`,
   fired).
+- **Mid-sprint addition (Dec 20):** Story F. `/triage` moved *more than one scene* from T8
+  (alongside E3) to a new rung, **T10**, alongside E2 ([[Capability Map]] § *Editor*,
+  [[Editor - Brief]] § *Decided*). Miguel added it to this sprint the same day. Only its Design
+  card `S14-D4` is sized; its build cards stay unsized until it closes. It pulls the Backlog's
+  *Create a scene from the browser*.
 - **Prep check (Dec 19):** run by hand in an attended session in place of the dropped S13-P1,
   against engine `e81081ba` (#284 merged) and the vault after `S14-D1`. It decides nothing, and
   no build was run. Every *Decided* row in [[Cinematics - Design]] and every row `S14-D1` added
@@ -338,9 +343,99 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   candidate 🤖 Claude features. It decides nothing. **Not before `S14-D3` is in Done**: a fire
   before that leaves it in To Do.
 
+### Story F: More than one scene in the editor (T10, Miguel)
+
+Added on Dec 20, after `/triage` moved T10 alongside E2. Sponza, Bistro and E2b's stress scene
+each want their own scene, and today switching means editing `project.toml` by hand
+([[Editor - Brief]] § *Requirements*). Undo and reopening the last scene stay in T8 with E3.
+
+- [ ] **S14-D4** · Design opening and creating scenes in the editor · P1 · 🟠 Moderate · 2-3h ·
+  done: reads [[Editor - Design]], [[Scene - Design]] § *Ownership and lifetime*,
+  [[Resources - Design]]'s scene change row and
+  [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §4 (a scene change acquires
+  the new scene's references before it releases the old scene's), and decides whether this lands
+  as a section in [[Editor - Design]] or needs an ADR amendment. Settles: how an open-scene
+  command loads another scene into the one live `Scene` (the loading phase, the scene handle
+  swap, the slot lists rebuilt) while the startup load is today the only scene load
+  (`EditorApp::simulationStartupLoad`); what happens to unsaved edits on a switch (the close
+  prompt's choices or its own); what a switch resets (the selection, the Timeline preview, the
+  edit and saved revisions, the scene view's camera); what a new scene holds, where the browser
+  writes it and what it is named (a creator, [[Content Pipeline - Design]] § *Creators*); how the
+  browser sets the startup scene that `project.toml` names and the export reads, and how it shows
+  which scene is open and which is the startup one; and whether the Backlog's *A scene load does
+  not notice a reference that was already Failed*, which fires on the first second load, is fixed
+  first, inside this story, or guarded. Compares against Unity and Unreal as the baseline
+  ([[Technical Lead Charter]]). Cuts Story F's build cards into this sprint note or Sprint 15's
+  cut. *From the Backlog: Create a scene from the browser.*
+
+Cut by `S14-D4` on Dec 20 ([[Editor - Design]] § *Opening and creating scenes* and the sections
+after it). Miguel moved reopening the last scene into T10 and set the startup scene in a
+*Project Settings* window, without `/triage` ([[Editor - Brief]] § *Decided*). The cards compete
+with Story A2's pull-ins for the holiday slots, so whatever does not fit carries to Sprint 15.
+
+- [ ] **S14-T18** · A scene load reports a reference that already Failed · P1 · 🟠 Moderate ·
+  2-3h ·
+  done: `SceneAsset::acquireReferences` checks every slot it added after its loading phase, and
+  a slot whose entry is Failed fails the load with that entry's own error
+  (`ResourceCache::getError`), so `load` clears the `Scene` and releases its handle as for any
+  other failure. The [[Backlog]] entry's scene-load half is deleted; its placement and asset
+  assignment half (R09) stays. Shows itself: none. Tests (headless): a scene that shares a mesh
+  whose file is broken with a scene still held fails to load, leaves the `Scene` empty and
+  returns the mesh's error; the same scene loaded with an empty cache fails the same way, as
+  today; a scene whose references are all Ready still loads.
+- [ ] **S14-T19** · Open a scene from the browser · P1 · 🟢 Deep · 4-6h ·
+  done: a double-click on a `.tescene` tile sends `OpenSceneCommand`; the open (one function,
+  [[Editor - Design]] § *Opening a scene*) does nothing for the open scene, otherwise clears the
+  live `Scene`, loads the new scene with a second handle, runs `rebuildMaterialSlots`, releases
+  the old handle and drains frees, sets the scene file and resets the session (§ *What a switch
+  resets*); a failed open leaves an empty scene with no scene file; with unsaved edits the close
+  prompt's three choices name the scene to open, and `AfterSave` gains an open target that opens
+  only after a successful write; the snapshot carries the open scene's id and `sceneRevision`,
+  main resets its panels' state when it changes, and the title names the open scene. Shows
+  itself: opening Sponza and another scene from the browser, both ways, with and without unsaved
+  edits. Tests (headless): an open replaces the scene and a mesh both scenes use is not loaded
+  again; opening the open scene changes nothing; a failed open leaves an empty scene and a save
+  is refused; a select or field edit queued with an old entity after the open changes nothing;
+  a save with an open target whose write fails keeps the old scene; the session's selection,
+  records and preview are cleared and the saved revision equals the edit revision; each open
+  raises `sceneRevision`, a failed one too. After `S14-T18`.
+- [ ] **S14-T20** · Create a scene from the browser · P1 · 🟠 Moderate · 2-3h ·
+  done: `SceneCreator` adds *Create scene...* to the grid's empty-space menu under client and
+  common; the shared dialog takes the name, "New Scene" at first; `CreateSceneCommand` writes a
+  scene holding *Main Camera* (a `Camera` with `main` ticked) and *Sun* (a `DirectionalLight`
+  with `sun` ticked) on the simulation thread, lists the assets again and does not open it; the
+  first-launch fallback writes the same scene through the same function, and
+  `writeStartupScene` and `findOrCreateTriangleMesh` are deleted (§ *Creating a scene*). Shows
+  itself: a new scene opened from the browser draws its camera's view in the game view. Tests
+  (headless): the command writes an indexed scene at the first free name with those two
+  entities and flags; it refuses an invalid name and a server folder; a first launch on an empty
+  project writes and opens the same scene as `Startup.tescene`; the existing startup-scene cases
+  in `EditorAppTests` adapted to the new contents. After `S14-T19`, because both edit
+  `EditorApp.cpp`.
+- [ ] **S14-T21** · The *Project Settings* window and the startup scene · P1 · 🟠 Moderate · 2-3h ·
+  done: *File → Project Settings...* opens a closable panel with one row, a picker over the
+  indexed client and common scenes; `SetStartupSceneCommand` sets the client startup scene and
+  saves `project.toml`, and a failed save puts the old id back; the snapshot carries the startup
+  scene's id; delete refuses the startup scene and a folder that holds it
+  (§ *The startup scene*). Shows itself: changing the startup scene, then File → Run plays it.
+  Tests (headless): the command writes `project.toml` and an export reads the new id; a failed
+  save keeps the old id; delete refuses the startup scene and its folder and still deletes a
+  scene that is neither open nor startup. After `S14-T19`.
+- [ ] **S14-T22** · Reopen the last scene, with each scene's camera · P2 · 🟠 Moderate · 2-3h ·
+  done: main reads `editorSettings/scenes.toml` in `init()`, writes it when the open scene
+  changes and at shutdown; the startup load opens the last opened scene when the index holds it,
+  else the project's startup scene, else the first-launch fallback; on a new `sceneRevision` the
+  fly camera's pose is stored under the scene it leaves and the new scene's pose is restored
+  (§ *Which scene the editor opens*). Shows itself: relaunching the editor on the scene and view
+  that were open. Tests (headless): the file round-trips the last id and several poses; the
+  startup load prefers the last opened scene, falls back to the startup scene for an id the index
+  does not hold, and to the fallback with neither; a write drops the pose of a scene the index no
+  longer holds; a missing file is an empty one. After `S14-T19`.
+
 **Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
 in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5` & `S14-T17`. `S14-T2` → `S14-T9`.
-`S14-D3` → `S14-P1`. `S14-T6`, `S14-T7` and `S14-T8` wait on nothing.
+`S14-D3` → `S14-P1`. `S14-D4` → `S14-T18` → `S14-T19` → `S14-T20`, `S14-T21` & `S14-T22` (Story F). `S14-T6`, `S14-T7`, `S14-T8` and `S14-D4`
+wait on nothing.
 
 ## 🤖 Lanes
 
@@ -388,6 +483,9 @@ lane PR review.
   live material editing).
 - **Drop order (if capacity tightens):** `S14-T5` (Should), then Story A2 mid-sprint pull-ins
   (defer to Sprint 15), then `S14-T8`.
+- **Story F (added Dec 20):** `S14-D4` adds one 🟠 slot. Its cut adds 1 🟢 and 4 🟠
+  (`S14-T18` to `S14-T22`), about 3 slots, which compete with Story A2's pull-ins for the open
+  holiday slots; which goes first is Miguel's call.
 - **Suggested order:** Sat/Sun Dec 19–20: `S14-D1` and `S14-D2` (vault-only while `S14-T1` runs
   in the lane on Mon Dec 21). Mon Dec 21: review/merge `S14-T1`, start `S14-T2` or first AA
   build card from `S14-D2`. Tue–Wed Dec 22–23: `S14-T2`, `S14-T3`, review `S14-T7` / `S14-T6`.

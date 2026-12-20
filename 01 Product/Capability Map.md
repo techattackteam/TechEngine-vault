@@ -20,15 +20,16 @@ product owner, unless a row says otherwise.
 
 ## Editor
 
-**For:** developers building a game. **Goals:** E1; import alongside E2, primitive meshes alongside E2b, terrain tools alongside E6, play in the editor alongside E11. **Brief:** [[Editor - Brief]].
+**For:** developers building a game. **Goals:** E1; import and more than one scene alongside E2, primitive meshes alongside E2b, terrain tools alongside E6, play in the editor alongside E11. **Brief:** [[Editor - Brief]].
 
 | | |
 |---|---|
 | **E1, internal demo** | No public video (2026-10-25; P4 amended 2026-10-31). A hierarchy that shows each entity's name, an inspector that edits fields and renames entities, and a placeholder scene view; build a scene, save it, export it, and start the runtime by hand. Entity names were added on 2026-10-26 by `/triage`. A Should, added on 2026-10-31 by `/triage`: multi-select in the hierarchy (Ctrl+click and Shift+click, no box selection), with an inspector that shows the components the selected entities share and edits all of them. |
 | **E2, alongside (T3)** | Every camera and light shows a visualizer in the scene view: a camera's frustum, a point light's reach, a spot light's cone and the sun's direction, with the selected ones brighter. The game view and the runtime never show them (2026-11-27, `/triage`, S12-D1). |
+| **E2, alongside (T10)** | More than one scene in a project. The content browser creates a new scene and opens any scene, one open at a time, a *Project Settings* window sets which scene is the startup scene that the export and the runtime play, and the editor reopens each user's last scene (2026-12-20, S14-D4). Sponza, Bistro and E2b's stress scene each get their own scene. Scenes loaded side by side, and scripts that change the scene at runtime, are not part of it (2026-12-20, `/triage`). |
 | **E2b, alongside** | Built-in primitive meshes: a cube, a sphere and a plane, added from the inspector's Add Component menu with no file to import, in every project and in its export. Until then, shapes are imported as files through the asset browser (2026-12-07, `/triage`). |
 | **Demo** | Edit scenes · play in the editor and return to the edited state · terrain tools (sculpt, paint, generation settings) · an asset browser with import · a visual game UI designer (§ *Game UI*). |
-| **Later** | After R1, as T8 alongside E3: undo, more than one scene, and reopening the last one · a project launcher, with T5 packaging. |
+| **Later** | After R1, as T8 alongside E3: undo (more than one scene moved to E2 as T10 on 2026-12-20, `/triage`, and reopening the last scene joined it at S14-D4) · a project launcher, with T5 packaging. |
 
 ## Renderer
 

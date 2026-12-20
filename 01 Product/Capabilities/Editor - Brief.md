@@ -1,7 +1,7 @@
 # Editor: Brief
 
 **Map:** [[Capability Map]] § *Editor*
-**Goals:** E1 (T1, T2); viewport tools alongside E2 (T3); terrain tools alongside E6 (T7); play in
+**Goals:** E1 (T1, T2); viewport tools and more than one scene alongside E2 (T3, T10); terrain tools alongside E6 (T7); play in
 the editor alongside E11 (T6); the project launcher with packaging (T5).
 **Status:** agreed (2026-10-25)
 **Feeds:** the editor ADR (S9-D2) and `Editor - Design` (S9-D3).
@@ -36,10 +36,11 @@ the editor alongside E11 (T6); the project launcher with packaging (T5).
 | **Must, demo** | The map's § *Editor* demo row, unchanged: edit scenes, play and return, terrain tools, an asset browser with import, a visual game UI designer. | [[Capability Map]], 2026-10-23 |
 | **Should** | A Run button that starts the runtime from the editor. A console and cvars. | Cut first if E1 runs long |
 | **Should, with Play** | A Profiler panel that records each Play session, keeps every run as a file in the project, and graphs the run the user selects, so a run from before a change can be compared with one after it. | Miguel, at S10-D3, 2026-11-03; it needs Play, which comes alongside E11 |
+| **Must, alongside E2 (T10)** | More than one scene. The content browser creates a new scene with a typed name and opens any scene, one open at a time. A *Project Settings* window sets which scene is the startup scene that the export and the runtime play. The editor reopens the scene each user had open last, with its scene view camera. | Sponza, Bistro and E2b's stress scene each want their own scene; `/triage`, 2026-12-20; the window and reopening Miguel, 2026-12-20 (S14-D4) |
 | **Should** | Multi-select in the hierarchy: Ctrl+click adds or removes one entity, and Shift+click selects the range between two clicks. The inspector then shows the components every selected entity has, shows a dash where their values differ, and applies an edit to all of them. | Scenes grow past what one-at-a-time editing handles; `/triage`, 2026-10-31 |
 | **Won't, for now** | A public video of E1. A build for viewers. | E1 is an internal demo; showcases are cinematic |
 | **Won't, for now** | A project launcher. | Returns with T5 packaging |
-| **Won't, for now** | More than one scene, and reopening the last one. | Returns after R1 |
+| **Won't, for now** | Scenes loaded side by side, and scripts that change the scene at runtime. | Nothing needs them yet; one live Scene at a time ([[Scene - Design]]) |
 | **Won't, for now** | Play in the editor. | Alongside E11 (T6); E1 runs stopped only |
 | **Won't, for now** | Undo. Edits must become undoable later, so E1's edit path must allow it. | Returns after R1 |
 | **Won't, for now** | Syncing the layout to an account over the cloud. | Ideal, but overkill for now |
@@ -107,5 +108,7 @@ the engine is a `/triage` card), and the rung after R1 is T8 on the [[Roadmap]].
 | The game view | A Must for E1 as a placeholder, added by Miguel without `/triage` because its purpose is already clear. Once the renderer draws, the scene view looks through the editor's own camera and the game view through the scene's main active camera, as in Unity. | 2026-10-31 |
 | The rung after R1 | T8 · Editor workflow: undo, more than one scene and reopening the last one, alongside E3. | 2026-10-31, `/product-review` |
 | Multi-select | A Should for E1, through `/triage`: Ctrl+click and Shift+click in the hierarchy, and an inspector that edits the shared components of every selected entity, as Unity's does. Box selection is left out. | 2026-10-31 |
+| More than one scene, moved forward | A Must alongside E2, as its own rung T10, through `/triage`: create and open scenes from the content browser, one open at a time, and set the startup scene. Undo and reopening the last scene stay in T8 with E3. | 2026-12-20 |
+| Reopening the last scene, and where the startup scene is set | Both join T10, decided by Miguel at S14-D4 without `/triage`. The editor reopens each user's last scene and its camera, as Unreal can, and the startup scene is set in a *Project Settings* window rather than in the browser. Undo stays in T8. | 2026-12-20 |
 | The Profiler panel | It shows recorded Play sessions, not live numbers, and every run is kept until the user deletes it. It waits for Play, because in E1 the editor never simulates. | 2026-11-03, S10-D3 |
 | A persistent id per entity, as v1's `Tag` had | Not a product capability. [[ADR-007 - v2 networking & ECS replication foundation]] §1 already decides it: an opt-in component for entities referenced across documents, revisited when prefabs arrive. | 2026-10-26 |

@@ -43,7 +43,18 @@ kanban-plugin: board
 - [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only · not before S14-D3 is in Done
 
 
+## Story F: More than one scene in the editor
+
+- [ ] **S14-T18** · A scene load reports a reference that already Failed · P1 · 🟠 Moderate · 2-3h
+- [ ] **S14-T19** · Open a scene from the browser · P1 · 🟢 Deep · 4-6h · after S14-T18
+- [ ] **S14-T20** · Create a scene from the browser · P1 · 🟠 Moderate · 2-3h · after S14-T19
+- [ ] **S14-T21** · The *Project Settings* window and the startup scene · P1 · 🟠 Moderate · 2-3h · after S14-T19
+- [ ] **S14-T22** · Reopen the last scene, with each scene's camera · P2 · 🟠 Moderate · 2-3h · after S14-T19
+
+
 ## 🔨 In Progress
+
+- [ ] **S14-D4** · Design opening and creating scenes in the editor · P1 · 🟠 Moderate · 2-3h
 
 
 ## 👀 Review / Demo

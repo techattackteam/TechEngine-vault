@@ -241,8 +241,8 @@ groups are kept, because they show where future work will land.
   which loaders and render each work out from field order (R12). Ownership, the acquire counts and
   the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
   enum, and plan it properly, because it crosses serialization, loading and rendering and may
-  amend ADR-024. Its entries here: *A scene load does not notice a reference that was already
-  Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause,
+  amend ADR-024. Its entries here: *A placement or an asset assignment does not notice a
+  dependency that Failed*, *Loaders and render agree on dependency order only by repeating it*, and R10's clause,
   which moved with *Design the asset edit path* into S14-D1
   ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]])
   ([[2026-12-16 TechEngine Code and Architecture Review#Miguel's triage (Dec 16)|the review's triage]]).
@@ -251,11 +251,9 @@ groups are kept, because they show where future work will land.
   `resolve` still stops on `TE_CHECK`; and export, which checks that a settings asset exists and
   ships but not its type (`apps/editor/src/project/Project.cpp:322-339`).
 
-- #prio/high · **A scene load does not notice a reference that was already Failed**: the
-  load's loading phase reports only the errors it drains, so a dependency that failed before
-  this load and is still held elsewhere produces no error, and its handle is filled with a
-  Failed entry. It cannot happen at startup, where the cache starts empty. Found while pairing
-  on S9-T3, Oct 25. A dependency that fails after its holder slips through the same way:
+- #prio/high · **A placement or an asset assignment does not notice a dependency that Failed**:
+  the scene-load half of this entry (a reference that already Failed passes a scene load) moved
+  to S14-T18 on Dec 20 (S14-D4). A dependency that fails after its holder still slips through:
   `publishCompletion` marks a mesh Ready before its materials load
   (`engine/core/src/resources/ResourceCache.cpp:287`), and a material that fails later leaves the
   mesh Ready. The editor's placement and asset assignment check only their direct target after
@@ -263,7 +261,8 @@ groups are kept, because they show where future work will land.
   `InspectorCommands.cpp:201-212`), and a refused attempt keeps the dependencies it added to the
   scene's entry, so a retry meets the same Failed entry
   ([[2026-12-16 TechEngine Code and Architecture Review#R09 Payload readiness versus dependency readiness|Review R09]],
-  Dec 16). **Trigger:** T1's scene reload, or any second scene load in one process.
+  Dec 16). **Trigger:** the first placed model or assigned asset whose own dependency fails to load, or
+  the next change to either command.
 
 - #prio/low · **Remove call-site access and ordering from `Schedule::add`**: S7-T3 moves
   declarations into `ISystem::init`, but `add<T>(DeclareAccess<…>)` and the returned
@@ -682,11 +681,6 @@ groups are kept, because they show where future work will land.
   `visit` would make those edits change another value. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R14 Positional inspector fields|Review R14]]
   (Dec 16). **Trigger:** the next change to `Transform`'s or `MeshRenderer`'s `visit`.
-- #prio/low · **Create a scene from the browser**: Miguel, Nov 23, during S11-T21. A new
-  `.tescene` is cheap to write, but nothing can open it until the editor holds more than one
-  scene (T8), so it would sit unused. A creator class is all the browser side needs
-  ([[Content Pipeline - Design]] § *Creators*). **Trigger:** T8's card, or `/triage` if wanted
-  sooner.
 - #prio/low · **Every published snapshot copies the whole asset listing**: `EditorApp::publishEdits`
   copies the index's records and, since S11-T19 (#225, Nov 21), its listing, a few hundred strings
   on Sponza. An inspector drag publishes every frame, so this adds allocations to each of those

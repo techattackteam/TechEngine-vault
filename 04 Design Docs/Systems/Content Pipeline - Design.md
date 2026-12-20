@@ -594,8 +594,8 @@ these calls:
   one opens that folder.
 - **A click on a tree node opens its folder, and so does a double-click on a folder tile.** A
   double-click on a `.temodel` or `.temesh` places one copy, as *Place in scene* does (Miguel,
-  2026-11-23). A double-click on any other file does nothing yet: opening a scene waits for more
-  than one scene (T8).
+  2026-11-23). A double-click on a `.tescene` opens it ([[Editor - Design]] § *Opening a
+  scene*, S14-D4). A double-click on any other file does nothing yet.
 - **The default layout** docks the browser at the bottom, as a tab beside the console.
 - **The open folder and the selection belong to main.** They change nothing in the scene, so
   they are not commands.
@@ -650,7 +650,7 @@ implementation took these calls:
 | One `.hdr` | *Create sky...* |
 | Any `.temodel` or `.temesh` tiles | *Place in scene*, one copy of each |
 | Any files or folders | *Delete...* |
-| Empty space in the grid | *Create folder...*, *Create material...* (client and common only), *Refresh* |
+| Empty space in the grid | *Create folder...*, *Create material...* and *Create scene...* (both client and common only), *Refresh* |
 
 *Create mesh* is today's `ImportMode::MergedMesh`, and *Create model* is `ImportMode::Model`.
 
@@ -896,7 +896,6 @@ Miguel's list from 2026-11-21, not scheduled. Each line says what it needs first
 - **Dropping a texture on a material.** It needs the asset edit path, which S14-D1 designs
   ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]]).
 - **Moving files** by dropping them on a folder or a tree node.
-- **Opening a scene** with a double-click, which needs more than one scene (T8).
 
 ## The reload
 

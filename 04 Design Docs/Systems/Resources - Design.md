@@ -846,7 +846,11 @@ lane wrote and Miguel changed in review so that Run exports first.
   wake on a command shipped in S9-T12 and the idle loop in S9-T13
   ([[Simulation Thread - Design]] § *Lifecycle*). Playing and Paused stay open. Owner: E11.
 - **Changing scene during a run**, and whether that ends an ADR-022 simulation session. The
-  cache lives per process either way (ADR-024 §4). M6 loads only the startup scene. Owner: T1.
+  cache lives per process either way (ADR-024 §4). The editor's stopped open is decided
+  ([[Editor - Design]] § *Opening a scene*, S14-D4, Dec 20): it clears the live `Scene`, loads
+  the new scene while the old scene's handle is held, then releases it. A change while a game
+  runs, in the runtime or in Play, stays open, with no owner until a game needs one
+  ([[Editor - Brief]]'s Won't, *scripts that change the scene at runtime*).
 - **How a system holds a soft reference and learns it is ready.** Owner: A1.
 - **What a listen-server opens.** Probably all three packs. Owner: netcode, with
   [[Project - Design]] § *Open questions*.
