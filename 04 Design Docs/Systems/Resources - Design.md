@@ -505,6 +505,14 @@ with S9-T6, and the bake's walk with S9-T7.
   their own private files under `src/scene/`. The first error from an add or the phase fails
   the load: `load` clears the `Scene` and releases the scene's handle, and the drain that frees
   the entry releases the references already added, so `acquireReferences` undoes nothing itself.
+- **A reference that already Failed as built** (S14-T18, #291, 2026-12-20): a phase drains no
+  error for an entry that failed before it, such as one another scene still holds. So after the
+  phase `acquireReferences` reads each reference's slot in walk order and fails with the first
+  Failed entry's own error, through `ResourceCache::getError(ResourceSlotId)`, which was added
+  beside `getState`'s slot overload. `Missing` and `AbsentForRole` still load. Only the slots the
+  scene added are checked, so a held mesh that is Ready while its material Failed passes a second
+  load that a first load would fail ([[Backlog]]'s *A placement or an asset assignment does not
+  notice a dependency that Failed*).
 - **The editor's load as built** (S9-T6, #160, 2026-10-26): `EditorApp` holds a `LooseSource`
   over its `FileAccess` and `AssetIndex`. `configureSimulation()` registers the scene and mesh
   loaders, and `simulationStartupLoad()` calls `m_resources.setSource(m_source)`, which stores a

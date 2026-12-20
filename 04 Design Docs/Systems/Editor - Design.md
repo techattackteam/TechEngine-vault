@@ -955,8 +955,9 @@ with an open target both call. It:
 - **A failed open** still releases the old handle, and leaves an empty scene with no scene file,
   so a save is refused.
 - **A shared reference that already Failed** drains no error, because the old scene still holds
-  it. S14-T18 makes `acquireReferences` check every slot's state after its phase and fail with
-  that entry's own error (`ResourceCache::getError`), as the first load of it would.
+  it. Since S14-T18 (#291) the load checks each reference's state after its phase and fails with
+  that entry's own error, as the first load of it would; a failure one dependency deeper still
+  passes ([[Resources - Design]] § *Reference fields*).
 - **Unsaved edits.** The double-click opens the close prompt's dialog, naming the scene to open.
   Save sends `SaveSceneCommand` with the open target, which opens only after a successful write.
   Discard sends the open alone. Cancel sends nothing.

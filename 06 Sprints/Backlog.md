@@ -252,14 +252,14 @@ groups are kept, because they show where future work will land.
   ships but not its type (`apps/editor/src/project/Project.cpp:322-339`).
 
 - #prio/high · **A placement or an asset assignment does not notice a dependency that Failed**:
-  the scene-load half of this entry (a reference that already Failed passes a scene load) moved
-  to S14-T18 on Dec 20 (S14-D4). A dependency that fails after its holder still slips through:
-  `publishCompletion` marks a mesh Ready before its materials load
-  (`engine/core/src/resources/ResourceCache.cpp:287`), and a material that fails later leaves the
-  mesh Ready. The editor's placement and asset assignment check only their direct target after
-  their phase (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:137-145`,
+  a dependency that fails after its holder slips through. `publishCompletion` marks a mesh Ready
+  before its materials load (`engine/core/src/resources/ResourceCache.cpp:290`), and a material
+  that fails later leaves the mesh Ready. The editor's placement and asset assignment check only
+  their direct target after their phase (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:137-145`,
   `InspectorCommands.cpp:201-212`), and a refused attempt keeps the dependencies it added to the
-  scene's entry, so a retry meets the same Failed entry
+  scene's entry, so a retry meets the same Failed entry. The scene load checks only its direct
+  references too (S14-T18, #291), so a second scene sharing such a mesh loads, where a first load
+  fails on the material's error
   ([[2026-12-16 TechEngine Code and Architecture Review#R09 Payload readiness versus dependency readiness|Review R09]],
   Dec 16). **Trigger:** the first placed model or assigned asset whose own dependency fails to load, or
   the next change to either command.

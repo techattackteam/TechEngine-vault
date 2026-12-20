@@ -349,7 +349,7 @@ Added on Dec 20, after `/triage` moved T10 alongside E2. Sponza, Bistro and E2b'
 each want their own scene, and today switching means editing `project.toml` by hand
 ([[Editor - Brief]] § *Requirements*). Undo and reopening the last scene stay in T8 with E3.
 
-- [ ] **S14-D4** · Design opening and creating scenes in the editor · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-D4** · Design opening and creating scenes in the editor · P1 · 🟠 Moderate · 2-3h ·
   done: reads [[Editor - Design]], [[Scene - Design]] § *Ownership and lifetime*,
   [[Resources - Design]]'s scene change row and
   [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §4 (a scene change acquires
@@ -366,15 +366,16 @@ each want their own scene, and today switching means editing `project.toml` by h
   not notice a reference that was already Failed*, which fires on the first second load, is fixed
   first, inside this story, or guarded. Compares against Unity and Unreal as the baseline
   ([[Technical Lead Charter]]). Cuts Story F's build cards into this sprint note or Sprint 15's
-  cut. *From the Backlog: Create a scene from the browser.*
+  cut. *From the Backlog: Create a scene from the browser.* Closed Dec 20 (vault `bc7592f`):
+  [[Editor - Design]] § *Opening and creating scenes*, and `S14-T18` to `S14-T22` cut below.
 
 Cut by `S14-D4` on Dec 20 ([[Editor - Design]] § *Opening and creating scenes* and the sections
 after it). Miguel moved reopening the last scene into T10 and set the startup scene in a
 *Project Settings* window, without `/triage` ([[Editor - Brief]] § *Decided*). The cards compete
 with Story A2's pull-ins for the holiday slots, so whatever does not fit carries to Sprint 15.
 
-- [ ] **S14-T18** · A scene load reports a reference that already Failed · P1 · 🟠 Moderate ·
-  2-3h ·
+- [x] **S14-T18** · A scene load reports a reference that already Failed · P1 · 🟠 Moderate ·
+  2-3h · #291 (`67d99a73`), Dec 20 ·
   done: `SceneAsset::acquireReferences` checks every slot it added after its loading phase, and
   a slot whose entry is Failed fails the load with that entry's own error
   (`ResourceCache::getError`), so `load` clears the `Scene` and releases its handle as for any
