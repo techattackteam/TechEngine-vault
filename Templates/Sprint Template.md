@@ -36,7 +36,7 @@ example, the routine is paused). See [[Autonomous Lane - Design]] and
 
 - 🤖 Claude features: <story names, or "none" and the reason>
 - 🤖 Auto cards: <IDs, or "none" and the reason>
-- Standing prep: <the brief's ID (not before Mon of week 2) and the prep card's ID (Tue to Fri of week 2)>
+- Standing prep: <the brief's ID (not before Mon of week 2) and the prep card's ID (Tue to Thu of week 2)>
 - PR load: <PR-producing lane cards per sprint week, against one PR per fire>
 
 ## Definition of Done

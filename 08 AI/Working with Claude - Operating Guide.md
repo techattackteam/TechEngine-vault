@@ -99,7 +99,7 @@ flowchart TD
   CR & TR --> PR["You open the PR"]
   PR --> CC["/card-close<br/>board · note · Known Issues"]
   SUN(["Weekend, non-boundary"]) --> WR["/weekly-review"]
-  WK2(["Week 2, Tue to Fri"]) --> PREP["/sprint-prep<br/>goal, decisions, draft cards"]
+  WK2(["Week 2, Tue to Thu"]) --> PREP["/sprint-prep<br/>goal, decisions, draft cards"]
   PREP --> SP["/sprint-plan · boundary weekend<br/>retro + fit the draft<br/>(absorbs the weekly review)"]
   PREP --> FB
 ```
