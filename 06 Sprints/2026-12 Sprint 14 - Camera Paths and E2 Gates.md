@@ -318,7 +318,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   deletes R18 from [[Lighting - Design]] § *Open questions*. Tests (headless): spot intensity
   and on-axis attenuation for zero, narrow (0.5°, 1°), equal and ordinary angles; camera far/near
   and spot inner/outer bounds enforced. *From the Backlog (§ core, fired by S13-T5).*
-- [ ] **S14-T9** · `Scene` tree-order walk replacing hand-written walks · P2 · 🤖 Claude · 2-3h ·
+- [x] **S14-T9** · `Scene` tree-order walk replacing hand-written walks · P2 · 🤖 Claude · 2-3h ·
   done: `Scene` provides a non-allocating tree-order traversal walking `Hierarchy` sibling links
   from the first root, and replaces the five hand-written `getChildren` walks in
   `EditSession::buildSnapshot`, `RuntimeApp::logSceneTree`, `SceneAsset::write`,

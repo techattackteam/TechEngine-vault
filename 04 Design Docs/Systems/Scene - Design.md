@@ -193,14 +193,14 @@ writes the roots in this order. A new entity is the last root, and `unparent` ap
 unless it is given a position. `reorderChild` accepts a root. The editor's hierarchy panel does
 not reorder roots yet ([[Editor - Design]] § *The hierarchy panel*).
 
-**One tree-order walk, added at S14-T9 (#294, pending review, 2026-12-21).** `Scene::getFirstRoot`
+**One tree-order walk, added at S14-T9 (#294, `f3cad895`, 2026-12-21).** `Scene::getFirstRoot`
 and `getNextInTreeOrder(entity[, depth])` walk the whole scene depth-first: a parent, then each
 child's subtree in sibling order, then the next root. The walk follows the `Hierarchy` links,
 allocates nothing, and stops early with a plain `break`. `getChildCount` reads a child count
 without building the child vector. The editor snapshot, the runtime's scene log, the scene asset's
 writer and reference walk, and `ComponentFlag::findFirst` all use this walk, and transform
 propagation shares its private step, bounded to one subtree. Claude decided these points, and
-each one is pending Miguel's review:
+Miguel merged them unchanged:
 
 - **The scene asset writes its rows in this order** (it wrote them breadth-first before), so all
   five walks share one order. The reader's rules in [[Resources - Design]] § *Scene assets* hold

@@ -435,9 +435,9 @@ groups are kept, because they show where future work will land.
     `setParent(child, parent, scene.getChildren(parent).size())`, which builds the child vector
     only to count it: `apps/editor/src/edit/scene/PlaceModelCommand.cpp:164`,
     `engine/core/tests/components/CameraTests.cpp:36` and
-    `engine/client/tests/render/FrameExtractionTests.cpp:56`. An append position on `setParent`, or
-    a child count, is a new public symbol. About 3 lines, and one allocation per call. Found by the
-    `engine/client` sweep on Nov 20.
+    `engine/client/tests/render/FrameExtractionTests.cpp:56`. Since S14-T9 (#294) `Scene::getChildCount`
+    exists, so each call becomes `scene.getChildCount(parent)` with no new symbol: a mechanical
+    fix. About 3 lines, and one allocation per call. Found by the `engine/client` sweep on Nov 20.
   - Test setup inside one file: `ArchetypeTests`, `ArchetypeStorageTests` and `QueryTests` repeat
     the registry and `ArchetypeStorage` setup in about 27 cases (a fixture per file, 60-80 lines;
     the local components differ per case). `DedicatedThreadTests` repeats its gated entry lambda six

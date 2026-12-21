@@ -445,7 +445,8 @@ following ADR-024 §10's vocabulary.
 - **Rows list parents before children, and children in sibling order**, so the reader appends
   each child and child order survives. Since S14-T9 the writer lists them in `Scene`'s tree order,
   which is depth-first ([[Scene - Design]] § *Built-in hierarchy*); the reader accepts any order
-  that keeps these two rules. Root order is not kept; it is not a contract.
+  that keeps these two rules. Since S10-B2 (#197) root order is kept too: a save and a read keep
+  the roots in `Scene`'s order.
 - **Every count comes before what it counts**, so any truncation is detected as `Truncated`.
 - **A component is written when its type has a `visit` for both archives.** Registration fills
   the record's adapters automatically. `Hierarchy` has none, so it is rebuilt from parent rows.
