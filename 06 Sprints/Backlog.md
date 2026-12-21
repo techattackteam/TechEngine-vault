@@ -475,7 +475,8 @@ groups are kept, because they show where future work will land.
   and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
   Khronos scenes S13-T3 named, only MetalRoughSpheres is in `projects/dev`. S14-T15 (#298, Dec 21)
   owes captures too: Sponza at Off and at 4× (the columns against the sky, the chains, the plants),
-  with the *View* and *Final* GPU times at both. Look there for overlapping leaves that turn
+  with the *View* and *Final* GPU times at both. The *Renderer* panel's preview switches the scene
+  view between them (S14-T16). Look there for overlapping leaves that turn
   see-through, and for bright dots on triangle edges, which could come from vertex outputs that are
   not `centroid`. **Trigger:** `S14-T23`, which needs "before" images of Sponza, or E2's internal
   demo.
@@ -488,8 +489,9 @@ groups are kept, because they show where future work will land.
   own target is only cleared and then covered by ImGui, but `ViewTargets::updateWindowTarget` builds
   it at the setting's count, about 100 MB at 1080p and 4×, and the final pass resolves it every
   frame. The runtime draws its scene there and does need it. Found at S14-T15's review (Dec 21).
-  **Trigger:** GPU memory or the *Final* zone showing up in the editor, or `S14-T16`, which changes
-  how `ViewTargets` picks a view's count.
+  S14-T16 (#299) left it out, because the fix is in `RenderThread`, which sizes the window's target
+  before it reads whether views are declared. **Trigger:** GPU memory or the *Final* zone showing up
+  in the editor, or the next card that changes `RenderThread`'s frame.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a

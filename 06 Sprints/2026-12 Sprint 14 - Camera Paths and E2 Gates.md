@@ -207,7 +207,8 @@ behind its own Design card ([[Backlog]] § *client*).
   (`HORIZON_FADE = 3`), which dims a sky reflection that a normal map tilts into the surface
   (Russell 2015; Filament's § *Horizon specular occlusion*). It has no test yet
   ([[Backlog]] § *client*); its row is in [[Lighting - Design]] § *Decided*.
-- [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h ·
+- [x] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h ·
+  **done 2026-12-21**, #299 (`e40dd79c`) ·
   done: the *Settings* section shows the project's anti-aliasing read-only beside the tonemap;
   the *Debug* section previews another value for the scene view only and never saves it, as the
   tonemap preview does (`ViewRequest` gains `overridesAntiAliasing` and `antiAliasing`, and

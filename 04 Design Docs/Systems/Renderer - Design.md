@@ -914,7 +914,7 @@ took the calls below, and Miguel's review accepted them.
 ### Anti-aliasing
 
 Designed by S14-D2 on Dec 19, by the rows from *Anti-aliasing is a setting* to *Screen-space
-effects under MSAA*. MSAA is cut as S14-T14 (built, #297), S14-T15 (built, #298) and S14-T16; TAA's mechanism is open (§ *Open
+effects under MSAA*. MSAA is built (S14-T14 #297, S14-T15 #298, S14-T16 #299); TAA's mechanism is open (§ *Open
 questions*).
 
 ```mermaid
@@ -928,10 +928,10 @@ flowchart LR
 |---|---|
 | The setting | `AntiAliasing` (`Off`, `Msaa2x`, `Msaa4x`, `Msaa8x`) beside `Tonemap` in `core/renderer`. `.terenderer` version 8 writes it after the tonemap; a value past the last is `Malformed`, and the startup refresh keeps it, as it keeps the tonemap. TAA appends a value. |
 | The count | A GPU supports a set of counts per format, not every count up to a maximum: lavapipe offers 1 and 4 only. The device answers whether it supports a count for a format, from `glGetInternalformativ(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES)` on GL; the null device supports 1, 2, 4 and 8. A count of 1 is always supported, without asking GL, because GL's list need not name it (S14-T14). `ViewTargets` takes the smallest count at or above the setting that both `Rgba16F` and `Depth32F` support, or the largest they support when none is, and warns once per setting value when it differs from the setting. It asks the device once, at `initialize`, because each GL answer queries the driver (S14-T15). |
-| Targets | `ViewTargets` builds every view's image and depth, and the window's, at that count, and rebuilds them all when it changes. The `Rgba8` display texture keeps one sample. |
+| Targets | `ViewTargets` builds every view's image and depth, and the window's, at that count, and rebuilds a target when its count changes. A view whose request previews another value gets that value's count, and the others keep the setting's (S14-T16). The `Rgba8` display texture keeps one sample. |
 | The resolve | `Final.frag.glsl` gives two programs, as `Forward` gives three: the plain one, and one with `TE_MULTISAMPLE` that reads the image through a bindless `sampler2DMS`. The curve is applied per sample only in a Lit view; every other mode averages the raw values. The sample count comes in `FinalUniforms`, because `textureSamples` on a bindless sampler crashes Mesa's shader compiler under zink (S14-T15). |
 | Cut-outs | `FrameUniforms` tells the forward stage whether the view is multisampled, so the cut-out stage picks between the sharpened alpha and the discard. The data view modes write the same coverage, or a cut-out would show there as its whole quad, and `fwidth(a)` has a floor of 0.0001, because it is 0 where the alpha is constant (S14-T15). |
-| The editor | The *Renderer* panel's *Settings* section shows the project's value read-only, until S14-T12 makes `.terenderer` editable. Its *Debug* section previews another value for the scene view only and never saves it, as the tonemap preview does. |
+| The editor | The *Renderer* panel's *Settings* section shows the project's value read-only, until S14-T12 makes `.terenderer` editable. Its *Debug* section previews another value for the scene view only and never saves it, as the tonemap preview does; picking the project's value ends the preview. With no settings loaded, the panel takes MSAA 4× as the project's value, because render falls back to it, while `AntiAliasing{}` is Off (S14-T16). |
 | What shows the cost | The *View* and *Final* GPU zones at Off and at 4×, and before and after captures of Sponza. |
 
 - **Memory.** At 1080p and 4×, a view's image is about 66 MB and its depth about 33 MB. The
