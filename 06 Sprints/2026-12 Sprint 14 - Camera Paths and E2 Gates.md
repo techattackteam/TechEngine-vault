@@ -166,8 +166,8 @@ Cut from `S14-D2` on Dec 19 ([[Renderer - Design]] § *Anti-aliasing*). Anti-ali
 setting: Off, MSAA 2×, 4× or 8×, and TAA. MSAA lands this sprint; TAA follows in Sprint 15
 behind its own Design card ([[Backlog]] § *client*).
 
-- [ ] **S14-T14** · Multisampled textures and alpha-to-coverage in the device · P1 · 🟠 Moderate ·
-  2-3h ·
+- [x] **S14-T14** · Multisampled textures and alpha-to-coverage in the device · P1 · 🟠 Moderate ·
+  2-3h · **done 2026-12-21**, #297 (`8a840fbb`) ·
   done: `TextureDescription` gains `samples` (default 1); `GlRenderDevice` creates a multisampled
   `Texture2D` with `glTextureStorage2DMultisample`, and `NullRenderDevice` records the count;
   `IRenderDevice` answers whether it supports a sample count for a format, from
@@ -301,7 +301,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   them by name instead of GL id. Shows itself: texture labels in Nsight. Tests (headless):
   `NullRenderDevice` accepts named and unnamed textures cleanly; `GlRenderDevice` test verifies
   no GL error when creating a named texture (`[gpu]`). *From the Backlog (§ client).*
-- [ ] **S14-T7** · Scene view EV100 readout in the Renderer panel · P2 · 🤖 Auto ·
+- [x] **S14-T7** · Scene view EV100 readout in the Renderer panel · P2 · 🤖 Auto ·
+  **done 2026-12-21**, #295 (`777582f8`) ·
   done: the *Renderer* panel displays the active scene view's exposure (EV100) and whether it
   comes from the scene's main `Camera` or the no-camera default (0), read from the same snapshot
   data `SceneViewPanel` uses, so daylight vs indoor exposure is visible without manual math.

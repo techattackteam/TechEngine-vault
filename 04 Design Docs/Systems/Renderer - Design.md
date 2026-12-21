@@ -159,9 +159,9 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 | Data | One folder per kind holds its description, its enums and the record the device keeps. Every GL call is in `GlRenderDevice.cpp`. |
 | Context | `start` makes the window's context current, loads glad and checks the GL floor, then turns on seamless cube filtering, which is context state. Below the floor it releases the context and returns `RendererStartFailed`. `setVSync` and `present` go through the window, and each fires a check before `start`. `shutdown` destroys every object, then releases the context only if `start` claimed it, so a device that never started leaves its caller's context alone. `RenderThread` includes no glad. |
 | Buffers | Immutable storage. A Static buffer takes all its data at creation; only a Dynamic one accepts `updateBuffer`. |
-| Textures | `Rgba8`, `Rgba16F` and `Depth32F` for targets. The asset formats `Bc7Srgb`, `Bc7Unorm`, `Bc5Unorm` and `Rgb9E5` take their pixels level by level through `updateTexture` and cannot be a target's colour. Wrap and filter come from the description, and a texture with mips is sampled trilinear, or nearest-mipmap-nearest when its filter is `Nearest`. `makeTextureResident` makes one bindless handle, and only once. A texture is a `Texture2D` or a `Cube` (`GpuTextureType` on the description, S13-T13, #278). A cube must be square and takes any format; an asset-format cube takes all six faces of a level in one `updateTexture`, in GL's order +X, -X, +Y, -Y, +Z, -Z (Miguel, Dec 16, at the card's `/card-start`). `readTexture` reads one level and one face of a target format, and `Rgba16F` comes back as 32-bit floats. |
-| Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth and blend. `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
-| Render targets | One colour texture and an optional depth texture, which the target does not own. The target names one colour level and, on a cube, one face (`colorLevel`, `colorFace`, S13-T13), and its extent is that level's. The depth texture must be a `Texture2D` of that extent. |
+| Textures | `Rgba8`, `Rgba16F` and `Depth32F` for targets. The asset formats `Bc7Srgb`, `Bc7Unorm`, `Bc5Unorm` and `Rgb9E5` take their pixels level by level through `updateTexture` and cannot be a target's colour. Wrap and filter come from the description, and a texture with mips is sampled trilinear, or nearest-mipmap-nearest when its filter is `Nearest`. `makeTextureResident` makes one bindless handle, and only once. A texture is a `Texture2D` or a `Cube` (`GpuTextureType` on the description, S13-T13, #278). A cube must be square and takes any format; an asset-format cube takes all six faces of a level in one `updateTexture`, in GL's order +X, -X, +Y, -Y, +Z, -Z (Miguel, Dec 16, at the card's `/card-start`). `readTexture` reads one level and one face of a target format, and `Rgba16F` comes back as 32-bit floats. A `Texture2D` in a target format may hold 2, 4 or 8 samples (`samples` on the description, S14-T14, #297). It takes no wrap or filter, because GL refuses both on a multisampled texture. |
+| Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth, blend, fill and alpha-to-coverage (S14-T14). `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
+| Render targets | One colour texture and an optional depth texture, which the target does not own. The target names one colour level and, on a cube, one face (`colorLevel`, `colorFace`, S13-T13), and its extent is that level's. The depth texture must be a `Texture2D` of that extent, with the colour's sample count. |
 | Passes | An empty target is the window. The extent sets the viewport and the scissor, so a clear covers the extent only, and the scissor test is off again when the pass ends. Each pass starts with nothing bound and ends with the window's framebuffer bound, because ImGui's backend draws into whatever is bound (S11-T10). |
 | Failures | A description the device cannot build returns a `ClientError` and creates nothing. Misuse, such as a stale handle, a draw outside a pass or a pass larger than its target, fires one `TE_CHECK` and returns before any GL call. |
 | Multi-draws | `drawIndexedIndirect` reads its `IndexedIndirectCommand` records from a buffer, at a byte offset, and binds that buffer to `GL_DRAW_INDIRECT_BUFFER` itself, because with none bound GL reads the offset as a client pointer. `bindUniformBuffer` binds a range, as `bindStorageBuffer` does (S11-T9, #220). |
@@ -197,7 +197,7 @@ flowchart LR
 | Startup | The null device refuses a window that is not open, as the GL device fails to claim its context, and otherwise starts at once. No GL is loaded and no floor is checked. |
 | Handles | Its own `RenderSlots` tables, so generations, stale handles and `getLiveObjectCount` behave as in GL. Every description the GL device would accept is accepted. |
 | Misuse | The GL device's checks: a stale handle, a draw outside a pass, a pass larger than its target, a draw with no pipeline bound. |
-| Shared checks, as built | Both devices own a `RenderObjects` (`render/device/RenderObjects.cpp`), which holds the slot tables and the pass state and runs every description and misuse check. Each device method asks it for the checked record; the GL device then makes its GL call and the null device does nothing more. A check added there reaches both devices. |
+| Shared checks, as built | Both devices own a `RenderObjects` (`render/device/RenderObjects.cpp`), which holds the slot tables and the pass state and runs every description and misuse check. Each device method asks it for the checked record; the GL device then makes its GL call and the null device does nothing more. A check added there reaches both devices. `RenderObjects` cannot ask the driver, so each device passes its own answer from `supportsSampleCount` into `checkTexture` (S14-T14, #297). That also lets a headless test cover a count the device does not support, which the null device never refuses. |
 | Programs | Every program builds. The null device never reads GLSL. |
 | Native names | Texture names and bindless handles are nonzero and unique per texture, so view tokens and material records still tell textures apart. `readTexture` fills zeros. |
 | Frames | Every signalled frame is complete at once. Present waits out the rest of a 1/60 s frame whatever vsync says, so a null render thread does not spin a core. |
@@ -914,7 +914,7 @@ took the calls below, and Miguel's review accepted them.
 ### Anti-aliasing
 
 Designed by S14-D2 on Dec 19, by the rows from *Anti-aliasing is a setting* to *Screen-space
-effects under MSAA*. MSAA is cut as S14-T14 to S14-T16; TAA's mechanism is open (§ *Open
+effects under MSAA*. MSAA is cut as S14-T14 (built, #297) to S14-T16; TAA's mechanism is open (§ *Open
 questions*).
 
 ```mermaid
@@ -927,7 +927,7 @@ flowchart LR
 | Part | As designed |
 |---|---|
 | The setting | `AntiAliasing` (`Off`, `Msaa2x`, `Msaa4x`, `Msaa8x`) beside `Tonemap` in `core/renderer`. `.terenderer` version 8 writes it after the tonemap; a value past the last is `Malformed`, and the startup refresh keeps it, as it keeps the tonemap. TAA appends a value. |
-| The count | A GPU supports a set of counts per format, not every count up to a maximum: lavapipe offers 1 and 4 only. The device answers whether it supports a count for a format, from `glGetInternalformativ(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES)` on GL; the null device supports 1, 2, 4 and 8. `ViewTargets` takes the smallest count at or above the setting that both `Rgba16F` and `Depth32F` support, or the largest they support when none is, and warns once when it differs from the setting. |
+| The count | A GPU supports a set of counts per format, not every count up to a maximum: lavapipe offers 1 and 4 only. The device answers whether it supports a count for a format, from `glGetInternalformativ(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES)` on GL; the null device supports 1, 2, 4 and 8. A count of 1 is always supported, without asking GL, because GL's list need not name it (S14-T14). `ViewTargets` takes the smallest count at or above the setting that both `Rgba16F` and `Depth32F` support, or the largest they support when none is, and warns once when it differs from the setting. |
 | Targets | `ViewTargets` builds every view's image and depth, and the window's, at that count, and rebuilds them all when it changes. The `Rgba8` display texture keeps one sample. |
 | The resolve | `Final.frag.glsl` gives two programs, as `Forward` gives three: the plain one, and one with `TE_MULTISAMPLE` that reads the image through a bindless `sampler2DMS`. The curve is applied per sample only in a Lit view; every other mode averages the raw values. |
 | Cut-outs | `FrameUniforms` tells the forward stage whether the view is multisampled, so the cut-out stage picks between the sharpened alpha and the discard. |
@@ -944,15 +944,14 @@ flowchart LR
   plants show it in S14-T15's captures.
 - **The `[gpu]` cases in `FrameRendererTests` read `displayColor`,** the resolved image, so
   they keep working; pixels on an edge change under MSAA.
-- **A bindless `sampler2DMS` is allowed on paper, and untried here.** `ARB_bindless_texture`
-  converts a handle to "any sampler type" whose target matches the texture, and names no
-  exception for multisampled textures. Mesa's `texturebindless.c` checks completeness and the
-  border colour, and nothing about the target or the samples. Zink's handle creation was not
-  read (Dec 19). S14-T14's `[gpu]` case on Miguel's GPU and on CI's zink is the real check; if
-  either refuses, the device needs a plain texture bind for the resolve, which it lacks today.
+- **A bindless `sampler2DMS` works on both drivers we test.** S14-T14's `[gpu]` case writes a
+  different value to each sample of a 4× texture and reads all four back through one. It passed
+  on Miguel's GPU and on CI's zink over lavapipe (#297, Dec 21), so the resolve needs no plain
+  texture bind.
 - **CI's lavapipe offers 1× and 4× only** (`sample_counts` in `lvp_device.c`'s
-  `lvp_get_properties`, read Dec 19 on Android's Mesa mirror). So the `[gpu]` cases use 4×, and
-  2× and 8× are tested only headless on the null device.
+  `lvp_get_properties`, read Dec 19 on Android's Mesa mirror). So the `[gpu]` cases use 4×. For
+  2× and 8× they check only that a texture is created exactly when the device says it supports
+  the count; the null device covers both counts headless.
 
 ### Anti-aliasing: the baseline
 
