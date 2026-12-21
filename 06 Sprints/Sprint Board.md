@@ -34,7 +34,6 @@ kanban-plugin: board
 - [ ] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto
 - [ ] **S14-T7** · Scene view EV100 readout in the Renderer panel · P2 · 🤖 Auto
 - [ ] **S14-T8** · Spot cone boundaries and two-field component bounds · P2 · 🟠 Moderate · 2-3h
-- [ ] **S14-T9** · `Scene` tree-order walk replacing hand-written walks · P2 · 🤖 Claude · 2-3h · not before S14-T2 is in Done
 
 
 ## Story E: Prepare Sprint 15
@@ -55,6 +54,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S14-T9** · `Scene` tree-order walk replacing hand-written walks · P2 · 🤖 Claude · #294 (`S14-T9/scene-tree-order-walk`) · green on Linux, 2045 passed · Miguel: accept or reverse the 5 *Decisions I took* in the PR (the main one: scene assets now save their rows depth-first) and delete the PR body's footer by hand
 
 
 ## ✅ Done: Sprint 14
