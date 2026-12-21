@@ -470,18 +470,26 @@ groups are kept, because they show where future work will land.
   are [[Paper#High Quality Temporal Supersampling]] and, once it is read,
   [[Paper#A Survey of Temporal Antialiasing Techniques]].
   **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
-- #prio/medium · **Specular aliasing has no answer under MSAA**: MSAA smooths triangle edges only,
-  so normal-mapped, shiny surfaces still shimmer as the camera moves. Godot turns on a
-  screen-space roughness limiter by default, and Unreal tells MSAA projects to use *Normal to
-  Roughness* ([[Renderer - Design]] § *Anti-aliasing: the baseline*). The fix to use is Equation 13
-  of [[Paper#Stable Geometric Specular Antialiasing with Projected-Space NDF Filtering]]. Raised at
-  S14-D2 (Dec 19).
-  **Trigger:** S14-T15's Sponza captures show shimmer, or TAA's Design card.
 - #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
   *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
   and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
-  Khronos scenes S13-T3 named, only MetalRoughSpheres is in `projects/dev`. **Trigger:** E2's
-  internal demo, or the next render card that needs a "before" image.
+  Khronos scenes S13-T3 named, only MetalRoughSpheres is in `projects/dev`. S14-T15 (#298, Dec 21)
+  owes captures too: Sponza at Off and at 4× (the columns against the sky, the chains, the plants),
+  with the *View* and *Final* GPU times at both. Look there for overlapping leaves that turn
+  see-through, and for bright dots on triangle edges, which could come from vertex outputs that are
+  not `centroid`. **Trigger:** `S14-T23`, which needs "before" images of Sponza, or E2's internal
+  demo.
+- #prio/medium · **No test covers the sky reflection's horizon fade**: `lightSky` fades a reflection
+  that a normal map tilts below the vertex normal's horizon ([[Lighting - Design]] § *Decided*). It
+  was added on S14-T15's branch (#298, Dec 21) without a test. A `[gpu]` case could light a face
+  under a uniform sky, once with a flat normal map, which must not change, and once with a map tilted
+  far enough to lose the reflection. **Trigger:** `S14-T23`, which changes the same shader.
+- #prio/low · **The editor's window is multisampled for nothing**: with views declared, the window's
+  own target is only cleared and then covered by ImGui, but `ViewTargets::updateWindowTarget` builds
+  it at the setting's count, about 100 MB at 1080p and 4×, and the final pass resolves it every
+  frame. The runtime draws its scene there and does need it. Found at S14-T15's review (Dec 21).
+  **Trigger:** GPU memory or the *Final* zone showing up in the editor, or `S14-T16`, which changes
+  how `ViewTargets` picks a view's count.
 - #prio/low · **The prefilter's compression threshold is in the image's own units**: `compressHdr`
   (`engine/assets/client/shaders/sky/SkyPrefilter.frag.glsl`) squeezes luminance above 1024 in the
   image's values, before the `SkyLight`'s intensity. A sky image stored in physical cd/m² has a
@@ -599,6 +607,17 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/high · **Investigate: generated tangents may flip a normal map's green channel**: a model
+  with no tangents of its own gets them from MikkTSpace, and the geometry upload then negates `w`
+  (`engine/client/src/render/GeometryBuffers.cpp`, `interleaveAttributes`), so its bitangent points
+  down the picture and bumps would light as dents. Sponza has its own tangents and comes out right,
+  but its stored `w` is against the stored V, the opposite of what [[Content Pipeline - Design]] §
+  *The import's streams* says. The test that a generated and a file tangent agree uses a quad whose
+  `w` has the opposite sign to Sponza's, so it would not catch this. Read from the code and
+  Sponza's mesh on Dec 21, not seen in the engine. To check: import Khronos's `NormalTangentTest`
+  (no tangents) and `NormalTangentMirrorTest` (its own) and compare how they light. If it is real,
+  it becomes a bug card. **Trigger:** Bistro's import, or any model without tangents that lights
+  wrongly.
 - #prio/low · **No test proves a field's value names reach its Inspector row**: `FieldCollector`
   copies `FieldLabels::options` into `FieldRow::options` and clears `labels.options`
   (`apps/editor/src/edit/fields/FieldCollector.cpp`), the rule `displayName` and `tooltip` follow.

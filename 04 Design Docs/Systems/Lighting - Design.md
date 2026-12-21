@@ -70,6 +70,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The cube's mips | 256² at mip 0, down to 16 × 16, so five mips with the last one at roughness 1. | Miguel, Dec 17 (S13-T17 `/card-start`) |
 | Bright samples in the prefilter | Each prefilter sample is compressed before it is averaged, as Filament's runtime prefilter does: luminance up to 1024 passes unchanged, and above it is squeezed smoothly towards 16384 (Karis 2013, *Tone mapping*). The prefilter takes 1024 samples a texel, Filament's default. A sun painted into the image lit rough surfaces as a whorl of spots, because the few samples that hit it outweighed all the others; compression trades part of that sun's energy on rough surfaces for a smooth result. Mip 0 is one fetch and is not compressed, so a mirror shows the sun at full brightness. This reverses the card's "this card adds no clamp" for the prefilter only: the background, mip 0 and the SH are not compressed. | Miguel, Dec 17 (S13-T17, after the bake showed the pattern) |
 | The sky and occlusion | The surface's occlusion multiplies both of the sky's terms, the diffuse and the specular, and never a direct light (§ *The surface's formulas*). Frostbite's specular occlusion is a later upgrade. | Miguel, Dec 17 (S13-T17 `/card-start`) |
+| The sky's reflection and the horizon | A normal map can tilt the reflected ray into the surface, where the sky is hidden. `lightSky` therefore scales the sky cube's radiance by h², with h = clamp(1 + 3 (r·n_v), 0, 1), where r is the reflected ray and n_v the vertex normal, flipped for a back face as the mapped normal is. The method is Russell's (2015, *Horizon Occlusion for Normal Mapped Reflections*), as Filament's § *Horizon specular occlusion* also uses. The 3 (`HORIZON_FADE`) was tuned on Sponza and is from no paper; it ends the reflection about 19° below the horizon. The sky's diffuse and multiple-scattering terms, which read the SH, do not change, and neither do direct lights. | Miguel, Dec 21 (built with S14-T15, #298) |
 | The background stays on the image | The background keeps sampling the 2D equirect image. A 256² mip 0 would give about 256 pixels across a 90° view. Both go through `equirectUv`, so they agree. | Miguel, Dec 17 (S13-T17 `/card-start`) |
 | The background draws in Lit only | The *Sky* pass runs before the forward pass, only in the Lit view mode, scaled by the `SkyLight`'s intensity and the camera's exposure; every other mode keeps the clear colour. The sky ignores its entity's transform, and the image's centre column faces −Z. | S13-T14 (#282), Dec 17 |
 | A sun inside the sky image | Left to the user: paint it out, or use a sky without one. The image field's tooltip says so. The background, mip 0 and the SH keep it at full strength; only S13-T17's prefilter compresses it on rough surfaces (*Bright samples in the prefilter*). | S13-T14 (#282), Dec 17 |
@@ -423,8 +424,10 @@ rows in § *Decided*.
   over-blurred the poles and smeared a high sun into a lumpy blob.
 - **The image's height arrives as a uniform**, in `SkyBakeUniforms::sourceSize`, from
   `GpuCopy::textureHeight`. `textureSize` on a bindless `sampler2D` crashed Mesa's shader compiler
-  under zink and failed every Linux GPU test (`929fbc7c`); no engine shader queries a bindless
-  texture's size.
+  under zink and failed every Linux GPU test (`929fbc7c`), and `textureSamples` did the same in
+  S14-T15 (#298). No engine shader may query a bindless texture's size, levels or samples: zink's
+  `lower_bindless_instr` reads a coordinate that these queries do not have (read in Mesa 26.2.4's
+  source, Dec 21).
 - **The forward pass** reads the cube and the SH only when the packet's active sky light names the
   image last baked (`FrameRenderer::writeViewUniforms`), and `lightSky` in `Forward.frag.glsl` adds
   the term.

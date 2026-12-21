@@ -183,8 +183,9 @@ behind its own Design card ([[Backlog]] § *client*).
   and cleared with no GL error, and a fragment pass reads a 4× texture through a bindless
   `sampler2DMS` and writes each sample's value to a single-sample target, which proves the
   resolve's path on Miguel's GPU and on zink.
-- [ ] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · P1 · 🟢 Deep ·
-  4-6h ·
+- [x] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · P1 · 🟢 Deep ·
+  4-6h · **done 2026-12-21**, #298 (`ba7ddfe8`), without the captures and GPU times
+  ([[Backlog]] § *client*) ·
   done: `AntiAliasing` (`Off`, `Msaa2x`, `Msaa4x`, `Msaa8x`) beside `Tonemap` in `core/renderer`;
   `.terenderer` version 8 writes it after the tonemap, default `Msaa4x`, a value past the last is
   `Malformed`, and the startup refresh keeps it; `ViewTargets` builds each view's and the
@@ -202,6 +203,10 @@ behind its own Design card ([[Backlog]] § *client*).
   into 4×. `[gpu]`: a 4× view of a triangle edge resolves
   to an in-between value in `displayColor` where Off gives only the two colours; the existing
   `FrameRendererTests` still pass (the cut-out case is the one to re-check). After `S14-T14`.
+  Also on its branch, by Miguel's call on Dec 21: the horizon fade in `lightSky`
+  (`HORIZON_FADE = 3`), which dims a sky reflection that a normal map tilts into the surface
+  (Russell 2015; Filament's § *Horizon specular occlusion*). It has no test yet
+  ([[Backlog]] § *client*); its row is in [[Lighting - Design]] § *Decided*.
 - [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h ·
   done: the *Settings* section shows the project's anti-aliasing read-only beside the tonemap;
   the *Debug* section previews another value for the scene view only and never saves it, as the
@@ -330,6 +335,37 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   deep hierarchies, early-stop walk (`ComponentFlag::findFirst`), and `SceneAsset` round-trip.
   **Not before `S14-T2` is in Done** (both touch `RuntimeApp.cpp`). *From the Backlog (§ core,
   fired).*
+- [ ] **S14-T23** · Stop the white sparkles on bumpy, shiny surfaces · P2 · 🟢 Deep · 4-6h ·
+  done: Sponza's ivy and stone no longer sparkle white under local lights and the sky, which MSAA
+  cannot fix, because it shades each surface once per pixel. Three steps, in this order, each
+  judged on what the one before it leaves.
+  **(1) Widen the highlight:** the forward stage widens the GGX roughness by Equation 13 of
+  [[Paper#Stable Geometric Specular Antialiasing with Projected-Space NDF Filtering]],
+  α̃² = α² + min(2σ²(‖Δn_u‖² + ‖Δn_v‖²), κ), with σ² = 1/(2π), κ = 0.18 and the screen
+  derivatives of the mapped normal; the sun, the local lights, the sky and the DFG lookup all read
+  it, and the *Roughness* view still shows the material's value.
+  **(2) Roughness from lost detail:** a normal map's smaller mips are renormalized, so the bumps
+  they average away vanish; the import adds that lost variation to the roughness of the matching
+  mip, as Unreal's *Normal to Roughness* does, mip 0 keeps the source's roughness, and Sponza is
+  reimported.
+  **(3) No highlight from behind:** the specular of the sun and the local lights is cut where the
+  light is behind the real surface and only the normal map faces it; the diffuse does not change.
+  `/card-start` settles where (2) stores its roughness (in the packed ORM's mips, which needs one
+  ORM per normal map, while Sponza's fabrics share one between three, or beside the normal), what
+  a material with a normal map and no ORM gets, which normal decides (3) (the vertex normal
+  removed few sparkles in the test below, and the triangle's own normal can show facets), and
+  whether E3's shadows make (3) unnecessary. Records the calls in [[Lighting - Design]] §
+  *Decided* and [[Content Pipeline - Design]] § *Texture import*.
+  Evidence: an offline script drew the ivy under the scene's point light from four angles and
+  counted lone white sparkles: 143 today, 112 after (1), 51 after (2), 27 after (3), and 19 at 16
+  shaded samples a pixel. The engine itself has not been measured.
+  Shows itself: before and after captures of the ivy and the stone pedestal under a local light
+  and under the sky, the *Roughness* view on a distant bumpy surface, and the *View* GPU zone
+  before and after. Tests (headless): a flat normal map leaves every roughness mip unchanged, a
+  bumpy one only raises the smaller mips, and two materials that share an ORM but not a normal map
+  each get their own result. `[gpu]`: a flat surface keeps its lit value, a normal map that changes
+  from pixel to pixel gives a dimmer peak highlight, and a light behind the surface gives none.
+  After `S14-T15`, which edits the same shader. *From the Backlog (§ client), fired by S14-T15.*
 
 ### Story E: Prepare Sprint 15 (standing)
 
@@ -490,6 +526,8 @@ lane PR review.
 - **Story F (added Dec 20):** `S14-D4` adds one 🟠 slot. Its cut adds 1 🟢 and 4 🟠
   (`S14-T18` to `S14-T22`), about 3 slots, which compete with Story A2's pull-ins for the open
   holiday slots; which goes first is Miguel's call.
+- **Highlight sparkles (added Dec 21):** `S14-T23` adds 1 🟢 to Story D, which competes with
+  Story A2 and Story F for the open holiday slots.
 - **Suggested order:** Sat/Sun Dec 19–20: `S14-D1` and `S14-D2` (vault-only while `S14-T1` runs
   in the lane on Mon Dec 21). Mon Dec 21: review/merge `S14-T1`, start `S14-T2` or first AA
   build card from `S14-D2`. Tue–Wed Dec 22–23: `S14-T2`, `S14-T3`, review `S14-T7` / `S14-T6`.

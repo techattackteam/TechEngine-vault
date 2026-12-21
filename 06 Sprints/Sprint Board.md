@@ -19,8 +19,6 @@ kanban-plugin: board
 
 ## Story B: Anti-aliasing
 
-- [ ] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · P1 · 🟢 Deep · 4-6h · after S14-T14
-- [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h · after S14-T15
 
 
 ## Story C: Camera paths
@@ -32,6 +30,7 @@ kanban-plugin: board
 
 - [ ] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto
 - [ ] **S14-T8** · Spot cone boundaries and two-field component bounds · P2 · 🟠 Moderate · 2-3h
+- [ ] **S14-T23** · Stop the white sparkles on bumpy, shiny surfaces · P2 · 🟢 Deep · 4-6h · after S14-T15
 
 
 ## Story E: Prepare Sprint 15
@@ -48,6 +47,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S14-T16** · Anti-aliasing in the *Renderer* panel · P2 · 🟡 Light · 1-2h · after S14-T15
 
 
 ## 👀 Review / Demo
@@ -56,6 +56,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 14
 
+- [x] **S14-T15** · MSAA in the frame: the setting, the targets and the resolve · #298 (`ba7ddfe8`) · 2026-12-21 · Against the note, its claim that every `[gpu]` renderer case reads the resolved image was wrong: four read `hdrColor`, which cannot be read back when multisampled, so the test harness draws at Off unless a case asks for a count ([[Renderer - Design]] § *Anti-aliasing*). Not in the card, kept on its branch by Miguel's call: the sky reflection's horizon fade ([[Lighting - Design]] § *Decided*, *The sky's reflection and the horizon*), which has no test ([[Backlog]] § *client*). One `done:` clause is unmet: no Sponza captures or GPU times at Off and 4× are recorded, so they joined the Backlog's captures entry. Retro: the first push failed four Linux jobs, because Claude suggested `textureSamples` for the resolve, and a size query on a bindless sampler crashes Mesa under zink; the lighting note and `SkyCube.frag.glsl` already said so for `textureSize`. The count is now a uniform, and the PR's description still names `textureSamples`. The PR has no review conversation. MSAA does not stop the sparkles on bumpy, shiny surfaces, which became `S14-T23`. Unblocks `S14-T16`, which completes Story B2, and `S14-T23`.
 - [x] **S14-T14** · Multisampled textures and alpha-to-coverage in the device · #297 (`8a840fbb`) · 2026-12-21 · The design's open risk is closed: a fragment pass reads every sample through a bindless `sampler2DMS` on Miguel's GPU and on CI's zink, so S14-T15's resolve needs no plain texture bind ([[Renderer - Design]] § *Anti-aliasing*). Two calls the note left open: each device passes its own support answer into `RenderObjects::checkTexture`, so the refusal is testable without a GPU, and a count of 1 is supported without asking GL. The `updateTexture` clause needed no code, because a multisampled texture is never in an asset format and the format check already fires. Retro: the first fill of `supportsSampleCount` asked GL about `GL_TEXTURE_2D`, which left an uninitialized maximum to compare against, so 13 GPU tests failed, most of them unrelated to MSAA; the same fill of `checkTexture` accepted any count up to 64 and no cube, mip or asset-format refusal. Both were fixed in session. The PR has no review conversation. Unblocks `S14-T15`; Story B2 completes with `S14-T16`.
 - [x] **S14-T7** · Scene view EV100 readout in the *Renderer* panel · 🤖 Auto · #295 (`777582f8`) · 2026-12-21 · Against the card's "panel helper", the value comes from `EditorSnapshot::getSceneViewExposure`, because `SceneViewPanel` already held the fallback inline and a helper on the panel would have been a second copy; both panels now read the one function ([[Lighting - Design]] § *Decided*, *The scene view's exposure*). No test reads the text the panel draws, and nothing records the line seen in a window. The PR has no review conversation. Story D still holds `S14-T6` and `S14-T8`.
 - [x] **S14-T9** · `Scene` tree-order walk replacing hand-written walks · 🤖 Claude · #294 (`f3cad895`) · 2026-12-21 · Merged with all 5 *Decisions I took* kept and none reversed; the PR has no review conversation, so nothing records what was weighed. The card's open choice landed as depth-first: `SceneAsset::write` now lists rows in tree order, so the first re-save of each existing `.tescene` reorders its rows once ([[Scene - Design]] § *Built-in hierarchy*). Not in the card: `Scene::getChildCount`, a new public getter, which turns the [[Backlog]]'s *append a child as the last one* entry into a mechanical fix. Left for the next `engine/core` sweep: `Scene::destroyEntity` still collects its subtree with its own loop. Story D still holds `S14-T6` to `S14-T8`.
