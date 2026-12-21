@@ -107,6 +107,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | A file per image, purpose and sampler | An image shared by many materials for one purpose is written once. Used for two purposes or with two samplers, it is written twice. | S10-D11, 2026-11-10; § *Texture import* |
 | A format per purpose | Base color and emissive are BC7 sRGB, the packed ORM is BC7 linear, a normal map is BC5, and the sky is uncompressed `RGB9E5`. | S10-D11, 2026-11-10; § *Texture import* |
 | One packed ORM | When occlusion and metallic-roughness are separate images, import packs them into one texture, so the material keeps ADR-029 §7's four. | S10-D11, 2026-11-10 |
+| Roughness from the normal map | An ORM drawn with a normal map holds, in its mips, the bumps that the normal map's mips average away, so there is one ORM per normal map, roughness factor and normal scale. The factor is baked in, and the material is written with a factor of 1. | Miguel, Dec 21 (S14-T23 `/card-start`); § *Roughness from the normal map* |
 | One path for every image | Every source is decoded and encoded again, a DDS included, and every mip is built at import. | S10-D11, 2026-11-10 |
 | Embedded images | PNG and JPEG stored inside a `.glb` or an FBX are imported like files beside it. Raw-pixel ones are refused. | Miguel, 2026-11-10; [[Content Pipeline - Brief]] |
 | The sky is imported on its own | A Radiance `.hdr`, through its own menu entry, not through a model. | `/triage`, 2026-11-10; § *The sky image* |
@@ -393,13 +394,14 @@ texture's format follows the input that samples it. Rows are stored top row firs
 | Input | Format | Mips |
 |---|---|---|
 | Base color, alpha included | `BC7_SRGB` | Built in linear float, then encoded back to sRGB |
-| Occlusion, roughness, metallic | `BC7_UNORM` | Linear |
+| Occlusion, roughness, metallic | `BC7_UNORM` | Linear; the roughness also takes the normal map's lost bumps (§ *Roughness from the normal map*) |
 | Normal | `BC5_UNORM`, its z rebuilt in the shader | Renormalized at every level |
 | Emissive | `BC7_SRGB` | As base color |
 
 - **Packing the ORM.** When the occlusion and metallic-roughness inputs name the same image, the
   texture is made from it. When they differ, import builds one image: red from occlusion, green
   and blue from metallic-roughness, after scaling the smaller image up to the larger one's size.
+  With a normal map, the result also grows to that map's size when it is larger.
   A missing image's channels are 1, so the material's factor applies alone.
 - **Decoding.** stb_image reads PNG, JPEG, TGA and HDR, from memory only. A DDS is read
   by import's own small reader, and its blocks are decoded with bcdec. Every image is then encoded
@@ -414,12 +416,35 @@ texture's format follows the input that samples it. Rows are stored top row firs
   sampler, for example `Textures/wall.png#normal#repeat-linear`, so a key never depends on which
   material the walk reached first. An embedded image uses its own name when assimp has one,
   otherwise `*<index>`. A packed ORM names both images: `ao.png+mr.png#orm#repeat-linear`.
+  With a normal map, its key goes on with that map, the roughness factor and the normal scale:
+  `ao.png+mr.png#orm#repeat-linear#normal.png#0.5#1`.
 
 **Known costs.** Cut-outs thin out in distant mips (Sponza's plants), because keeping the alpha
 coverage needs the material's cutoff; that waits for a measured need. BC7 encoding at good
 quality is slow, and no speed is measured ([[Content Pipeline - Mesh Import Report]] §6), so the
 first Bistro import gives the brief's import time its number. S10-T24 (#203) encodes at
 bc7enc's lowest search level, which trades quality for speed (§ *Encoding as built*).
+
+### Roughness from the normal map
+
+A normal map's smaller mips are renormalized, so the bumps they average away vanish and a rough
+surface turns shiny with distance. Built by S14-T23 (`TextureImporter::addLostNormalVariation`):
+
+- **The formula.** With r the length of the averaged unit normals under a texel, 1/κ =
+  (1 − r²) / (3r − r³), and the texel's roughness becomes (roughness⁴ + 2/κ)^(1/4), at most 1. It is
+  Karis's fit of a von Mises-Fisher lobe
+  ([part 3](https://graphicrants.blogspot.com/2018/05/normal-map-filtering-using-vmf-part-3.html)).
+  A fit on four Sponza maps also gave a factor near 2. Mip 0 gets nothing.
+- **Why the ORM's mips.** It costs nothing per frame, and Unreal, Godot and Filament's tool do the
+  same. Unity HDRP stores the value beside the normal, which needs BC7 normals; on three Sponza maps
+  those were 2 to 6 times less accurate than BC5. The price is one ORM per normal map: 24 for Sponza
+  instead of 20.
+- **The factor is baked in,** because a packed map can only lower a material's factor. In the
+  Inspector, the factor of such a material can then only make it smoother.
+- **No packed image in the source:** import makes an ORM only when the roughness factor is below 1,
+  because a roughness of 1 cannot rise.
+- **A normal map that cannot be read** adds nothing, but the factor is still baked in.
+- **Models imported before S14-T23** keep their old mips until they are imported again.
 
 ### Materials and textures as built
 
