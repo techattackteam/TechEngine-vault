@@ -198,20 +198,10 @@ groups are kept, because they show where future work will land.
   form is the open question), or Bézier tangent handles (a scene-view handle gizmo, plus how
   handles interact with the arc-length table and `keepHorizonLevel`). The Cinematics brief lists
   manual tangent handles and a curve editor as **Won't, for now**, so `/triage` comes before any
-  research card. Raised by Miguel after S14-T4's windowed check, Dec 20. **Trigger:** S14-D3's
-  `/sprint-prep` (Tue Dec 29).
-
-- #prio/medium · **An adjustable amount of easing on a camera path segment**: S14-T5 gives each
-  segment one of four fixed curves (Linear, Ease In, Ease Out, Ease In Out), so the amount is fixed
-  by the curve: Ease In ends at twice the segment's average speed, and Ease In Out peaks at one and
-  a half times it. Miguel wants to choose how much the camera speeds up or slows down. An amount
-  needs a new `CameraPathKey` field, and a changed payload makes a load skip every saved key
-  ([[Cinematics - Design]] § *Decided*, *`easing` before T9-5*), so the payload change needs an
-  answer first. A related gap: a segment eased on one side only makes the speed jump at the key
-  where it meets a Linear neighbour. Triage it together with *Finer control over a camera path's
-  curve* above, since both are per-key shape control and a curve editor would answer both.
-  `/triage` comes before any design. Raised by Miguel at S14-T17's `/card-review`, Dec 20.
-  **Trigger:** S14-D3's `/sprint-prep` (Tue Dec 29).
+  research card. **Speed through a key belongs here too:** S14-T5's ramps (#302) always start or end
+  at a full stop, so a camera cannot slow to half speed at a key, and the speed jumps where a ramp
+  meets a segment without one. Raised by Miguel after S14-T4's windowed check, Dec 20. **Trigger:**
+  S14-D3's `/sprint-prep` (Tue Dec 29).
 
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in

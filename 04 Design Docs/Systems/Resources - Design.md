@@ -437,7 +437,7 @@ following ADR-024 §10's vocabulary.
 
 | Part | Content |
 |---|---|
-| Header | `SCENE_KIND` (magic "TESC", version 1), then the scene's `ResourceId` as a `u64` |
+| Header | `SCENE_KIND` (magic "TESC", version 2 since S14-T5, #302), then the scene's `ResourceId` as a `u64` |
 | Entity count | `u32` |
 | Per entity | Authoring id (`u32`, equal to its row; ADR-007 §1), parent row (`u32`, `0xFFFFFFFF` for a root), block count (`u32`), then that entity's blocks |
 | Per block | Stable tag (`u64`), byte length (`u32`), then the visited payload |

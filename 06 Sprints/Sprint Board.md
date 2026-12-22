@@ -48,7 +48,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
-- [ ] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · #302 (`S14-T5/segment-easing`) · Miguel's to merge; nobody has watched an eased path play
+- [ ] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · #302 (`S14-T5/segment-easing`) · Miguel's to merge; grew at his ask on Dec 22 into speed ramps dragged in the Timeline, and the scene format is now version 2
 
 
 

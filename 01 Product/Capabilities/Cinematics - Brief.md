@@ -42,7 +42,7 @@
 | **Must, showcase** | The scene view draws each camera path as a line through its keys while the scene view camera stays still. | Scenario 3; [[Capability Map]] § *Cinematics* |
 | **Must, showcase** | Multiple camera paths can live in one scene, with one marked active for the runtime. The runtime starts paused on key 0, starts and pauses on a hardcoded key (`Space`), resets to key 0 on `R`, and stops on the last key (unless Loop is set). | Scenarios 4 and 5; clean OBS takes without trimming launch frames |
 | **Must, demo** | None. TechAttack's Phase 2 demo requires no cinematics; in-game cut-scenes stay in Later. | [[Capability Map]] § *Cinematics*, confirmed 2026-12-17 |
-| **Should** | Per-segment speed easing (ease-in, ease-out, ease-in-out) between keys. | Cut first if E2 runs long; improves camera starts and stops |
+| **Should** | Per-segment speed: how long the camera speeds up and slows down between two keys, shown and dragged in the Timeline, with ease-in, ease-out and ease-in-out presets. | Improves camera starts and stops, and makes them visible while authoring |
 | **Won't, for now** | Built-in video recording or fixed-frame image capture. | Miguel records the runtime in real time with OBS ([[Capability Map]], 2026-11-27) |
 | **Won't, for now** | Multi-camera switching inside one timeline or shot sequencer. | Separate shots are edited together in video software |
 | **Won't, for now** | Animating non-camera entities (lights, meshes, materials), audio tracks, event tracks, or a curve/graph editor. | Out of scope for T9; cut-scenes and scripting arrive later |
@@ -116,6 +116,7 @@ E11 (A1) when the scripting SDK is designed.
 | What a key controls in E2 | Position, rotation, vertical FOV, exposure (EV100), and an optional look-at target are all Musts. | 2026-12-17 |
 | Motion types and shot structure | Smooth curves, linear segments, and hard cuts (step) on one path. Multi-shot editing stays in video software. | 2026-12-17 |
 | Speed easing | Per-segment ease-in / ease-out is a Should (cut first if E2 runs long). | 2026-12-17 |
+| Adjustable speed ramps | The amount is adjustable, with fade-style handles in the Timeline. Miguel tried it and accepted it for now, without a `/triage`. The curve editor stays a Won't for now. | 2026-12-22 |
 | TechAttack demo scope | Showcase-only for Phase 1 and the demo; in-game cut-scenes stay in Later. | 2026-12-17 |
 | Editor authoring controls | Live timeline scrubbing into the game view, creating/updating keys from the scene-view camera's full parameters (position, rotation, FOV, exposure), jumping the scene camera to any key, distinct marker shapes per mode, constant-speed time distribution, and clean restore on Stop are Musts. | 2026-12-17 |
 | Horizon and curve speed | Keep the horizon level during rotation interpolation by default (`keepHorizonLevel`), and keep speed even along curved segments via arc-length sampling. | 2026-12-17 |

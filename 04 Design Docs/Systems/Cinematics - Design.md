@@ -35,7 +35,8 @@ redesigning the data model.
 | Key editing and key preview | The Inspector stays the one editor of a key's fields; the Timeline sets only `time` (marker drag), the pose (Capture/Update) and `interpolation` (marker right-click). Selecting a key parks the preview on its `time`, so the Game View shows the key's shot while it is edited (§ *Timeline panel UI*). | Miguel at S14-T4's `/card-start`, Dec 19 |
 | Camera choice | `CameraPath::findCamera` picks the path's named camera when it is a live entity with a `Camera`, else the main camera. The runtime system and the editor preview both call it. | S14-T3 (#288), Dec 19 |
 | Scene-view path drawing | Frame extraction samples each path's line into the packet, only when the app asks for it (`ClientApp::describeFrameExtraction`; the runtime asks for none). `Visualizers` only draws it: lines, dashed cuts, and per key a camera marker plus a see-through cube (§ *Scene-view path visualization*). | S14-T3 (#288), Dec 19 |
-| `easing` before T9-5 | Stored and saved from T9-1 but not applied, so T9-5 does not change `CameraPathKey`'s payload (a changed payload makes a load skip every saved key). Both enums are saved as `uint8`; an unknown byte reads back as the default. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
+| Segment speed | A key holds `speedUp` and `slowDown`, the parts of its segment's time spent speeding up from rest and slowing down to rest. They replace the four-value `easing`, so the presets are only quick picks in the Timeline's key menu. The Timeline draws the speed as a bar with a handle per ramp (§ *Timeline panel UI*). A ramp always starts or ends at rest; carrying part of the speed through a key is parked with [[Backlog]]'s *Finer control over a camera path's curve*. The interpolation is saved as `uint8`; an unknown byte reads back as the default. | Miguel, trial accepted "for now" without `/triage`, Dec 22 (S14-T5, #302, not merged yet) |
+| Scene version 2 | The two amounts changed `CameraPathKey`'s payload, so `SCENE_KIND` went to version 2: an old scene is refused instead of losing its keys at the next save. The dev project's scene was rewritten in the same PR ([[Serialization - Design]] § *Open questions*). | S14-T5 (#302), Dec 22 |
 | Lens and horizon details | FOV and exposure on a `Smooth` segment use uniform Catmull-Rom over the time fraction, clamped between the segment's two keys, so they never overshoot. `keepHorizonLevel` levels every pose, keys and held `Step` keys included. Look-at always keeps world up. Two keys at one time break the spline like a `Step`. A negative or NaN key time counts as 0. | S14-T1 (#284), lane decision, Dec 18; kept at merge |
 
 ## Why a separate path entity
@@ -74,7 +75,8 @@ remaps `Entity` references through `ReferenceVisitor` (`SceneAsset.cpp:54-83`,
 |---|---|---|---|
 | `time` | `float` | `0.0f` | Timestamp in seconds from the start of the path (`>= 0`). |
 | `interpolation` | `CameraPathInterpolation` (`uint8_t`) | `Smooth` | Segment mode from this key to the next: `Smooth`, `Linear`, or `Step`. |
-| `easing` | `CameraPathEasing` (`uint8_t`) | `Linear` | Should: per-segment speed curve (`Linear`, `EaseIn`, `EaseOut`, `EaseInOut`). |
+| `speedUp` | `float` | `0.0f` | Part of the time to the next key spent speeding up from rest, `[0, 1]`. |
+| `slowDown` | `float` | `0.0f` | Part of the time to the next key spent slowing down to rest, `[0, 1]`. |
 | `verticalFieldOfView` | `float` | `60.0f` | Keyed camera vertical FOV in degrees, clamped to `[1.0, 179.0]` (`Camera.hpp:26`). |
 | `exposure` | `float` | `0.0f` | Keyed EV100 exposure, clamped to `[-10.0, 20.0]` (`Camera.hpp:30`). |
 | `lookAtTarget` | `Entity` | invalid | Optional entity whose world position overrides key rotation when valid. |
@@ -89,7 +91,7 @@ an instantaneous cut to the later key in sort order.
 Path evaluation is a pure, headless helper in `core` (`CameraPathEvaluator`) shared by the
 runtime system, the editor preview override, and the visualizer builder.
 
-### Segment parameter and easing
+### Segment parameter and speed ramps
 
 Given sorted keys `K[0] ... K[n - 1]` and sample time `t`:
 1. Clamp `t` to `[t0, t_last]` when `loop` is false; when `loop` is true and `t_last > t0`,
@@ -99,8 +101,11 @@ Given sorted keys `K[0] ... K[n - 1]` and sample time `t`:
 3. If `K[i].interpolation == Step`: hold `K[i]` for `t < t_{i+1}` and snap to `K[i + 1]`
    when crossing `t_{i+1}`. The caller asks `crossesCut` whether a tick crossed the cut
    (§ *Decided*, *Evaluator shape*).
-4. For the Should easing modes, remap `u` with a monotonic curve (`Linear`: `u`; `EaseIn`:
-   `u²`; `EaseOut`: `1 - (1 - u)²`; `EaseInOut`: `3u² - 2u³`).
+4. Remap `u` by the key's ramps `a = speedUp` and `b = slowDown`. The speed rises in a straight
+   line over `a`, holds at `v = 2 / (2 - a - b)` times the segment's average, and falls over `b`,
+   so the camera still arrives on time: `v u² / 2a` while speeding up, `v (u - a / 2)` between, and
+   `1 - v (1 - u)² / 2b` while slowing down. When `a + b > 1`, both shrink to fit. `a = 1, b = 0`
+   is exactly `u²`.
 
 ### Position, lens, and orientation
 
@@ -108,7 +113,7 @@ Given sorted keys `K[0] ... K[n - 1]` and sample time `t`:
 - **Position (`Smooth`):** **Centripetal Catmull-Rom** (α = 0.5) over
   `(P[i - 1], P[i], P[i + 1], P[i + 2])`, re-parameterized through a 16-sample per-segment
   **arc-length lookup table** (binary-searched and linearly interpolated) so the camera moves
-  at constant spatial speed along curved bends before easing is applied. At path ends or across
+  at constant spatial speed along curved bends before the ramps are applied. At path ends or across
   a `Step` boundary (where `K[i - 1]` or `K[i]` is `Step`), mirror the adjacent endpoint
   (`P[i - 1] = 2 × P[i] - P[i + 1]`, `P[i + 2] = 2 × P[i + 1] - P[i]`) so curves never
   overshoot into or out of a hard cut. Duplicate neighbor positions fall back to linear to
@@ -223,12 +228,18 @@ from the *Window* menu (alongside *Background Tasks*):
   its thumb is the visible span over the path's length, so it shrinks as the view zooms in, and
   it still reaches a view panned or scrubbed past the last key (S14-T17, #290).
 - **Selection sync:** clicking a key marker selects that key entity in the Hierarchy and
-  Inspector, where its `Transform`, `time`, `interpolation`, `easing`, `verticalFieldOfView`,
+  Inspector, where its `Transform`, `time`, `interpolation`, `speedUp`, `slowDown`, `verticalFieldOfView`,
   `exposure`, and `lookAtTarget` are edited through standard edit commands. The Inspector stays
   the one editor of a key's fields; the Timeline adds only what it can show: a marker's
   right-click menu sets `interpolation` (Smooth, Linear, Step). Dragging a marker
   horizontally edits its `time` through a normal edit command on release (avoiding command
   flooding mid-drag).
+- **Speed row (S14-T5, #302):** under the markers, each segment that moves is a bar whose height is
+  the camera's speed relative to that segment's average, so equal bars in two segments can be
+  different speeds. A cut has no bar. The handle at the inner end of each ramp edits it: the bar
+  follows the drag, and one command carries the result on release. A right-click on a marker or a
+  bar opens the key menu, which adds four speed presets (Constant Speed, Ease In, Ease Out,
+  Ease In Out) to the interpolation modes.
 - **Selection parks the preview:** when the selection lands on a key of the shown path (from a
   marker or from the Hierarchy), the Timeline pauses and moves the playhead to that key's
   `time`. The Game View then shows the key's shot, and an Inspector edit to the key shows on

@@ -277,7 +277,10 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   card adds no Inspector code. Tests (headless):
   monotonic boundary values (`u = 0, 0.5, 1`) and midpoint slopes for all four easing modes.
   **Not before `S14-T1` and `S14-T4` are in Done**: a fire before that leaves it in To Do.
-  *(T9-5; cut first if Sprint 14 runs long.)*
+  *(T9-5; cut first if Sprint 14 runs long.)* **Changed Dec 22, by Miguel:** #302 replaces the four
+  fixed curves with two adjustable ramps per key, shown and dragged in the Timeline, so the
+  `CAMERA_PATH_EASING_NAMES` and Inspector dropdown clauses no longer have a referent
+  ([[Cinematics - Design]] § *Decided*, *Segment speed*).
 - [x] **S14-T17** · Camera path keys named and ordered by time · P3 · 🟠 Moderate · 2-3h ·
   **done 2026-12-20**, #290 (`915b8078`) ·
   done: a camera path's keys always sit in time order among its children, and each is named
