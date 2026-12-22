@@ -299,7 +299,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 
 ### Story D: Lighting, renderer and scene polish (from Backlog)
 
-- [ ] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto ·
+- [x] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto ·
+  **done 2026-12-22**, #301 (`2ed23aa2`) ·
   done: `TextureDescription` gains a `debugName` field (`std::string_view`, default empty);
   `GlRenderDevice::createTexture` passes non-empty names to `glObjectLabel` (matching buffers),
   and `NullRenderDevice` ignores it; `ViewTargets`, `SkyLighting` (source cube, prefiltered cube,

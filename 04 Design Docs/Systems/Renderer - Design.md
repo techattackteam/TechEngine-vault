@@ -904,12 +904,14 @@ took the calls below, and Miguel's review accepted them.
   waits for events as before. The
   window title no longer carries FPS and TPS (Miguel, Dec 11 review), because it refreshed only
   when main woke.
-- **Debug names** are fields of `BufferDescription` and `RenderPassDescription`, not device
-  calls. The GL device labels a named buffer at creation and opens a debug group for each pass
+- **Debug names** are fields of `BufferDescription`, `TextureDescription` (S14-T6, #301, Dec 22) and
+  `RenderPassDescription`, not device calls. The GL device labels a named buffer or texture at
+  creation and opens a debug group for each pass
   in `beginRenderPass`, closed by `endRenderPass`; an unnamed pass is "Render pass". The null
-  device ignores both fields. Named today: the `Window`, `View` and `Final` passes (S13-T1), the
-  frame streams, the geometry block buffers and the material buffer. The same three passes carry
-  GPU zones ([[Lighting - Design]] § *The image as built*).
+  device ignores all three fields. Named today: the `Window`, `View` and `Final` passes (S13-T1), the
+  frame streams, the geometry block buffers, the material buffer and every texture the renderer
+  creates. An asset texture is named `Texture 0x<resource id>`, the id the log lines print, because
+  an upload record carries no file name. The same three passes carry GPU zones ([[Lighting - Design]] § *The image as built*).
 
 ### Anti-aliasing
 
