@@ -116,7 +116,7 @@ E11 (A1) when the scripting SDK is designed.
 | What a key controls in E2 | Position, rotation, vertical FOV, exposure (EV100), and an optional look-at target are all Musts. | 2026-12-17 |
 | Motion types and shot structure | Smooth curves, linear segments, and hard cuts (step) on one path. Multi-shot editing stays in video software. | 2026-12-17 |
 | Speed easing | Per-segment ease-in / ease-out is a Should (cut first if E2 runs long). | 2026-12-17 |
-| Adjustable speed ramps | The amount is adjustable, with fade-style handles in the Timeline. Miguel tried it and accepted it for now, without a `/triage`. The curve editor stays a Won't for now. | 2026-12-22 |
+| Adjustable speed ramps | The amount is adjustable, with fade-style handles in the Timeline. Miguel accepted a working trial for now, without a `/triage`. The curve editor stays a Won't for now. | 2026-12-22 |
 | TechAttack demo scope | Showcase-only for Phase 1 and the demo; in-game cut-scenes stay in Later. | 2026-12-17 |
 | Editor authoring controls | Live timeline scrubbing into the game view, creating/updating keys from the scene-view camera's full parameters (position, rotation, FOV, exposure), jumping the scene camera to any key, distinct marker shapes per mode, constant-speed time distribution, and clean restore on Stop are Musts. | 2026-12-17 |
 | Horizon and curve speed | Keep the horizon level during rotation interpolation by default (`keepHorizonLevel`), and keep speed even along curved segments via arc-length sampling. | 2026-12-17 |
