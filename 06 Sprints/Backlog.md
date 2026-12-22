@@ -468,7 +468,10 @@ groups are kept, because they show where future work will land.
   [[Renderer - Design]] § *Open questions*, *TAA's mechanism*, lists what the design must settle,
   against the baseline in § *Anti-aliasing: the baseline*. It cuts TAA's build cards. Its references
   are [[Paper#High Quality Temporal Supersampling]] and, once it is read,
-  [[Paper#A Survey of Temporal Antialiasing Techniques]].
+  [[Paper#A Survey of Temporal Antialiasing Techniques]]. One of its test cases is the thin bright
+  line on Sponza's flower pot rims under a low light, which S14-T23 (#300) left: in an offline
+  script, averaging 16 jittered frames made it much steadier, but about two thirds of its pixels
+  still stood out.
   **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
 - #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
   *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
@@ -478,7 +481,10 @@ groups are kept, because they show where future work will land.
   with the *View* and *Final* GPU times at both. The *Renderer* panel's preview switches the scene
   view between them (S14-T16). Look there for overlapping leaves that turn
   see-through, and for bright dots on triangle edges, which could come from vertex outputs that are
-  not `centroid`. **Trigger:** `S14-T23`, which needs "before" images of Sponza, or E2's internal
+  not `centroid` (not the flower pots' rims, which keep theirs with MSAA off). S14-T23 (#300, Dec 22)
+  owes the ivy and the stone pedestal from one camera, under a local light and under the sky, before
+  and after, the *Roughness* view on a distant bumpy surface, and the *View* GPU time before and
+  after. Its "before" needs a build and the Sponza import of `e40dd79c`. **Trigger:** E2's internal
   demo.
 - #prio/low · **The editor's window is multisampled for nothing**: with views declared, the window's
   own target is only cleared and then covered by ImGui, but `ViewTargets::updateWindowTarget` builds
@@ -615,15 +621,6 @@ groups are kept, because they show where future work will land.
   (no tangents) and `NormalTangentMirrorTest` (its own) and compare how they light. If it is real,
   it becomes a bug card. **Trigger:** Bistro's import, or any model without tangents that lights
   wrongly.
-- #prio/low · **A normal map smaller than its ORM gives approximate roughness mips**:
-  `TextureImporter::encodeWithNormalMap` scales the normal map up to the ORM's size, which blurs its
-  bumps. The mips at and above the normal map's own size then rise a little, and the ones below it
-  rise too little. For strong 8×8 bumps on a 32×32 ORM of roughness 0.39, a script gave 0.48 at the
-  map's own size, where nothing is lost, and 0.66 one mip lower, instead of 0.80. The ivy's map on an
-  ORM four times larger was off by about 0.005. Every Sponza pair has equal sizes. The fix would
-  build the normal map's chain at its own size and match the levels by size. Found at S14-T23's review
-  (Dec 21). **Trigger:** a model whose normal map is smaller than its ORM and looks wrong at a
-  distance, or the next change to `addLostNormalVariation`.
 - #prio/low · **No test proves a field's value names reach its Inspector row**: `FieldCollector`
   copies `FieldLabels::options` into `FieldRow::options` and clears `labels.options`
   (`apps/editor/src/edit/fields/FieldCollector.cpp`), the rule `displayName` and `tooltip` follow.

@@ -336,7 +336,9 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   deep hierarchies, early-stop walk (`ComponentFlag::findFirst`), and `SceneAsset` round-trip.
   **Not before `S14-T2` is in Done** (both touch `RuntimeApp.cpp`). *From the Backlog (§ core,
   fired).*
-- [ ] **S14-T23** · Stop the white sparkles on bumpy, shiny surfaces · P2 · 🟢 Deep · 4-6h ·
+- [x] **S14-T23** · Stop the white sparkles on bumpy, shiny surfaces · P2 · 🟢 Deep · 4-6h ·
+  **done 2026-12-22**, #300 (`a4f3d651`), without the captures, the *Roughness* view and the GPU
+  times ([[Backlog]] § *client*) ·
   done: Sponza's ivy and stone no longer sparkle white under local lights and the sky, which MSAA
   cannot fix, because it shades each surface once per pixel. Three steps, in this order, each
   judged on what the one before it leaves.

@@ -428,7 +428,7 @@ bc7enc's lowest search level, which trades quality for speed (§ *Encoding as bu
 ### Roughness from the normal map
 
 A normal map's smaller mips are renormalized, so the bumps they average away vanish and a rough
-surface turns shiny with distance. Built by S14-T23 (`TextureImporter::addLostNormalVariation`):
+surface turns shiny with distance. Built by S14-T23 (#300, `TextureImporter::addLostNormalVariation`):
 
 - **The formula.** With r the length of the averaged unit normals under a texel, 1/κ =
   (1 − r²) / (3r − r³), and the texel's roughness becomes (roughness⁴ + 2/κ)^(1/4), at most 1. It is
@@ -444,6 +444,7 @@ surface turns shiny with distance. Built by S14-T23 (`TextureImporter::addLostNo
 - **No packed image in the source:** import makes an ORM only when the roughness factor is below 1,
   because a roughness of 1 cannot rise.
 - **A normal map that cannot be read** adds nothing, but the factor is still baked in.
+- **A normal map smaller than its ORM** gives approximate values ([[Known Issues]] D17).
 - **Models imported before S14-T23** keep their old mips until they are imported again.
 
 ### Materials and textures as built

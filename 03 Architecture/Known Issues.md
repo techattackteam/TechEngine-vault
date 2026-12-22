@@ -35,6 +35,27 @@ Not a backlog. A [[Backlog]] entry is a **want**; an entry here is a **known wro
 
 ---
 
+### D17: A normal map smaller than its ORM gives wrong roughness mips
+
+`TextureImporter::encodeWithNormalMap` scales the normal map up to the ORM's size
+(`apps/editor/src/assets/import/TextureImporter.cpp:138` at `a4f3d651`), which blurs its bumps
+before the lost variation is measured. The mips at and above the map's own size then rise a little,
+and the ones below it rise too little. Found by S14-T23's `/card-review` (#300).
+
+**How large:** a script with strong 8×8 bumps on a 32×32 ORM of roughness 0.39 gave 0.48 at the
+map's own size, where nothing is lost, and 0.66 one mip lower, instead of 0.80. With the ivy's map
+on an ORM four times larger, the error was about 0.005.
+
+**Not reached today** (checked Dec 21): every Sponza normal map has its ORM's size.
+
+**Silent because** the surface only looks a little too rough or too shiny at a distance, and nothing
+compares it with the right value.
+
+**Fix:** build the normal map's chain at its own size and match the two chains by level size.
+
+**Trigger:** a model whose normal map is smaller than its ORM, or the next change to
+`addLostNormalVariation`.
+
 ### D16: A save drops a component block whose tag is not registered
 
 `SceneAsset::read` skips a block whose tag the registry does not know, logs a warning, and still
