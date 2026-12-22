@@ -28,7 +28,6 @@ kanban-plugin: board
 
 ## Story D: Lighting, renderer and scene polish
 
-- [ ] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto
 - [ ] **S14-T8** · Spot cone boundaries and two-field component bounds · P2 · 🟠 Moderate · 2-3h
 
 
@@ -49,6 +48,8 @@ kanban-plugin: board
 
 
 ## 👀 Review / Demo
+
+- [ ] **S14-T6** · Texture debug names for GPU captures · P3 · 🤖 Auto · #301 (`S14-T6/texture-debug-names`) · Miguel's to merge; the names have not been seen in Nsight
 
 
 
