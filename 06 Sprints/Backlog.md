@@ -203,6 +203,12 @@ groups are kept, because they show where future work will land.
   meets a segment without one. Raised by Miguel after S14-T4's windowed check, Dec 20. **Trigger:**
   S14-D3's `/sprint-prep` (Tue Dec 29).
 
+- #prio/low · **A camera path's line is coarser where the camera is fast**: the scene view draws a
+  Smooth segment from points at even times (`CAMERA_PATH_CURVE_SUBDIVISIONS` in
+  `engine/client/src/render/FrameExtraction.cpp`), so on a segment with speed ramps they bunch up at
+  the slow end. The points still sit on the curve, and playback is not affected. Found in S14-T5's PR
+  (#302), Dec 22. **Trigger:** a visibly angular path line.
+
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in
   `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no

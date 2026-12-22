@@ -270,7 +270,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   Distance and time drag; unit test for `FlyCamera::setPose`; Miguel's windowed check authoring
   a Sponza fly-through with FOV/exposure, look-at orbit and a hard cut, then exporting and
   playing it in `runtime.exe` with `Space`/`R`. After `S14-T3`. *(T9-4.)*
-- [ ] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · 1-2h ·
+- [x] **S14-T5** · Per-segment speed easing (Should) · P3 · 🤖 Auto · 1-2h ·
+  **done 2026-12-22**, #302 (`f72604ea`) ·
   done: `EaseIn`, `EaseOut` and `EaseInOut` remapping in `CameraPathEvaluator`, and each key's
   easing named in its Timeline marker tooltip, read from `CAMERA_PATH_EASING_NAMES` in
   `CameraPathKey.hpp`. The Inspector already shows Easing as a named dropdown (S14-T17), so this

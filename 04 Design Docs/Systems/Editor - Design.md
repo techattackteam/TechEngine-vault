@@ -357,7 +357,7 @@ subtree (`engine/core/src/components/Transform.cpp:8`). Neither walk refuses a z
 
 | Kind | Inspector widget |
 |---|---|
-| `bool`, signed and unsigned integers, `float`, `double` | Checkbox or drag field, clamped to the field's range label and moving at its speed label. An integer whose labels name its values (`FieldLabels::options`, position 0 naming value 0) is a combo of those names instead; a value with no name shows as its number, and a mixed selection shows a dash. Built by S14-T17 (#290) for `CameraPathKey`'s interpolation and easing. |
+| `bool`, signed and unsigned integers, `float`, `double` | Checkbox or drag field, clamped to the field's range label and moving at its speed label. An integer whose labels name its values (`FieldLabels::options`, position 0 naming value 0) is a combo of those names instead; a value with no name shows as its number, and a mixed selection shows a dash. Built by S14-T17 (#290) for `CameraPathKey`'s interpolation, and for its easing until S14-T5 (#302) replaced that field. |
 | `Vec3` | One colour picker with the colour label, otherwise X, Y and Z drags (since S12-T5). |
 | `std::string` | Text field. The entity's name is the inspector's header instead (§ *The inspector*). |
 | `StringId` | Read-only, shown as its hash. |
