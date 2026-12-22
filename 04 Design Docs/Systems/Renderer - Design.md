@@ -122,6 +122,7 @@ the render thread that draws packets through a small device.
 | Cut-outs under MSAA | The cut-out pipelines turn on alpha-to-coverage, as Unreal's forward renderer and Godot's alpha antialiasing do. In a multisampled view the cut-out stage writes a sharpened alpha, `(a - cutoff) / fwidth(a) + 0.5`, instead of discarding at the cutoff; in a single-sample view it discards as today. GL applies alpha-to-coverage only to a framebuffer with sample buffers, so one set of pipelines serves both. The sharpened alpha is Golus's ([[Paper#Anti-aliased Alpha Test: The Esoteric Alpha To Coverage]]), not yet read in full. | Miguel, Dec 19 (S14-D2) |
 | A multisampled texture | `TextureDescription` gains a sample count, 1 by default. A count other than 1, 2, 4 or 8, or one the device does not support for that format, is refused as `InvalidRenderDescription`, and so are more than one sample on a cube, with mips or in an asset format, and a target whose colour and depth counts differ. Uploading to one, reading it back or building its mips is misuse. The checks live in `RenderObjects`, so both devices enforce them. | Miguel, Dec 19 (S14-D2) |
 | Screen-space effects under MSAA | Every later pass that reads depth or colour after the forward pass must work in both modes, and under MSAA it reads a resolved single-sample copy. E3's ambient occlusion therefore pays for a depth resolve. Unreal's forward renderer turns SSAO off under MSAA instead. | Miguel, Dec 19 (S14-D2) |
+| Where TAA's motion comes from | Unity URP's split. A full-screen pass computes the camera's motion for every pixel from the view's depth, and only the objects that moved are drawn again to write their own motion. Two others were turned down for now: a second colour output in the forward pass, because a render target holds one colour texture, and a pre-pass that writes motion for everything, because the depth pre-pass is not built. TAA is not the default until the moving objects' pass exists, because camera motion alone leaves moving objects ghosting. | Miguel, Dec 22; § *TAA: where motion comes from* |
 
 ## Design
 
@@ -916,8 +917,9 @@ took the calls below, and Miguel's review accepted them.
 ### Anti-aliasing
 
 Designed by S14-D2 on Dec 19, by the rows from *Anti-aliasing is a setting* to *Screen-space
-effects under MSAA*. MSAA is built (S14-T14 #297, S14-T15 #298, S14-T16 #299); TAA's mechanism is open (§ *Open
-questions*).
+effects under MSAA*. MSAA is built (S14-T14 #297, S14-T15 #298, S14-T16 #299). TAA's
+motion vectors are decided (§ *TAA: where motion comes from*); the rest of its mechanism is open
+(§ *Open questions*).
 
 ```mermaid
 flowchart LR
@@ -976,6 +978,43 @@ page, and Godot's [3D antialiasing](https://docs.godotengine.org/en/latest/tutor
 
 TechEngine takes Unity's split (MSAA or TAA, never both) and Unreal's and Godot's
 alpha-to-coverage. It keeps screen-space effects under MSAA, which Unreal gives up.
+
+### TAA: where motion comes from
+
+Decided on Dec 22, ahead of Sprint 15's TAA Design card, which settles the rest. Nothing is built.
+
+```mermaid
+flowchart LR
+    F["Forward pass<br/>jittered"] --> D["Depth"]
+    D --> C["Camera motion<br/>full screen, from depth"]
+    C --> O["Moving objects<br/>drawn again"]
+    O --> R["TAA resolve"]
+    H["History<br/>one per view"] --> R
+```
+
+- **The resolve reads only a motion texture,** so where the motion comes from can change later
+  without touching it.
+- **An object's motion needs the worlds of the last drawn frame,** matched by `Entity`.
+  `PacketHistory` holds the last two simulation packets, which is not the same thing. An entity
+  with no world in the last frame uses its current one, so it starts with no motion of its own.
+- **Each view keeps its own history and previous view-projection,** because the editor draws two
+  views with different cameras.
+- **The moving objects' pass must produce the forward pass's exact depth,** or their edges
+  flicker.
+- **The history must be rescaled when the exposure changes,** because the sky and forward passes
+  apply it before the final pass and a camera path can animate it.
+- **When the depth pre-pass lands** (ADR-028 §5), the camera's motion must still read depth after
+  the forward pass, because cut-outs skip the pre-pass (ADR-029 §4).
+
+| Source | Where motion comes from |
+|---|---|
+| [Unity URP](https://docs.unity3d.com/6000.3/Documentation/Manual/urp/features/motion-vectors.html) | The camera's from depth in a full-screen pass, then a draw per moving or animated object. Opaque and cut-out materials only. |
+| [[Paper#A Survey of Temporal Antialiasing Techniques]] | Positions rebuilt from depth; some engines store motion only for moving objects. |
+| [Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/Engine/EVelocityOutputPass__Type) | A setting: during the depth pass, during the base pass, or after it. AMD's plugin guide says the base pass is the default from 5.1. |
+| [Bevy](https://docs.rs/bevy_anti_alias/latest/bevy_anti_alias/taa/struct.TemporalAntiAliasing.html) | TAA requires a depth and a motion vector pre-pass. |
+
+**These were read as search excerpts, not in full,** because the session could not open the pages.
+The Design card reads them before it relies on them. Godot's method was not confirmed.
 
 ### Build notes
 
@@ -1042,9 +1081,11 @@ Mechanism sections land as the build cards are cut. Known build work:
   extracted), and when GPU zones land (with the lit pass, ADR-013 §8 amended).
 - **Orbit around the selection** for the scene view's camera. The fly camera and its focus are
   decided (§ *Decided*). Owner: T3's viewport tools.
-- **TAA's mechanism.** The jitter sequence; motion vectors for interpolated instances, which
-  need the previous frame's interpolated worlds; how the history is clamped; and when it resets:
-  on a camera cut (`FramePacket::mainCameraCut`, S14-T2), a resize or a change of the setting.
+- **TAA's mechanism.** Where motion comes from is decided (§ *TAA: where motion comes from*). Left:
+  the jitter sequence; how the history is clamped; whether the grid and the shapes are drawn after
+  the resolve, because they would smear in it; and when the history resets: on a resize, a change
+  of the setting, or a camera cut, which is a `Camera::cutCount` or a main camera entity that
+  differs from the last drawn frame's.
   Blended materials write no depth and no motion vector, so they will ghost. Owner: Sprint 15's first Design card
   ([[Backlog]] § *client*).
 - **How a developer's surface declares its values,** and how a Script sets one on a single

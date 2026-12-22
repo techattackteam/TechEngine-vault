@@ -455,6 +455,8 @@ groups are kept, because they show where future work will land.
 ## client
 
 - #prio/high · **Design TAA**: the anti-aliasing setting's fifth value, after MSAA (S14-D2, Dec 19).
+  Where its motion vectors come from was decided on Dec 22 ([[Renderer - Design]] § *TAA: where
+  motion comes from*), from search excerpts this card must read in full.
   [[Renderer - Design]] § *Open questions*, *TAA's mechanism*, lists what the design must settle,
   against the baseline in § *Anti-aliasing: the baseline*. It cuts TAA's build cards. Its references
   are [[Paper#High Quality Temporal Supersampling]] and, once it is read,
@@ -463,6 +465,13 @@ groups are kept, because they show where future work will land.
   script, averaging 16 jittered frames made it much steadier, but about two thirds of its pixels
   still stood out.
   **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
+- #prio/medium · **The depth pre-pass is decided but has no card**: ADR-028 §5 puts it in E2's frame
+  and the frame draws without one, while the [[Roadmap]] lists it in R2, for E3. E2b may want it
+  first: it rejects hidden pixels before the lighting of hundreds of lights runs, and it can show
+  which clusters are occupied ([[Renderer - Design]] § *Open questions*). E3's ambient occlusion
+  needs depth before the lighting too. It costs a second pass over the geometry's vertices, so
+  compare the *View* GPU zone with and without it. TAA does not need it. Found Dec 22.
+  **Trigger:** E2b's cluster design, which also decides whether the Roadmap's row moves.
 - #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
   *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
   and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
