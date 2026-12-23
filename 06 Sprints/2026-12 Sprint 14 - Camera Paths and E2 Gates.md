@@ -470,7 +470,8 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
   Tests (headless): the command writes `project.toml` and an export reads the new id; a failed
   save keeps the old id; delete refuses the startup scene and its folder and still deletes a
   scene that is neither open nor startup. After `S14-T19`.
-- [ ] **S14-T22** · Reopen the last scene, with each scene's camera · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T22** · Reopen the last scene, with each scene's camera · P2 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-23**, #304 (`804d4402`), which completes Story F ·
   done: main reads `editorSettings/scenes.toml` in `init()`, writes it when the open scene
   changes and at shutdown; the startup load opens the last opened scene when the index holds it,
   else the project's startup scene, else the first-launch fallback; on a new `sceneRevision` the

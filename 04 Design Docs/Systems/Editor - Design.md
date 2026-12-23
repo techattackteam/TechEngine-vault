@@ -25,8 +25,9 @@ Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08
 (S13-T8, #275 `b6f70cba`) (§ *Background tasks as built*, § *The task toasts and window as
 built*). Opening and creating scenes is designed (S14-D4, 2026-12-20) against engine `915b8078`
 (§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22. The open is
-built (S14-T19, #292 `7d48d03e`), and so are the create (S14-T20, #293 `ec45796f`) and the
-*Project Settings* window (S14-T21, #303 `3e8417d4`).
+built (S14-T19, #292 `7d48d03e`), and so are the create (S14-T20, #293 `ec45796f`), the
+*Project Settings* window (S14-T21, #303 `3e8417d4`) and the per-user file (S14-T22, #304
+`804d4402`).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -1007,20 +1008,27 @@ all call, so the first snapshot already names the scene (S14-T19). It:
 ## Which scene the editor opens
 
 - **`editorSettings/scenes.toml`**, git-ignored with its folder, holds the last opened scene's id
-  and one fly camera pose per scene id: its position, yaw and pitch. It is not `layout.ini`,
-  because a layout is meant to be reused in other projects ([[Editor - Brief]] § *Decided*) and
-  a scene id is not.
+  and one fly camera pose per scene id: its position, yaw and pitch. The field of view is not
+  stored (S14-T22). It is not `layout.ini`, because a layout is meant to be reused in other
+  projects ([[Editor - Brief]] § *Decided*) and a scene id is not.
 - **Main owns the file.** `init()` reads it before the simulation thread starts, so the startup
   load reads the last opened id with no lock. Main writes it when the snapshot's open scene
   changes and once at shutdown, through `FileAccess`, as it writes the layout. `NotFound` is an
-  empty file; any other read error logs a warning and is treated the same way.
-- **The startup load's order:** the last opened scene when the asset index holds it; else the
+  empty file; any other read error logs a warning and is treated the same way. One wrong value
+  refuses the whole file, so the next write replaces it (S14-T22). `RememberedScenes`
+  (`apps/editor/src/edit/session/RememberedScenes.hpp`) holds and reads the file, and
+  `EditorApp::switchScene` updates it.
+- **Nothing is written before a scene is shown.** Until the first snapshot arrives, main's asset
+  list is empty, so a write at shutdown would drop every pose (S14-T22).
+- **The startup load's order:** the last opened scene when the asset index holds it on the client
+  or common side, because one moved to the server side since then does not open (S14-T22); else the
   client startup scene that `project.toml` names; else the first-launch fallback (§ *Decided*,
   *A named startup scene that no file holds is replaced*). A scene the index holds that does not
   load opens empty, as today.
 - **The camera.** On a new `sceneRevision`, main stores the fly camera's pose under the scene it
   leaves, then restores the new scene's pose and ends any ease. A scene with no stored pose keeps
-  the camera where it is. An empty scene from a failed open stores nothing.
+  the camera where it is. An empty scene from a failed open stores nothing, and the scene before
+  it stays the last opened one (S14-T22).
 - **A deleted scene's pose** is dropped at the next write, which keeps only ids the index holds.
 
 ## Creating a scene
