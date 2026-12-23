@@ -1057,6 +1057,29 @@ groups are kept, because they show where future work will land.
   [[Content Pipeline - Design]] `EditorApp.cpp:572` is now `:577`, moved by #260. [[Editor - Design]]
   § *Multi-select* cites the payload at `HierarchyPanel.cpp:22`; it is `:21` now and was `:20` at
   `b932722`, so that one predates both commits.
+  **Fired Dec 23** ([[2026-12-23 09-09 Auto Run]]): #284 to #302 changed what many older citations
+  point at, and the report counts them by kind of note. One is past the end of its file: [[Renderer - Design]]
+  § *Uploads: dropping a copy* cites `GlRenderDevice.cpp:672` for the fence check, which is at `:572`.
+- #prio/low · **Five design notes describe code that has moved on**: Found by the freshness check on
+  Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`. The design is right in each; only
+  the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next edit of the
+  section.
+  - [[Window - Design]] § *Decided*, *A window with no context*: it says the default stays `Native`
+    until the null device's card has `Client::start` pass the choice. S13-T6 (#286) did that
+    (`engine/client/src/Client.cpp:34`).
+  - [[Lighting - Design]] § *The image as built*: `ViewTargets::resizeWindowTarget` is now
+    `updateWindowTarget`, which also takes the anti-aliasing setting (S14-T15, #298).
+  - [[Renderer - Design]] § *Decided*, *The material file*, and § *The material file*: they say
+    `MATERIAL_KIND` is version 1 and that the emissive texture comes last. It is version 2, and
+    `specular` comes last (#268, Dec 12), as [[Lighting - Design]] already says.
+  - [[Renderer - Design]] § *The shape and grid passes as built*: the shape pass now has a second,
+    see-through triangle pipeline (S14-T3, #288). § *The frame packet*'s table lacks the camera path
+    lists. Only [[Cinematics - Design]] has both.
+  - [[Renderer - Design]] § *Build notes*, *One main camera per scene*: a tie is settled by the tree-order
+    walk, not through `getChildren` (S14-T9, #294).
+  - [[Resources - Design]] § *Reference fields* (*The editor's load as built*) and [[Editor - Design]]
+    § *Decided*, *A created startup scene is loaded back*: both still give the created scene a
+    triangle, which S14-T20 (#293) removed.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
