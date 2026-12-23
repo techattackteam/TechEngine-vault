@@ -25,7 +25,8 @@ Background tasks, their toasts and their window are designed (S12-D5, 2026-12-08
 (S13-T8, #275 `b6f70cba`) (§ *Background tasks as built*, § *The task toasts and window as
 built*). Opening and creating scenes is designed (S14-D4, 2026-12-20) against engine `915b8078`
 (§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22. The open is
-built (S14-T19, #292 `7d48d03e`).
+built (S14-T19, #292 `7d48d03e`), and so are the create (S14-T20, #293 `ec45796f`) and the
+*Project Settings* window (S14-T21, #303 `3e8417d4`).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -1051,13 +1052,18 @@ all call, so the first snapshot already names the scene (S14-T19). It:
 
 - **The *Project Settings* window** is a closable panel (`Panel::makeClosable`), opened from
   *File → Project Settings...*. T10 gives it one row: the startup scene, a picker over the indexed
-  client and common scenes, shown by path, with no None entry.
+  client and common scenes, shown by path, with no None entry. It shares the Inspector's picker
+  (`apps/editor/src/ui/widgets/AssetPicker.hpp`), so a startup scene the index does not hold is
+  shown by its id (S14-T21).
 - **`SetStartupSceneCommand`** sets the client startup scene on the simulation thread and saves
-  `project.toml`, as `createStartupScene` does (`EditorApp.cpp:611-613`). A failed save logs and
+  `project.toml`, as `EditorApp::createStartupScene` does. A failed save logs and
   puts the old id back, so the window and the file never disagree. The snapshot carries the
-  startup scene's id. The export reads the same `Project` on the same thread.
+  startup scene's id. The export reads the same `Project` on the same thread. The command refuses
+  an id that is not an indexed client or common scene, because the asset can be deleted between the
+  pick and the command (S14-T21).
 - **Delete refuses the startup scene** and a folder that holds it, as it refuses the open scene
-  (`apps/editor/src/edit/assets/DeleteAssetsCommand.cpp:27-29`). Without that, the next launch
+  (`DeleteAssetsCommand::findRefusal`); a scene that is both gives the open scene as the reason.
+  Without that, the next launch
   silently replaces the deleted scene by the rule in § *Decided*.
 - **Only the client has a startup scene** (`apps/editor/src/project/Project.hpp:30`), so the
   window offers no role. The server's waits for netcode.

@@ -460,7 +460,8 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
   project writes and opens the same scene as `Startup.tescene`; the existing startup-scene cases
   in `EditorAppTests` adapted to the new contents. After `S14-T19`, because both edit
   `EditorApp.cpp`.
-- [ ] **S14-T21** · The *Project Settings* window and the startup scene · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T21** · The *Project Settings* window and the startup scene · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-23**, #303 (`3e8417d4`) ·
   done: *File → Project Settings...* opens a closable panel with one row, a picker over the
   indexed client and common scenes; `SetStartupSceneCommand` sets the client startup scene and
   saves `project.toml`, and a failed save puts the old id back; the snapshot carries the startup
