@@ -55,6 +55,8 @@ local lights wait for E2b's clusters, and shadows for E3.
 |---|---|---|
 | Point light units | Luminous intensity I = Φ / 4π, from the component's lumens. | ADR-029 §6; § *Light units and falloff* |
 | Spot light units | I = Φ / (2π(1 − cos θ)), with θ the component's outer half angle, so a narrower cone is brighter, as in Unreal. Frostbite's Φ / π was turned down. | Miguel, Dec 8 |
+| Which cone a spot light accepts | The outer angle is held to 0.5-90° and wins; the inner angle is held to at least 0.1° below it. So every cone is full on its axis, a zero-width cone is the thinnest beam (0.5°), and a hard edge is a 0.1° fade. `SpotLight::getCone()` holds the rule, and the light buffer and the visualizer both read it. | Miguel, Dec 23 (S14-T8 `/card-start`); § *Light units and falloff* |
+| A light's colour | Each channel is held to 0-1 when it is edited, on all three light types. A negative channel would take light out of the scene, and a channel above 1 would be a second way to set the brightness. | Miguel, Dec 23 (S14-T8); [[Serialization - Design]] § *Field ranges* |
 | Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
 | Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) landed with S13-T14, shared with `Camera` and `SkyLight` ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | Miguel, Dec 12 (S13-T4 `/card-start`) |
@@ -205,8 +207,10 @@ lights before the clusters* and *Light interpolation*.
   the shader's loop has no branch. It is std430 binding 3, and `lightCount` sits in the frame
   uniforms; with no lights, nothing is bound.
 - **Left out of the buffer:** a light whose range is 0, and a spot light whose entity is scaled
-  to 0 along Z, because it has no direction. A spot's outer angle has a floor of 0.5°, so its
-  intensity stays finite. These were S13-T5's calls (Miguel, Dec 14).
+  to 0 along Z, because it has no direction. These were S13-T5's calls (Miguel, Dec 14).
+- **The cone** comes from `SpotLight::getCone()` since S14-T8, so the intensity, the scale and the
+  offset share one pair of valid angles. S13-T5 floored the intensity and the scale separately,
+  which dimmed a cone under about 2.56° on its own axis.
 - **The shader.** `lightLocal` applies the window and the squared cone, then calls
   `evaluateLobes`, which `lightSun` now shares; a local light passes one direction for both
   lobes, and only the sun passes its disk's direction for the specular.
@@ -285,8 +289,9 @@ depends only on the lit model. The DFG table holds the second part, once for the
 - **Distance:** 1 / max(d², 0.01²) × saturate(1 − (d²/r²)²)², with r the component's range
   (Frostbite's `getDistanceAtt`, Filament's Listing 21). Karis divides by d² + 1 instead, in
   Unreal's centimetres.
-- **Cone:** saturate(cos × scale + offset)², with scale = 1 / max(0.001, cos inner − cos outer)
-  and offset = −cos outer × scale, both computed once per light on the CPU.
+- **Cone:** saturate(cos × scale + offset)², with scale = 1 / (cos inner − cos outer)
+  and offset = −cos outer × scale, both computed once per light on the CPU. The angles are the
+  ones `getCone()` returns, at least 0.1° apart, so the scale needs no floor of its own.
 - **The sun's disk** (Frostbite Listing 6): with D the direction to the sun, R the reflected
   view, r = sin(angular radius) and d = cos(angular radius), let S = R − (D·R)D. The specular's
   light direction is R when D·R ≥ d, and normalize(d·D + normalize(S)·r) otherwise. The angular
@@ -459,11 +464,14 @@ Unreal now uses by default in place of cascades.
 | Energy compensation | Not documented for Default Lit; Substrate "ensures energy preservation" | HDRP applies it | Not covered | Turquin's form | Turquin's and Fdez-Agüera's |
 | Dielectric F0 | `Specular`, 0.08 × s; Substrate takes F0 | Fixed 4% in URP | `reflectance`, 0.16 × r² | `reflectance`, 0.16 × r² | `specular`, 0.08 × s |
 | Spot lumens | Over the cone's solid angle | Not read | Φ / π | Both offered | Over the cone's solid angle |
+| Narrow or reversed cones | Not read | URP raises the outer angle to at least 1.3° and floors the cosine difference at 0.001 | Not read | Both angles held to 0.5-90°, the outer wins, the cosine difference floored at 1/1024 | Outer held to 0.5-90° and wins, inner at least 0.1° below, no cosine floor |
 | Sun | Lux | Lux | Lux, a 0.53° disk | Lux, a point | Lux, a 0.53° disk |
 | Sky | SkyLight, cd/m² | Not read | Runtime prefilter, 32 samples | Offline or runtime | `SkyLight`, prefiltered at load |
 
 Unity's columns rest on its public `Lit.hlsl`, `BSDF.hlsl`, `PreIntegratedFGD.hlsl` and URP's
-`BRDF.hlsl` and `Lighting.hlsl`, read on Dec 8. Unreal's source is private, so its diffuse
+`BRDF.hlsl` and `Lighting.hlsl`, read on Dec 8. The narrow-cone row rests on URP's
+`UniversalRenderPipelineCore.cs` and Filament's `LightManager.cpp`, read on Dec 23 for S14-T8.
+Unreal's source is private, so its diffuse
 rows rest on a blog that quotes `BRDF.ush` and on a forum quote of an Epic commit.
 
 ## Sources
@@ -492,15 +500,6 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
   tangent before it builds the frame. MikkTSpace's own notes, read from memory and not checked,
   ask for the raw interpolated vectors so the result matches the tools that bake the maps. The
   two differ slightly on smooth meshes. Owner: whoever first sees NormalTangentTest in a window.
-- **Which cone boundaries a spot light accepts.** The intensity floors the outer angle at 0.5°
-  (`engine/client/src/render/LightList.hpp:31`), but the cone's scale floors cos inner − cos
-  outer at 0.001 (`LightList.cpp:66-68`). So an outer angle under about 2.56° lights its own axis
-  at less than full strength: about 2% at 1°, although the component says the light is full
-  inside the inner angle. Whether a narrow cone is full on its axis, what a zero width means, and
-  where a hard edge belongs are to be agreed; a small design decision, no ADR (Miguel, Dec 16).
-  It meets the two-field rules (a spot light's inner cone inside its outer cone) at reversed angles
-  ([[2026-12-16 TechEngine Code and Architecture Review#R18 Spotlight intensity and attenuation disagree|Review R18]]).
-  Owner: S14-T8 ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]]), which settles both.
 
 ## References
 

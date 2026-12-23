@@ -50,7 +50,7 @@ the render thread that draws packets through a small device.
 | Handing a packet to the history | The mailbox runs the history's acquire while it holds its own lock, so render never holds a third packet. | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
 | Views | A frame draws one packet into one or more views, each with a target and a camera. The runtime has the window; the editor has its scene view and game view. A hidden view is not drawn. Light clusters depend on the camera, so each view builds its own. | ADR-028 §3 |
 | The scene view's camera | It comes from main on ADR-019 §4's latest-value path, not from the packet, so it moves with no packet and no tick. The game view uses the scene's main active camera from the packet. | ADR-028 §3; [[Editor - Design]] § *The layout* |
-| The camera component | `Camera` in `core`, registered in both apps like `MeshRenderer`. Perspective only in E2: a vertical field of view, near and far planes, ADR-029 §6's fixed exposure and a `main` flag. Its view comes from the entity's world transform. Orthographic is added when something needs it. | Miguel, 2026-11-14 (S10-D6) |
+| The camera component | `Camera` in `core`, registered in both apps like `MeshRenderer`. Perspective only in E2: a vertical field of view, near and far planes, ADR-029 §6's fixed exposure and a `main` flag. Its view comes from the entity's world transform. Projection and drawing read `getClipPlanes()`, which keeps the near plane at 1 cm or more and the far plane at least 1% beyond it, whatever the fields hold. Orthographic is added when something needs it. | Miguel, 2026-11-14 (S10-D6); the clip planes, 2026-12-23 (S14-T8), [[Serialization - Design]] § *Field ranges* |
 | The main active camera | A scene has at most one `Camera` with `main` set, and the game view and the runtime draw through it. With none, the view clears to a colour and the app warns once. | Miguel, 2026-11-14 (S10-D6); one at a time, Miguel, 2026-11-16 |
 | How one main camera is kept | A `core` function sets a camera as main and clears `main` on every other `Camera`. Every caller goes through it: the editor's commands now, scripts from E11, so the runtime holds the rule too. A `Camera` added to a scene that already has a main camera is added with `main` off; the first camera in a scene is still main by default. Ticking `main` on several selected cameras at once is refused with a warning. Each camera it clears is part of the same edit, so one undo restores them all. | Miguel, 2026-11-16 |
 | A scene with two main cameras | An old file, a hand edit or a merge can still bring two. Loading warns once, and the first in hierarchy order wins. The file stays as it is until the user fixes it and saves. | Miguel, 2026-11-16 |
@@ -199,6 +199,7 @@ flowchart LR
 | Handles | Its own `RenderSlots` tables, so generations, stale handles and `getLiveObjectCount` behave as in GL. Every description the GL device would accept is accepted. |
 | Misuse | The GL device's checks: a stale handle, a draw outside a pass, a pass larger than its target, a draw with no pipeline bound. |
 | Shared checks, as built | Both devices own a `RenderObjects` (`render/device/RenderObjects.cpp`), which holds the slot tables and the pass state and runs every description and misuse check. Each device method asks it for the checked record; the GL device then makes its GL call and the null device does nothing more. A check added there reaches both devices. `RenderObjects` cannot ask the driver, so each device passes its own answer from `supportsSampleCount` into `checkTexture` (S14-T14, #297). That also lets a headless test cover a count the device does not support, which the null device never refuses. |
+| Forced failure | `failNextBuffer` makes the next valid `createBuffer` return an error, once, so a headless test can reach the failed-upload paths (S14-T10, #306). |
 | Programs | Every program builds. The null device never reads GLSL. |
 | Native names | Texture names and bindless handles are nonzero and unique per texture, so view tokens and material records still tell textures apart. `readTexture` fills zeros. |
 | Frames | Every signalled frame is complete at once. Present waits out the rest of a 1/60 s frame whatever vsync says, so a null render thread does not spin a core. |
@@ -404,7 +405,7 @@ flowchart LR
 |---|---|
 | Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:672`); so does a retire at frame 0, which stamps 0. |
 | Reachable | Each frame, after `prepareFrame`, a copy is reachable when either packet in the history names its slot (an instance's mesh or a slot material), when it is not released, or when it is a dependency slot of a reachable copy. A released copy that is not reachable is retired. |
-| A reload | `apply` swaps the new copy in after its handler ran, and retires the old one at once. A material reload keeps its record, so the old copy is retired without it. |
+| A reload, or an editor's replacement | `apply` swaps the new copy in after its handler succeeded, and retires the old one at once. If the handler failed, the old copy stays and the upload is still reported as finished (S14-T10, #306). A material reload keeps its record, so the old copy is retired without it. |
 | The stamp | The frame before the one being drawn: the last frame that could have drawn the copy. |
 | Dropping | A mesh frees its range, a material frees its record, and a texture is destroyed, which makes its handle non-resident. `GpuCopies::shutdown` also destroys the textures of retired copies. |
 
@@ -634,9 +635,10 @@ Built by S11-T8 (#219) in `engine/client/src/render/MaterialBuffer.cpp`, owned b
 The record is `GpuMaterial` in `render/device/material/Material.hpp`, where its base color
 factor is named `albedo`.
 
-- **A copy of every record stays on the CPU.** `allocate` grows only that copy. The next
-  `write` that finds the GPU buffer smaller replaces it with a `Dynamic` buffer holding every
-  record, so a frame binds the buffer it gets after its uploads, never one kept from before.
+- **A copy of every record stays on the CPU.** `allocate` grows only that copy. The first
+  `write` past the GPU buffer's end replaces it with a `Dynamic` buffer holding every record. A
+  write to a record that already fits never grows it, so it cannot fail (S14-T10, #306). A
+  frame binds the buffer it gets after its uploads, never one kept from before.
 - **Misuse fires a check and changes nothing:** freeing record 0, a record never handed out, or
   a record already free.
 - **A material finds its textures through its dependency slots**, in input order, skipping the
@@ -644,7 +646,7 @@ factor is named `albedo`.
 - **A texture upload creates the texture, fills every level, makes it resident**, then rewrites
   each material copy that names its slot. It scans every copy to find them; a map from texture
   slot to material copies replaces the scan if a profile shows it.
-- **A material whose write failed draws record 0**, and the texture rewrite skips it, so record
+- **A new material whose write failed draws record 0**, and the texture rewrite skips it, so record
   0 is never overwritten.
 
 ### The forward pass as built
@@ -764,7 +766,8 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
   local -Z, the axis a `Camera` looks down, so no light has a direction field.
 - **A colour is one `Vec3` field**, `color`, drawn as one ImGui colour picker by its colour label
   since S12-T5. It writes the three floats that `color.r`, `color.g` and `color.b` wrote before,
-  so older scenes still load ([[Serialization - Design]] § *Field labels*).
+  so older scenes still load ([[Serialization - Design]] § *Field labels*). An edit holds each
+  channel to 0-1 since S14-T8 ([[Lighting - Design]] § *Decided: lights, the image and the sky*).
 - **The range bounds a local light** for its visualizer and the light clusters. The window that
   fades it to zero there, and a spot light's lumens spread over its cone, are
   [[Lighting - Design]] § *Light units and falloff* (S12-D6, Dec 8).
@@ -832,8 +835,9 @@ written.
   (`engine/client/src/render/Visualizers.cpp`), because the selection belongs to the request.
 - **The shapes:** a camera's frustum runs to its far plane at a fixed 16:9 aspect, because a camera
   has no aspect of its own. A point light is three world-axis circles of its range. A spot light's
-  cone edges are as long as its range, with its angles clamped to 0-90 degrees, and its inner cone
-  gets a circle only when it is narrower. A sun is a 0.5 m circle and a 2 m arrow along local -Z.
+  cone edges are as long as its range, and its angles come from `SpotLight::getCone()` since
+  S14-T8, so the shape shown is the cone that lights the scene. Its inner cone gets a circle when
+  its angle is above 0. A sun is a 0.5 m circle and a 2 m arrow along local -Z.
 - **The colours** are constants in `Visualizers.hpp`: grey and white for cameras, dim and bright
   amber for lights.
 - **Cameras and lights are drawn as extracted.** This answers the open question for the visualizers

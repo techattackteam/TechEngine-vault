@@ -32,7 +32,7 @@ ambient occlusion to E3.
 - **Showcase:** none for E2. The Dec 18 `/product-review` moved the first public showcase to E3
   ([[Channel]] § *Decided*, [[Principles]] P4 amended).
 - **[[Known Issues]]:** **D13** (*dependency added after an upload never reaches render*) is
-  answered inside `S14-D1`. **D9** closed with S13-T9 (verify at Sprint 13 close). **D12** is
+  answered inside `S14-D1` and closed by `S14-T10` (#306). **D9** closed with S13-T9 (verify at Sprint 13 close). **D12** is
   untouched. **D16** is in play for `S14-T1`, which adds `CameraPath` and `CameraPathKey`: a
   `Startup.tescene` saved with a path on its branch and opened on a branch without those
   components loses their blocks at the next save (D16's third trigger). Do not carry an
@@ -98,7 +98,8 @@ Cut from `S14-D1` ([[Editor - Design]] § *Asset edit path*, § *Edit transactio
 assets*, § *GPU replacement and D13*). Pull the first cards into Sprint 14 as holiday capacity
 allows, or carry the rest into Sprint 15.
 
-- [ ] **S14-T10** · Cache copy-and-swap, D13 guard and R10 GPU commit · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T10** · Cache copy-and-swap, D13 guard and R10 GPU commit · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-23**, #306 (`78e2fb22`) ·
   done: `ResourceCache` gains an in-memory payload replacement helper matching `publishReload`
   (clone/accept new payload, cycle-checked dependency swap in slot order, `retirePayload`,
   `recordUpload`); `addEntryDependency` refuses uploaded types (closing [[Known Issues]] D13);
@@ -320,7 +321,9 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   Shows itself: the readout in the *Renderer* panel. Tests (headless): panel helper returns the
   main camera's EV100 when present and the default 0 when absent. *From the Backlog (§ editor &
   tooling).*
-- [ ] **S14-T8** · Spot cone boundaries and two-field component bounds · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T8** · Spot cone boundaries and two-field component bounds · P2 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-23**, #305 (`0f150b25`), without the field of view of 0 that a scene file can hold
+  ([[Backlog]] § *core*), which completes Story D ·
   done: `/card-start` settles [[Lighting - Design]] § *Open questions* (*Which cone boundaries a
   spot light accepts*, R18: zero-width, narrow < 2.56° and hard-edge cones) and where two-field
   validation lives (`Camera` far > near, `SpotLight` inner < outer) so neither the inspector,
@@ -516,8 +519,10 @@ wait on nothing.
       cards are cut (`S14-D2`, plus implementation cards pulled in after `S14-D2` closes).
       2026-12-19, vault `e784d5f`: § *Anti-aliasing*, and `S14-T14` to `S14-T16` cut into this
       sprint.
-- [ ] The four backlog cards (`S14-T6` to `S14-T9`) land cleanly with headless tests, and every
-      🤖 Claude PR's *Decisions I took* list is accepted or reversed.
+- [x] The four backlog cards (`S14-T6` to `S14-T9`) land cleanly with headless tests, and every
+      🤖 Claude PR's *Decisions I took* list is accepted or reversed. 2026-12-23, the last one #305
+      (`0f150b25`), after #301, #295 and #294. The two 🤖 Claude PRs, #284 and #294, kept every
+      decision.
 - [ ] Sprint 15's draft cut is in this note (`S14-D3`), and `S14-P1`'s check has run on it.
 
 ## Capacity note

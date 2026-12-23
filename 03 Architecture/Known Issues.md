@@ -35,6 +35,25 @@ Not a backlog. A [[Backlog]] entry is a **want**; an entry here is a **known wro
 
 ---
 
+### D18: The GL device never reports a failed creation
+
+`GlRenderDevice::createBuffer` and `createTexture`
+(`engine/client/src/render/device/GlRenderDevice.cpp:25`, `:74` at `78e2fb22`) return an
+error only for a bad description. They never ask GL whether the storage was allocated. Since
+S14-T10 a failed replacement keeps the old GPU copy, but only when the handler returns an error, so on a real GPU a refused allocation would still replace a good copy with one
+that has no storage. Found by S14-T10's `/card-review` (#306).
+
+**Not reached today:** it needs the driver to refuse an allocation, such as when the GPU runs out
+of memory.
+
+**Silent because** the engine logs nothing and the upload counts as finished. The first symptom is
+a wrong or missing texture, mesh or material.
+
+**Fix:** not decided. Checking `glGetError` after the storage call is the simplest option.
+
+**Trigger:** the first report of missing textures or meshes on a GPU low on memory, or the next
+change to how `GlRenderDevice` creates buffers or textures.
+
 ### D17: A normal map smaller than its ORM gives wrong roughness mips
 
 `TextureImporter::encodeWithNormalMap` scales the normal map up to the ORM's size
@@ -86,27 +105,6 @@ Dec 16).
 or a script registers on its own (E11); or a scene saved by a build that registers a component
 this one does not, such as a `Startup.tescene` carried uncommitted from S13-T14's `SkyLight`
 branch to a branch without it.
-
-### D13: A dependency added after an upload never reaches render
-
-An upload carries the dependency slots its entry held when it turned Ready
-(`engine/core/src/resources/ResourceCache.cpp:490` at `8f2a444`). `addDependency` appends to the
-entry's list later (`:142`) and records no new upload, so render's copy keeps the old list. Found
-by S11-T6's `/card-review` (#213).
-
-**Not reached today** (checked Nov 17): every caller adds to the scene's handle
-(`SceneAsset.cpp`, `MaterialSlotRebuild.cpp`, `PlaceModelCommand.cpp`, `InspectorCommands.cpp`),
-and a scene is not a marked type.
-
-**Silent because** a material's handler finds its textures through those slots (S11-T8), so a
-texture added this way would simply not be bound, and the material would draw without it.
-
-**Fix:** decided on 2026-12-19 (`S14-D1`, [[Editor - Design]] § *GPU replacement and D13*).
-`addEntryDependency` refuses uploaded/marked types; all dependency changes on uploaded types go
-through the copy-and-swap path that replaces the full slot-ordered dependency list and records a
-fresh upload. This entry stays until the code commit lands.
-
-**Trigger:** the first `addDependency` call whose holder is a `Mesh`, `Texture` or `Material`.
 
 ### D12: Two processes in one working directory share one session log
 

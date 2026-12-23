@@ -216,6 +216,13 @@ groups are kept, because they show where future work will land.
   the slow end. The points still sit on the curve, and playback is not affected. Found in S14-T5's PR
   (#302), Dec 22. **Trigger:** a visibly angular path line.
 
+- #prio/low · **A field of view of 0 from a scene file breaks the projection**: an edit is held to
+  1-179, but scene load and gameplay code write `Camera::verticalFieldOfView` directly, and
+  `Camera::getProjection` (`engine/core/src/components/Camera.cpp`) divides by its tangent.
+  `getClipPlanes()` already corrects the planes at that point. Left out of S14-T8 (#305), Dec 23.
+  **Trigger:** the next change to `Camera`'s projection, or the entry below, which would give the
+  range named constants.
+
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in
   `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no
@@ -240,7 +247,7 @@ groups are kept, because they show where future work will land.
 - #prio/high · **Design the resource lifecycle and its dependency contracts**: `ResourceState`
   holds one state per entry, and three other dimensions live beside it with no contract: whether
   the dependencies an entry needs are ready (R09), whether render's copy matches the payload and
-  survives a failed replacement (R10, and [[Known Issues]] D13), and which slot a dependency fills,
+  survives a failed replacement (R10, built by S14-T10, #306, with [[Known Issues]] D18 left), and which slot a dependency fills,
   which loaders and render each work out from field order (R12). Ownership, the acquire counts and
   the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
   enum, and plan it properly, because it crosses serialization, loading and rendering and may
@@ -552,7 +559,8 @@ groups are kept, because they show where future work will land.
   `renderer/RendererSettings.cpp:71`). `GpuCopies` works out which slot is which by walking the
   same fields in the same order (`engine/client/src/render/GpuCopies.cpp:281`, `:332`, `:351`).
   Reordering one side alone would swap bindings with the count unchanged, and nothing would
-  fail. No swap exists today. Found by
+  fail. No swap exists today. Since S14-T10 (#306) each caller of `ResourceCache::replace` lists
+  the same order by hand, so `S14-T12`'s edit commands would be a third copy. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R12 Dependency order duplicated across CPU and GPU|Review R12]]
   (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
   with optional dependencies.

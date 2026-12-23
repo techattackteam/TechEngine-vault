@@ -122,8 +122,8 @@ message. This note says how those messages are shaped.
 | Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
 | Play keeps unsaved asset edits live | Because one `ResourceCache` spans Stopped and Playing (ADR-024 §4), unsaved asset edits stay live during Play with no per-asset backup copy, matching Unity's asset persistence and Unreal's package/PIE split. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
 | One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, entity create/destroy) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), § *Edit transactions and unsaved assets* |
-| GPU replacement commits only on success | Upload handlers return `std::error_code`; `GpuCopies::apply` swaps and retires the old copy only when the handler succeeds, and `uploadMaterial` never frees the live record on a failed write (R10). | Miguel, 2026-12-19 (S14-D1), § *GPU replacement and D13* |
-| `addEntryDependency` refuses uploaded types | Uploaded/marked types must replace their full payload and slot-ordered dependency list through the copy-and-swap path, so D13 cannot produce a silent stale binding on render. | Miguel, 2026-12-19 (S14-D1); [[Known Issues]] D13, § *GPU replacement and D13* |
+| GPU replacement commits only on success | Upload handlers return `std::error_code`; `GpuCopies::apply` swaps and retires the old copy only when the handler succeeds, and `uploadMaterial` never frees the live record on a failed write (R10). | Miguel, 2026-12-19 (S14-D1), built by S14-T10 (#306), § *GPU replacement and D13* |
+| `addEntryDependency` refuses uploaded types | Uploaded/marked types must replace their full payload and slot-ordered dependency list through the copy-and-swap path, so D13 cannot produce a silent stale binding on render. | Miguel, 2026-12-19 (S14-D1), built by S14-T10 (#306); § *GPU replacement and D13* |
 | An open replaces the live scene in place | One `Scene` stays live. An open clears it, loads the new scene into it with `SceneAsset::load` while the old scene's handle is still held, then releases that handle and drains frees, so content the two scenes share is never reloaded. Opening the scene that is already open does nothing. A staging `Scene` and a swap were rejected (§ *Opening a scene*). | Miguel, 2026-12-20 (S14-D4); ADR-024 §4; [[Scene - Design]] § *Ownership and lifetime* |
 | A failed open opens an empty scene | The old scene's handle is released, the editor opens on an empty scene with no scene file, and a save is refused, as after a failed startup load. Nothing on disk is lost, because the unsaved prompt has already run. | Miguel, 2026-12-20 (S14-D4), § *Opening a scene* |
 | A switch with unsaved edits asks first | The close prompt's Save, Discard and Cancel. Save then open is one command (`AfterSave` gains an open target, as it has `Close`), so a failed save leaves the current scene open. Unsaved asset edits are not scene state and survive a switch. | Miguel, 2026-12-20 (S14-D4), § *Opening a scene* |
@@ -855,11 +855,12 @@ Decided on 2026-12-19 (`S14-D1`), starting with materials (`Material`), texture 
   Every edit goes through a `ResourceId`-keyed command on the simulation thread, never through a
   direct UI mutation.
 - **Copy-and-swap inside `ResourceCache`.** Because `recordUpload` hands render the live
-  `entry.payload.get()` pointer until `finishUploads` (`engine/core/src/resources/ResourceCache.cpp:510-518`),
+  `entry.payload.get()` pointer until `finishUploads` (`engine/core/src/resources/ResourceCache.cpp:522`),
   the simulation thread never mutates a loaded payload in place. It clones the payload, applies
   the edit, acquires the full new dependency list in compact slot order (cycle-checked) before
-  releasing the old list, calls `retirePayload` (`ResourceCache.cpp:533-538`), swaps in the new
-  payload, and calls `recordUpload`.
+  releasing the old list, calls `retirePayload` (`ResourceCache.cpp:546`), swaps in the new
+  payload, and calls `recordUpload`. `ResourceCache::replace` does this since S14-T10; what its
+  caller owes it is in [[Resources - Design]] § *The replacement as built*.
 - **Sampler-object pool for textures.** `GlRenderDevice` currently calls
   `glGetTextureHandleARB`, which permanently locks a texture's internal sampler parameters under
   `ARB_bindless_texture` (`engine/client/src/render/device/GlRenderDevice.cpp:63-117`). Moving
@@ -909,15 +910,23 @@ Covers Review R15 and R16 ([[2026-12-16 TechEngine Code and Architecture Review]
 
 ## GPU replacement and D13
 
+Built by S14-T10 (#306, `78e2fb22`, 2026-12-23).
+
 - **R10 (commit on success).** `uploadMesh`, `uploadTexture`, `uploadMaterial`, `uploadShader`,
-  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:30-59`).
+  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:207`).
   `GpuCopies::apply` replaces `existing->second` and retires the old copy **only** when the
   handler succeeds; on failure it logs the error, keeps the old GPU copy and bindings intact, and
   still acknowledges the upload token via `finished` so `ResourceCache` can release the retired
-  CPU payload. `uploadMaterial` (`GpuCopies.cpp:262-270`) never frees the previous copy's live
+  CPU payload. `uploadMaterial` (`GpuCopies.cpp:251`) never frees the previous copy's live
   `materialRecord` when `m_materials.write` fails.
+- **A live material's write cannot fail.** A material edit reuses its record, so there is no old
+  record to go back to. `MaterialBuffer::write` therefore grows the GPU buffer only for a record
+  past its end, which a live record never is ([[Renderer - Design]] § *The material buffer as built*).
+- **A first upload that fails still stores an empty copy**, because there is no old one to keep.
+- **On the GL device a failed creation is not reported yet**, so none of this rollback runs there
+  when the driver refuses a creation ([[Known Issues]] D18).
 - **D13 (uploaded types).** `ResourceCache::addEntryDependency`
-  (`engine/core/src/resources/ResourceCache.cpp:144-154`) refuses uploaded/marked types (checked
+  (`engine/core/src/resources/ResourceCache.cpp:144`) refuses uploaded/marked types (checked
   via `isUploaded(entry->typeTag)`), because appending a slot without emitting a fresh upload and
   without preserving compact slot order leaves render with stale bindings. All dependency changes
   on uploaded types go through copy-and-swap replacement instead.

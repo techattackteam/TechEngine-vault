@@ -86,6 +86,7 @@ built or run.
 | That function is `SceneAsset::load`. The app holds the scene's handle in `App::m_sceneHandle` and releases it in the base `simulationShutdown()`. | Miguel, Oct 24; § *Reference fields* |
 | A scene is loaded at most once while it is held: a second load warns and returns `ReadError::AlreadyLoaded`. A released scene is drained before it loads again. | Miguel, Oct 24; § *Reference fields* |
 | A dependency the owner adds to a Ready entry that fails returns its error and leaves the holder Ready; a completion's failed dependency still fails its holder. | Miguel, Oct 24; § *The cache as built* |
+| A loaded payload is also replaced from memory, behind its live handle, with `replace`. It shares the swap that a reload uses. | Miguel, 2026-12-19 (S14-D1), built by S14-T10 (#306); ADR-024 §9; § *The replacement as built* |
 | `addDependency` returns the dependency's slot through an out-param, so the scene load fills its handles without a lookup by id. | Miguel, Oct 25; § *The cache as built* |
 | A reference that fails to be added or loaded fails the scene load, which clears the `Scene` and releases the scene entry. A reference absent for the role is not a failure: its handle names the absent entry. Since 2026-11-21, neither is a reference to an id that no file holds: it loads as absent and logs a warning, in a scene and in every loader that adds dependencies (a material's textures), so a scene still opens after an asset it names is deleted. A file that exists and fails to load still fails. | Miguel, Oct 25; the missing id 2026-11-21 (S11-D3), [[Content Pipeline - Design]] § *Deleting an asset*; § *Reference fields* |
 
@@ -288,7 +289,9 @@ S9-T1 (#154, 2026-10-24) added two owner-only calls, settled at its `/card-start
   helper with the completion path, so it gets the same unknown-id and cycle checks. On failure
   it returns the error, holds no acquire and leaves the holder Ready; only a completion marks its
   holder Failed. A holder that is not Ready is a `TE_CHECK`. Since S9-T3 (#159) it writes the
-  dependency's slot to `out`, which is how the scene load fills its handles.
+  dependency's slot to `out`, which is how the scene load fills its handles. Since S14-T10 (#306)
+  a holder of an uploaded type is a `TE_CHECK` too, because render would never see the addition;
+  its dependencies change only through `replace`.
 - **`takePayload(handle, out)` moves a Ready payload out** and leaves a default one in its place;
   it returns `false` for any entry that is not Ready. It exists because `resolve` returns a const
   payload, and the scene load must free its bytes while the entry stays held.
@@ -313,6 +316,22 @@ reads each loaded id again and replaces its payload behind the live handle, so t
 generation and the acquire count stay. New dependencies are acquired before the old ones are
 released, and a failed reload keeps the old payload. The calls it took are in
 [[Content Pipeline - Design]] § *The reload as built*.
+
+### The replacement as built
+
+S14-T10 (#306, 2026-12-23) added `replace(id, payload, dependencies)`, an owner-only call for the
+editor's asset edits ([[Editor - Design]] § *Asset edit path*). It shares `replacePayload` with the
+reload, so a dependency cycle returns `CyclicReference` and keeps the old payload and dependencies.
+Miguel settled these calls while building it:
+
+- **The caller must know that the entry is Ready.** An entry that is not Ready, or one of another
+  type, is a `TE_CHECK`, so an editor command confirms both before it calls. An id the cache does
+  not hold returns `UnknownResource`.
+- **The caller passes a finished payload.** It copies the loaded one and edits the copy.
+- **The caller lists the dependencies in the loader's order**, because render finds them by
+  position. Nothing checks that order ([[Backlog]] § *client*).
+- **The caller runs the loading phase afterwards**, because a dependency that is new to the cache
+  is only requested by the call.
 
 ### Loads on the job system, as built
 

@@ -22,6 +22,7 @@ bring the document schemas · consumers registered, none built for (ADR-016 §6)
 | Every field has a name, passed first: `archive.field("mesh", value.mesh)`. `Writer`, `Reader` and `ReferenceVisitor` ignore it, so no byte changes; the editor's field visitor uses it. Decided 2026-10-26 for the inspector, built by S9-T14 (#164). The nameless `field(value)` stays as the root entry. | ADR-016 §2; [[Editor - Design]] § *Fields* |
 | A field may carry labels, passed third: `archive.field("range", value.range, {.min = 0.0f, .max = 100.0f})`. `FieldLabels` holds a display name, a tooltip, a range, a drag speed and a colour flag. `Writer`, `Reader` and `ReferenceVisitor` ignore them, so no byte changes; the field visitor passes them to every `visit*` function. | Miguel, 2026-12-06 (S12-T5 `/card-start`); § *Field labels* |
 | A `Vec3` is one field. `Writer` and `Reader` write its x, y and z as three floats, the bytes three named float fields wrote before, so a scene saved with `color.r`, `color.g` and `color.b` still loads. The field visitor gives it its own kind. | Miguel, 2026-12-06 (S12-T5 `/card-start`); § *Field labels* |
+| A field's range is enforced where a single field is set, in the editor's `FieldSetter`, and not only by the inspector's widget. A rule across two fields is a range that `visit` works out from the other field's current value. This reverses S12-T5's "a range clamps the inspector only". | Miguel, 2026-12-23 (S14-T8); § *Field ranges* |
 | Little-endian on disk and wire, no swap code, compile-time check documents it. | ADR-016 §3 |
 | Blob header is `{magic, u16 formatVersion, flags}`; strings length-prefixed; `StringId` as raw `u64`. | ADR-016 §3 |
 | Encoding adds no nondeterminism: same input bytes, identical output bytes. | ADR-016 §3 |
@@ -140,9 +141,7 @@ archive.field("range", value.range, {.min = 0.0f, .max = 1000.0f, .speed = 0.1f}
   existing `visit` compiles unchanged. `Writer`, `Reader` and `ReferenceVisitor` drop it.
   The field visitor passes it to each `visit*` function, read-only kinds included, because a
   display name applies to every kind.
-- **A range clamps the inspector only.** The drag and a typed value are clamped. The set
-  command does not check a range, as Unity's `[Range]` does not. A rule across two fields, such
-  as a spot light's inner angle staying below its outer one, is not a label.
+- **A range** is enforced on every single-field edit (§ *Field ranges*).
 - **The display name.** With no `displayName`, the editor derives one from the field's name: words split
   at each capital letter, a dot becomes a space, and the first letter is capitalised, so
   `luminousPower` reads "Luminous Power". That is Unity's rule. `displayName` points at the
@@ -154,6 +153,31 @@ archive.field("range", value.range, {.min = 0.0f, .max = 1000.0f, .speed = 0.1f}
 - **`Vec3`.** `Writer::write` and `Reader::read` gain a `Vec3` overload that writes three floats,
   and the field visitor a `Vec3` kind. With `color` set the inspector draws one colour picker;
   without it, three axis drags.
+
+### Field ranges (decided at S14-T8, 2026-12-23)
+
+A range used to clamp only the inspector's drag, so a camera could be left with its near plane
+at 80 m and its far plane at 70 m. The check now has one home, and every ranged field uses it.
+Built by S14-T8 (#305, `0f150b25`, Dec 23).
+
+- **The check.** `FieldSetter::assign` (`apps/editor/src/edit/fields/FieldSetter.cpp`) clamps a
+  number to its field's range before it stores it, and a `Vec3` on each axis. The inspector passes
+  the same range to its drag widget, so a drag stops at the limit instead of jumping back.
+- **An edit that changes nothing is not recorded.** The command compares the old value with the
+  one that was stored, so typing past a limit the field already sits at leaves no record.
+- **A rule across two fields** is a live range. `Camera`'s near plane stops just before its far
+  plane, and a `SpotLight`'s inner angle stops 0.1° below its outer one, each worked out in
+  `visit` from the other field. With several entities selected, each one uses its own values.
+- **A live range must never close.** A range applies only when `min < max`, so a range that
+  closed would leave its field with no limit at all. Each component keeps a small gap for this:
+  the far plane is at least 0.02 m, and the inner angle at most 89.8°.
+- **What bypasses it.** Scene load, gameplay code and the camera path commands write a component
+  directly. A stored value is therefore not trusted: `Camera::getClipPlanes()` and
+  `SpotLight::getCone()` return a valid pair whatever the fields hold, and rendering reads only
+  those. A loaded value stays as it was saved until someone edits that field.
+- **Left without a live range:** `CameraPathKey`'s `speedUp` and `slowDown`. When they add up to
+  more than 1, both shrink to fit in the evaluator ([[Cinematics - Design]]). A live range would
+  force an author to lower one before raising the other.
 
 ### `field` is the unifying member
 
