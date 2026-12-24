@@ -425,8 +425,10 @@ rows in § *Decided*.
 - **The owner.** `SkyLighting` (`engine/client/src/render/SkyLighting.cpp`) holds the source cube,
   the output cube, the 9 × 1 SH texture and the three bake programs, which `FrameRenderer::prepare`
   hands it on every shader upload. `prepare` calls `update` each frame, and it bakes when the
-  active sky light's image texture is not the one last baked. A bake that cannot create its
-  textures is not tried again until the image or the bake shaders change, so it logs once.
+  active sky light's image is not the one last baked. An image is its texture and its bindless
+  handle, because a sampler edit keeps the texture and changes only the handle (S14-T13, #309). A
+  bake that cannot create its textures is not tried again until the image or the bake shaders
+  change, so it logs once.
 - **The passes.** *Sky source* (six draws), *Sky prefilter* (thirty, one per level and face) and
   *Sky SH* (one) each draw a full-screen triangle into one level and one face, and each opens a GPU
   zone. The shaders are under `shaders/sky/`; `SkyBake.glsl` holds their uniforms and GL's face table.
@@ -443,7 +445,8 @@ rows in § *Decided*.
   the term.
 - **Tests:** eight `[gpu][sky]` cases: the background, the SH of a uniform sky and of a sky lit from
   above, the cube's face axes, a white furnace, image changes, occlusion, and a sun at the zenith
-  that leaves no pattern. The furnace reads two pixels of a flat face, not spheres.
+  that leaves no pattern. The furnace reads two pixels of a flat face, not spheres. S14-T13 added a
+  case for a sampler change.
 - **Seen in a window:** MetalRoughSpheres lit by the sky alone; the sun's sample pattern was found
   in Nsight. Not seen: the bake's GPU zones in Tracy, so its cost at 1024 samples is unmeasured.
 

@@ -156,7 +156,7 @@ allows, or carry the rest into Sprint 15.
   recompile" needs, because today every settings upload rebuilds all the shaders
   ([[Renderer - Design]] § *Decided*). Test (headless): a settings upload with the same shaders does not raise the
   shader generation. The 4-6h estimate predates both. After `S14-T10` and `S14-T11`.
-- [ ] **S14-T13** · GL sampler-object pool and live `TextureSampler` editing · P2 · 🟠 Moderate ·
+- [x] **S14-T13** · GL sampler-object pool and live `TextureSampler` editing · P2 · 🟠 Moderate ·
   2-3h ·
   done: `GlRenderDevice` keeps a small sampler-object pool covering `TextureSampler` (`wrapU`,
   `wrapV`, `filter`, 18 combinations) and creates bindless handles via

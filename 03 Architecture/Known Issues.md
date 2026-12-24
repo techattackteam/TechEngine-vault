@@ -49,10 +49,28 @@ of memory.
 **Silent because** the engine logs nothing and the upload counts as finished. The first symptom is
 a wrong or missing texture, mesh or material.
 
-**Fix:** not decided. Checking `glGetError` after the storage call is the simplest option.
+**A second symptom, once the error is reported:** after a failed texture upload, render still holds
+the old texture. A sampler edit then says that the pixels are unchanged, so render would keep the
+old pixels although the cache holds new ones (`engine/client/src/render/GpuCopies.cpp:244` at
+`2cb061c1`). Found by S14-T13's `/card-review` (#309).
+
+**Fix** (Miguel, 2026-12-24), in one card:
+
+- `createBuffer` and `createTexture` check `glGetError` after the storage call. On an error they
+  delete the object and return an error code. They clear older errors before the call, because
+  `glGetError` can return one that another call left.
+- `GpuCopies` remembers that a slot's last texture upload failed, so the next sampler edit uploads
+  everything.
+- Tests: the null device can fail a buffer (`failNextBuffer`) and needs the same for a texture. On
+  the GL device, a texture larger than the GPU's maximum size should give the error without filling
+  its memory.
+
+**What it will not catch:** a driver may delay the real allocation, so some out-of-memory cases can
+still go unreported.
 
 **Trigger:** the first report of missing textures or meshes on a GPU low on memory, or the next
-change to how `GlRenderDevice` creates buffers or textures.
+change to how `GlRenderDevice` creates buffers or textures. **Fired Dec 24:** S14-T13 (#309) was such a
+change. The card is a candidate for Sprint 15's cut ([[Backlog]] § *client*).
 
 ### D17: A normal map smaller than its ORM gives wrong roughness mips
 

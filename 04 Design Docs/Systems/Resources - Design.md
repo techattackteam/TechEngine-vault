@@ -332,6 +332,9 @@ Miguel settled these calls while building it:
   position. Nothing checks that order ([[Backlog]] § *client*).
 - **The caller runs the loading phase afterwards**, because a dependency that is new to the cache
   is only requested by the call.
+- **The caller may promise that a texture's pixels did not change**, with a flag that is false by
+  default (S14-T13, #309). Nothing checks the promise ([[Editor - Design]] § *Sampler editing as
+  built*).
 
 ### Loads on the job system, as built
 

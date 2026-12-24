@@ -120,7 +120,7 @@ message. This note says how those messages are shaped.
 | A finished toast closes itself | A task that succeeds shows *Done* for about 3 seconds, then its toast closes and main removes its entry. A cancelled task does the same with *Cancelled*. A failed task keeps its toast, with the error, until it is dismissed. | Miguel, 2026-12-08 (S12-D5); cancelled Miguel, 2026-12-18 (S13-T9 `/card-start`), § *The task toasts and window* |
 | A task's states are the board's | `BackgroundTasks` owns six states and refuses any move its table does not list. An entry is `Submitting` until its batch is stored, so nothing waits on an entry without its batch. A cancel is a request: the job ends the task, and one that never reaches another report point ends as succeeded or failed. | Miguel, 2026-12-16 and 2026-12-18 (S13-T9 `/card-start`), § *The task states* |
 | Asset edits are Inspector-first and copy-and-swap | Materials, textures (`TextureSampler`), and `.terenderer` settings are edited live in the Inspector through `ResourceId`-keyed commands. The simulation thread clones the loaded payload, replaces dependencies in slot order, retires the old payload if an upload is in flight, and records a fresh upload. No dedicated Material Editor window or node graph in E2. | Miguel, 2026-12-19 (S14-D1); ADR-024 §9 amended, § *Asset edit path* |
-| Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
+| Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. A handle stays resident until its texture is destroyed, so a texture holds at most 18. | Miguel, 2026-12-19 (S14-D1), the handle's lifetime 2026-12-24 (S14-T13 `/card-start`); built by #309, § *Sampler editing as built* |
 | Play keeps unsaved asset edits live | Because one `ResourceCache` spans Stopped and Playing (ADR-024 §4), unsaved asset edits stay live during Play with no per-asset backup copy, matching Unity's asset persistence and Unreal's package/PIE split. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
 | One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, and entity create/destroy once S14-T24 records them) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), built by S14-T11 (#307), § *Transactions as built* |
 | An Inspector drag is one undo step | It works as the gizmo's drag does: main numbers the drag, and `EditSession` keeps the first record of each entity or asset, its value from before the drag. This covers component and asset fields, so a gesture must accept asset records. The gizmo and the Inspector must draw their numbers from one counter, because `EditSession` treats an equal number as the same drag. | Miguel, 2026-12-24, built by S14-T12 (#308), § *Asset editing as built* |
@@ -870,12 +870,11 @@ Decided on 2026-12-19 (`S14-D1`), starting with materials (`Material`), texture 
   releasing the old list, calls `retirePayload` (`ResourceCache.cpp:546`), swaps in the new
   payload, and calls `recordUpload`. `ResourceCache::replace` does this since S14-T10; what its
   caller owes it is in [[Resources - Design]] § *The replacement as built*.
-- **Sampler-object pool for textures.** `GlRenderDevice` currently calls
-  `glGetTextureHandleARB`, which permanently locks a texture's internal sampler parameters under
-  `ARB_bindless_texture` (`engine/client/src/render/device/GlRenderDevice.cpp:63-117`). Moving
-  sampled textures to a small sampler-object pool (3×3×2 = 18 combinations of `wrapU`, `wrapV`,
-  `filter`) with `glGetTextureSamplerHandleARB` lets sampler edits switch bindless handles and
-  refresh referencing materials with zero mip re-upload and no extra pixel VRAM.
+- **Sampler-object pool for textures.** A plain `glGetTextureHandleARB` handle permanently locks a
+  texture's internal sampler parameters under `ARB_bindless_texture`. Sampled textures therefore
+  take their sampler from a small pool of sampler objects (3×3×2 = 18 combinations of `wrapU`,
+  `wrapV`, `filter`) through `glGetTextureSamplerHandleARB`, so a sampler edit switches bindless
+  handles and refreshes referencing materials with zero mip re-upload and no extra pixel VRAM.
 - **Play mode.** One `ResourceCache` lives across Stopped and Playing (ADR-024 §4), so unsaved
   asset edits remain live during Play with no per-asset backup copy.
 - **Seam for the future node-graph Material Editor.** A dedicated Material Editor window and node
@@ -964,6 +963,28 @@ Built by S14-T12 (#308, `c4dcfeb9`, 2026-12-24), for materials and `.terenderer`
   and a scene with no unsaved edit then counts as saved, so *Save and close* can finish. One asset
   that fails stays unsaved, keeps the editor open, and does not stop the others.
 - **An export warns about unsaved assets too**, and exports the saved files, as it does for the scene.
+
+## Sampler editing as built
+
+Built by S14-T13 (#309, `2cb061c1`, 2026-12-24).
+
+- **The editor says that the pixels did not change.** `ResourceCache::replace` takes a same-pixels
+  flag, and the upload record carries it to render, because render does not compare pixels. A load
+  and a reload never set it. `AssetEditor` sets it for every texture edit, because a texture's only
+  editable fields are its sampler's.
+- **Render keeps the texture and switches its sampler** (`GpuCopies::uploadTexture`), then rewrites
+  the materials that name it. If the slot holds no valid texture, it uploads everything. The
+  replaced copy gives up the shared texture before it retires, or dropping it would destroy the live
+  one.
+- **Every handle a texture was given stays resident until the texture is destroyed**, which already
+  waits for the fence. GL returns the same handle for the same texture and sampler, so retiring one
+  on an edit could free it just as the sampler came back.
+- **The pool makes a sampler on first use and deletes them all at shutdown**, after the textures. Its
+  min filter always uses mips: a texture with one level is expected to look the same, so 18 samplers
+  are enough.
+- **A multisampled texture keeps its plain handle** and refuses a sampler with a check.
+- **The sky bakes again after a sampler edit** ([[Lighting - Design]] § *The sky as built*).
+- **An Inspector row copies only the sampler**, never the mips.
 
 ## GPU replacement and D13
 
