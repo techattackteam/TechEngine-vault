@@ -110,18 +110,34 @@ allows, or carry the rest into Sprint 15.
   `addEntryDependency` refuses uploaded type, `NullRenderDevice` / `GpuCopies` failed texture and
   material replacements preserve the previous GPU copy and bindings while acknowledging the upload
   token.
-- [ ] **S14-T11** · `EditTransaction`, shared command helper and dirty asset tracking · P1 ·
-  🟠 Moderate · 2-3h ·
+- [x] **S14-T11** · `EditTransaction`, shared command helper and dirty asset tracking · P1 ·
+  🟠 Moderate · 2-3h · **done 2026-12-24**, #307 (`dfb2ad20`) ·
   done: `EditSession` gains `EditTransaction` (`begin`, `record`, `commit`, `rollback`) plus a
   `ResourceId`-keyed dirty-asset set separate from `editRevision` / `savedRevision`, and asset
   undo records keyed by `ResourceId`; common live-entity checks and record-on-change move into a
-  shared helper in `apps/editor/src/edit/scene/` (R15); `ComponentFlag` switches,
-  `MeshRenderer::rebuildSlots` (capturing dropped slot overrides) and entity create/destroy record
-  inside one transaction (R16). Tests (headless): transaction commit groups multiple records,
+  shared helper in `apps/editor/src/edit/scene/` (R15); every command that records does it inside
+  one transaction, including `ComponentFlag` switches and `MeshRenderer::rebuildSlots` (capturing
+  dropped slot overrides) (R16). Tests (headless): transaction commit groups multiple records,
   rollback discards partial records, `rebuildSlots` preserves dropped override info in the record,
-  dirty-asset set tracks save/unsaved independently of the scene revision.
-- [ ] **S14-T12** · Live `Material` and `.terenderer` editing in the Inspector · P1 · 🟢 Deep ·
-  4-6h ·
+  dirty-asset set tracks save/unsaved independently of the scene revision. *Recording entity create
+  and destroy moved to `S14-T24` on Dec 24 (Miguel, at `/card-start`).*
+- [ ] **S14-T24** · Record entity create, destroy and reparent · P3 · 🟢 Deep · 4-6h ·
+  split from `S14-T11` on Dec 24 ·
+  done: every command that changes the scene with no record today leaves one, inside its
+  transaction: `CreateEntityCommand`, `DestroyEntityCommand`, `ReparentEntityCommand`,
+  `PlaceModelCommand`, `AddCameraPathKeyCommand` and `UpdateCameraPathKeyCommand`;
+  `SceneEdit::markChanged`, `S14-T11`'s stand-in for a change with no record, is gone; a model that
+  is refused half-way leaves no record. Tests (headless): each command's record holds what it
+  replaced, a destroyed subtree's record holds every entity in it, and a refused place model
+  records nothing. **Settle first, at `/card-start`:** what a destroy's record holds. Proposed, not
+  accepted: one record per destroyed entity, parents first, with its old `Entity`, its parent, its
+  sibling position and each component's payload bytes; T8 maps old handles to new ones. Settle also
+  whether `DeleteAssetsCommand` leaves a record: it empties the scene's references to the deleted
+  assets with no record today, and the files themselves do not come back. After
+  `S14-T11`, and before T8 builds undo ([[Roadmap]]): nothing reads these records until then, so it
+  can carry past this sprint.
+- [x] **S14-T12** · Live `Material` and `.terenderer` editing in the Inspector · P1 · 🟢 Deep ·
+  4-6h · **done 2026-12-24**, #308 (`c4dcfeb9`) ·
   done: selecting a `Material` or `RendererSettings` asset in the asset browser displays its
   fields in the Inspector (reusing `FieldVisitor` / drawers); edits send `ResourceId`-keyed
   commands through `EditorCommands` that replace the payload via `S14-T10`, update the live scene
@@ -129,8 +145,17 @@ allows, or carry the rest into Sprint 15.
   the close prompt) writes dirty assets back to their indexed paths and clears them only on
   success. Tests (headless): `Material` scalar and texture-slot edits swap payload and
   dependencies in slot order, `.terenderer` tonemap edit updates payload and marks asset dirty,
-  save writes asset and clears dirty flag only on success, failed edit rolls back cleanly. After
-  `S14-T10` and `S14-T11`.
+  save writes asset and clears dirty flag only on success, failed edit rolls back cleanly.
+  **Settled Dec 24 (Miguel)**, both found by `S14-T11`'s review and recorded in
+  [[Editor - Design]] § *Decided*: an Inspector drag is one undo step, for component and asset
+  fields, and deleting an asset removes it from the unsaved set. Tests (headless): the frames of an
+  asset drag leave one record with the value from before the drag, a deleted unsaved asset leaves the
+  unsaved set, and one whose delete failed stays in it.
+  **Also in this card (Miguel, Dec 24, `/card-start`)**: a project-owned settings file for the dev
+  project, because its `project.toml` names the engine's own; and the renderer fix that "no
+  recompile" needs, because today every settings upload rebuilds all the shaders
+  ([[Renderer - Design]] § *Decided*). Test (headless): a settings upload with the same shaders does not raise the
+  shader generation. The 4-6h estimate predates both. After `S14-T10` and `S14-T11`.
 - [ ] **S14-T13** · GL sampler-object pool and live `TextureSampler` editing · P2 · 🟠 Moderate ·
   2-3h ·
   done: `GlRenderDevice` keeps a small sampler-object pool covering `TextureSampler` (`wrapU`,
@@ -486,7 +511,8 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
   longer holds; a missing file is an empty one. After `S14-T19`.
 
 **Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
-in as holiday capacity allows or carry to Sprint 15). `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5` & `S14-T17`. `S14-T2` → `S14-T9`.
+in as holiday capacity allows or carry to Sprint 15). `S14-T11` → `S14-T24`, which nothing in Story
+A2 waits for. `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5` & `S14-T17`. `S14-T2` → `S14-T9`.
 `S14-D3` → `S14-P1`. `S14-D4` → `S14-T18` → `S14-T19` → `S14-T20`, `S14-T21` & `S14-T22` (Story F). `S14-T6`, `S14-T7`, `S14-T8` and `S14-D4`
 wait on nothing.
 

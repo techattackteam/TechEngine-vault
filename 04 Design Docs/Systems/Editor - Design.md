@@ -27,7 +27,8 @@ built*). Opening and creating scenes is designed (S14-D4, 2026-12-20) against en
 (§ *Opening and creating scenes*), and its build cards are S14-T18 to S14-T22. The open is
 built (S14-T19, #292 `7d48d03e`), and so are the create (S14-T20, #293 `ec45796f`), the
 *Project Settings* window (S14-T21, #303 `3e8417d4`) and the per-user file (S14-T22, #304
-`804d4402`).
+`804d4402`). Materials and renderer settings are edited in the inspector (S14-T12, #308 `c4dcfeb9`,
+§ *Asset editing as built*).
 **ADRs:** [[ADR-027 - Editor threads, edit commands and play sessions]] ·
 [[ADR-018 - Main and simulation threads, render-owned GL]] §1 §2 ·
 [[ADR-015 - Threading (sim on main, render thread owns GL)]] §2 ·
@@ -65,7 +66,7 @@ message. This note says how those messages are shaped.
 | The inspector reads field rows | A field visitor in `core` flattens a component into rows; main draws widgets from rows and never sees the C++ type. A row's value has the field's exact C++ type, and the read-only kinds reach the visitor by value. An asset field reaches it by reference with its type tag, so the set command can write its id and handle, and an entity field reaches it by reference, so the set command can write its target. | 2026-10-26; exact types 2026-10-30 (S9-T17); asset fields 2026-11-06 (S10-T8); entity fields 2026-12-20 (S14-T4, #289), § *Fields* |
 | A field edit assigns through the type | The edit walk writes a copy and assigns it back with the component's own `operator=`, so `Transform` re-propagates its subtree. It is a second record entry, `editFields`, beside `visitFields`. | 2026-10-30 (S9-T17), § *Fields* |
 | The editor reaches a component by its type id | `Scene` makes `componentRaw` public and gains `addComponentRaw` (a default value) and `removeComponentRaw`. Both refuse `Hierarchy`, `Transform` and `Name`, and return `bool` like the `Scene` mutators beside them. | 2026-10-30 (S9-T17), § *The inspector* |
-| Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, and a removed component with its payload bytes. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); ADR-027 §3 §5, § *The inspector* |
+| Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, a removed component with its payload bytes, an old local transform, the materials a mesh change dropped, and an asset's field edit. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); the last two 2026-12-24 (S14-T11, #307); ADR-027 §3 §5, § *The inspector* |
 | An `AssetRef` is set through a picker, and loads before it is written | The picker offers the asset index's ids of the field's type. The set command refuses an unknown id, a server asset, an id of another type and a scene with no cache entry, and the picker leaves server assets out. It adds the id as a dependency of the scene entry, runs the loading phase itself, and writes the fields only when the new entry is Ready. A failed load therefore changes nothing and only warns, and the failed entry stays held until the scene is released. | 2026-11-06 (S10-T8 `/card-start`; server assets at its `/card-review`), § *Commands and the idle simulation* |
 | A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through the open (`OpenSceneCommand::open`, § *Opening a scene*) and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. S14-T20 replaces the triangle scene it writes with the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
 | The name is the inspector's header | It is drawn above the components and sent through `EditorCommands::rename`. `Name` is never listed as a component, and a set-field command refuses it, so a rename always leaves a `RenameRecord`. | 2026-10-30 (S9-T17), § *The inspector* |
@@ -110,7 +111,7 @@ message. This note says how those messages are shaped.
 | The Profiler panel shows recorded Play sessions | Each Play session is recorded, from Play to Stop, and saved as one file in the project. While Stopped the panel graphs the run the user selects. It is built with Play (E11), not in E1. | 2026-11-03 (S10-D3); ADR-013 §3 amended; § *The Profiler panel* |
 | The scene view's camera reads ImGui on main | The scene view panel moves its camera from ImGui's mouse and keys, so "No game input while Stopped" stands and nothing re-attaches the `InputBuffer`. A drag locks the window's cursor through GLFW (`EditorApp::setCursorLocked`, S11-T11). The game view draws through the scene's main active camera. Both cameras are decided in [[Renderer - Design]] § *Decided*. | Miguel, 2026-11-14 (S10-D6) |
 | The gizmo is ImGuizmo | The scene view moves, rotates and scales the selection with ImGuizmo (`github.com/CedricGuillemet/ImGuizmo`), as v1 did. The scene view panel draws it on main, over the view's image, and its edits go through the edit commands. It is T3's; picking comes later, so the selection comes from the hierarchy. Camera and light visualizers are the renderer's ([[Renderer - Design]] § *Decided*). | Miguel, 2026-11-24 (S11-D4) |
-| A gizmo drag is one undo step | Main numbers each drag, and every per-frame command of that drag carries the number. `EditSession::record` keeps only an entity's first record in a gesture, so a drag leaves one `LocalTransformRecord` per entity, holding its value from before the drag. Gesture 0 keeps every record, as the inspector's drags still do. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
+| A gizmo drag is one undo step | Main numbers each drag, and every per-frame command of that drag carries the number. `EditSession::record` keeps only an entity's first record in a gesture, so a drag leaves one `LocalTransformRecord` per entity, holding its value from before the drag. Since S14-T11 the drag's frames also share one transaction. Gesture 0 keeps every record. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | The gizmo moves the topmost selection | The gizmo sits on the active entity. Its change is applied in world space to every topmost selected entity, the rule that hierarchy moves and deletes follow. | Miguel, 2026-12-05 (S12-T9 `/card-start`), § *The gizmo as built* |
 | One transform space for the editor | The scene view's toolbar sets Local or World, and the gizmo and the inspector's `Transform` both follow it. The inspector has no switch of its own, so S10-T6's *Mode* row is gone. | Miguel, 2026-12-06 (S12-T9), § *The gizmo as built* |
 | Shortcuts are data on their panel | A panel declares each shortcut as a chord, a scope and an action (`Panel::addShortcut`), the way it declares style vars. `Panel::draw` runs them through `ImGui::Shortcut` after `Begin` and before `onDraw`, and only while the panel is visible, so a hidden tab's shortcuts never fire. There are two scopes: Focused (the panel or a window inside it has focus) and Global. A hover scope waits for a shortcut that needs one, because ImGui has no hover route. Shortcuts that belong to no panel, such as Ctrl+S, are in `PanelsManager`'s own list. ImGui drops a letter chord with no modifier while a text field is active and matches modifiers exactly, so an action checks only its own state. A shortcut with a visible label, such as a tooltip or a menu item, names its chord in one constant that both read. ImGui's per-item `SetNextItemShortcut` is not used: it would split shortcuts between widgets and lists, and its tooltip flag is still beta in 1.93. | Miguel, 2026-12-08 (S12-T10 `/card-start`) |
@@ -121,7 +122,13 @@ message. This note says how those messages are shaped.
 | Asset edits are Inspector-first and copy-and-swap | Materials, textures (`TextureSampler`), and `.terenderer` settings are edited live in the Inspector through `ResourceId`-keyed commands. The simulation thread clones the loaded payload, replaces dependencies in slot order, retires the old payload if an upload is in flight, and records a fresh upload. No dedicated Material Editor window or node graph in E2. | Miguel, 2026-12-19 (S14-D1); ADR-024 §9 amended, § *Asset edit path* |
 | Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
 | Play keeps unsaved asset edits live | Because one `ResourceCache` spans Stopped and Playing (ADR-024 §4), unsaved asset edits stay live during Play with no per-asset backup copy, matching Unity's asset persistence and Unreal's package/PIE split. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
-| One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, entity create/destroy) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), § *Edit transactions and unsaved assets* |
+| One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, and entity create/destroy once S14-T24 records them) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), built by S14-T11 (#307), § *Transactions as built* |
+| An Inspector drag is one undo step | It works as the gizmo's drag does: main numbers the drag, and `EditSession` keeps the first record of each entity or asset, its value from before the drag. This covers component and asset fields, so a gesture must accept asset records. The gizmo and the Inspector must draw their numbers from one counter, because `EditSession` treats an equal number as the same drag. | Miguel, 2026-12-24, built by S14-T12 (#308), § *Asset editing as built* |
+| Deleting an unsaved asset drops its unsaved edits | `DeleteAssetsCommand` removes each deleted asset's id from the unsaved set, because there is no file left to save. An asset whose delete failed stays in the set. | Miguel, 2026-12-24, built by S14-T12 (#308), § *Edit transactions and unsaved assets* |
+| The editor holds the assets it edits | A cache handle on the selected asset and on every unsaved one, so `ResourceCache::replace` always finds the entry, and neither a deselect nor a scene switch frees an edit no file has. A save or a delete lets the handle go. | Miguel, 2026-12-24 (S14-T12 `/card-start`), built by #308, § *Asset editing as built* |
+| One selection, entities or assets | Selecting an entity clears the asset selection, and the reverse, as in Unity. With several assets selected the Inspector shows only how many. The Inspector follows a browser click when the button is released and no drag started, so a material can be dragged onto the selected entity's slot. | Miguel, 2026-12-24 (S14-T12 `/card-start`), built by #308 |
+| How a material's fields are edited | The base color factor shows as a color and an opacity, so `FieldVisitor` needs no `Vec4` kind. A texture can be set to *None*; a component's asset field still cannot ([[Backlog]]). | Miguel, 2026-12-24 (S14-T12 `/card-start`), built by #308 |
+| The Inspector edits the tonemap and the anti-aliasing of a `.terenderer`, not its shaders | The startup refresh rewrites every shader field, so an edited one would not survive a restart. An engine asset shows its fields read-only, because a project cannot change it. | Proposed in S14-T12's scaffold, accepted with #308's *Decisions*, 2026-12-24 |
 | GPU replacement commits only on success | Upload handlers return `std::error_code`; `GpuCopies::apply` swaps and retires the old copy only when the handler succeeds, and `uploadMaterial` never frees the live record on a failed write (R10). | Miguel, 2026-12-19 (S14-D1), built by S14-T10 (#306), § *GPU replacement and D13* |
 | `addEntryDependency` refuses uploaded types | Uploaded/marked types must replace their full payload and slot-ordered dependency list through the copy-and-swap path, so D13 cannot produce a silent stale binding on render. | Miguel, 2026-12-19 (S14-D1), built by S14-T10 (#306); § *GPU replacement and D13* |
 | An open replaces the live scene in place | One `Scene` stays live. An open clears it, loads the new scene into it with `SceneAsset::load` while the old scene's handle is still held, then releases that handle and drains frees, so content the two scenes share is never reloaded. Opening the scene that is already open does nothing. A staging `Scene` and a swap were rejected (§ *Opening a scene*). | Miguel, 2026-12-20 (S14-D4); ADR-024 §4; [[Scene - Design]] § *Ownership and lifetime* |
@@ -417,6 +424,8 @@ across the panel, so labels line up between components. Shared widgets live in `
   ImGui would otherwise add the motion to that stale value.
 - **Text.** `TextEditField` holds the edit and reports it once, when it ends; Escape restores
   the old text. The hierarchy's rename uses the same widget.
+- **Assets** (S14-T12). With an asset selected, the panel draws that asset's fields instead of the
+  entity's (§ *Asset editing as built*).
 - **Local and World** (S10-T6), as [[Scene - Design]] § *Editor Local / World editing* agreed.
   Since S12-T9 the mode is the editor's one `TransformSpace`, set by the scene view's toolbar; it
   is not saved, and it applies to the whole selection. The snapshot carries the active entity's world values with per-axis mixed flags.
@@ -459,8 +468,8 @@ adds or removes one entity, Shift+click selects a range, and there is no box sel
   set when any selected entity's value differs. A component is listed only if every selected
   entity has it. With 1,000 entities selected the walk is over every one of them, on each edit.
 - **Edits.** Set field, add and remove each become one command over the selected entities, so a
-  Ctrl+A edit is still one queue slot. Each entity leaves its own record. Grouping those records
-  into one undo step is left to undo's rung.
+  Ctrl+A edit is still one queue slot. Each entity leaves its own record. Since S14-T11 those
+  records are one transaction, so they are one undo step (§ *Transactions as built*).
 - **Rotation.** The panel's Euler cache holds one entity's angles, so with several selected it
   shows the active entity's angles and sends only the edited axis. A quaternion field's mixed
   flag says nothing about one Euler axis, so the simulation thread decomposes each selected
@@ -768,15 +777,15 @@ refuses an existing path, so save writes through `FileAccess` directly, not thro
 - Ctrl+S and File → Save send the save command. A failed write logs, and the marker stays.
   The write cannot destroy the old file, because `FileAccess::write` replaces a file only once
   the new bytes are complete ([[File Access - Design]] § *The write surface*).
-- The title carries `*` after the editor's name while the snapshot's edit revision differs
-  from its saved revision. `ClientApp::setTitle` applies the title at once, because the editor
+- The title carries `*` at its end while the snapshot's edit revision differs from its saved
+  revision, or while an asset is unsaved (S14-T12). `ClientApp::setTitle` applies the title at once, because the editor
   sets it after taking the snapshot, which is after the base class's own title update.
 - **As built (S9-T18):** the session's scene file is set in the two startup branches that
   leave the live scene equal to the file, so a save never overwrites a file the editor could
   not read (§ *Decided*). `SaveSceneCommand` carries `AfterSave::Close` for the prompt's Save.
 - **The close request.** `App`'s loop stops as soon as `shouldClose()` is true, so the editor
   checks it inside its own `mainThreadUpdate()`, after the wait and before the loop checks
-  again. With unsaved edits it clears GLFW's flag (`Window::cancelClose`, passed through
+  again. With unsaved edits, in the scene or in an asset, it clears GLFW's flag (`Window::cancelClose`, passed through
   `Client` and `ClientApp`) and opens the prompt. A close caused by a dead render thread cannot
   be cancelled, so it closes without asking.
 - **The prompt** (`ui/ClosePrompt`) opens only from inside an ImGui frame, so the close check
@@ -908,6 +917,54 @@ Covers Review R15 and R16 ([[2026-12-16 TechEngine Code and Architecture Review]
   asset back to its indexed path and removes it from the set only on success; the unsaved marker
   and close prompt check both the scene and the dirty-asset set.
 
+## Transactions as built
+
+Built by S14-T11 (#307, `dfb2ad20`, 2026-12-24). Undo itself is not built, so nothing reads the
+transactions yet.
+
+- **A transaction is a range over the flat record list** (`EditTransaction`: the first record, the
+  count and the gesture), so the records stay in one list. A transaction with no records leaves
+  nothing.
+- **`SceneEdit` is the shared helper** (`apps/editor/src/edit/scene/SceneEdit.hpp`). A command opens
+  one, asks it whether each entity is live, records through it and commits. The command still decides
+  whether a refused entity is skipped or stops the whole edit. A commit raises the edit revision
+  once, however many entities changed.
+- **A rollback discards records only.** `SceneEdit` rolls back when it is destroyed without a
+  commit, but the scene keeps what the command already wrote. A command that stops half-way must
+  undo its own scene changes first.
+- **Frames of one drag extend one transaction**: a commit with the same gesture as the last
+  transaction adds to it, and gesture 0 never merges. A rolled back frame forgets its targets, so
+  the next frame records their old values again.
+- **Wrong use stops on a `TE_CHECK`**: a second `begin`, and a record, commit or rollback with none
+  open.
+- **A mesh change records the slots it dropped**, by name and material id, after the mesh's own
+  record, so undo restores the slots before the mesh. Opening a scene and placing a model rebuild
+  slots too, but record nothing.
+- **Seven commands still change the scene with no record**: create, destroy and reparent entity,
+  place model, add and update camera path key (all S14-T24), and delete assets, which S14-T24
+  decides.
+
+## Asset editing as built
+
+Built by S14-T12 (#308, `c4dcfeb9`, 2026-12-24), for materials and `.terenderer` files.
+
+- **`AssetEditor` owns the work** (`apps/editor/src/edit/assets/AssetEditor.hpp`): the cache handles
+  it holds, the row the Inspector shows, the edit and the save. `EditorApp` updates the handles
+  before each publish and releases them all at shutdown.
+- **A failed edit has nothing to roll back.** The edit copies the payload, sets one field and loads
+  a new texture first, and calls `ResourceCache::replace` last. Any refusal before that leaves the
+  loaded payload as it was, and the command then records nothing.
+- **A drag's number starts at the press**, and every edit from the held widget shares it. ImGui's
+  `IsMouseDragging` starts too late: a drag field edits after 3 pixels, the color picker on the
+  press itself, and `IsMouseDragging` is true only after 6. A text edit that the press ends keeps
+  gesture 0, or its old value would be lost in the pressed field's gesture.
+- **Only an engine asset opens a disabled block.** ImGui draws a color swatch and the color picker
+  with an alpha of 0 inside `BeginDisabled(false)`, so the call is skipped, not passed `false`.
+- **Save covers the scene and the assets separately.** With no scene file it still writes the assets,
+  and a scene with no unsaved edit then counts as saved, so *Save and close* can finish. One asset
+  that fails stays unsaved, keeps the editor open, and does not stop the others.
+- **An export warns about unsaved assets too**, and exports the saved files, as it does for the scene.
+
 ## GPU replacement and D13
 
 Built by S14-T10 (#306, `78e2fb22`, 2026-12-23).
@@ -995,9 +1052,9 @@ all call, so the first snapshot already names the scene (S14-T19). It:
 ## What a switch resets
 
 - **On the simulation thread** `EditSession` clears the selection and the active entity, the
-  records, the gesture, the camera path preview and the delete preview. It raises the edit
-  revision and sets the saved revision to it, so the unsaved marker clears and no revision goes
-  backwards.
+  records and their transactions, the gesture, the camera path preview and the delete preview. It
+  raises the edit revision and sets the saved revision to it, so the unsaved marker clears and no
+  revision goes backwards.
 - **Stale handles are safe.** `Scene::clear` raises every occupied slot's generation
   (`engine/core/src/scene/EntitySlots.cpp:63-77`). An `Entity` that main or a queued command
   still holds is dead in the new scene, and every command already skips a dead entity, so no

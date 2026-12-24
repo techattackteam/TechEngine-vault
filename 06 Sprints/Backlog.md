@@ -564,12 +564,13 @@ groups are kept, because they show where future work will land.
   for it, so the draw order is unchanged.
 - #prio/low · **Loaders and render agree on dependency order only by repeating it**: a material,
   a mesh and the renderer settings list their dependencies in field order and skip the empty
-  ones (`engine/core/src/material/Material.cpp:99`, `mesh/Mesh.cpp:165`,
-  `renderer/RendererSettings.cpp:71`). `GpuCopies` works out which slot is which by walking the
-  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:281`, `:332`, `:351`).
+  ones (`engine/core/src/material/Material.cpp:110`, `mesh/Mesh.cpp:175`,
+  `renderer/RendererSettings.cpp:103`). `GpuCopies` works out which slot is which by walking the
+  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:309`, `:371`, `:389`).
   Reordering one side alone would swap bindings with the count unchanged, and nothing would
-  fail. No swap exists today. Since S14-T10 (#306) each caller of `ResourceCache::replace` lists
-  the same order by hand, so `S14-T12`'s edit commands would be a third copy. Found by
+  fail. No swap exists today. A caller of `ResourceCache::replace` passes the same order too, and
+  since S14-T12 (#308) the editor takes it from the asset's own `collectDependencies`, which the
+  loader also uses, so the order still has two copies. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R12 Dependency order duplicated across CPU and GPU|Review R12]]
   (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
   with optional dependencies.
@@ -717,7 +718,8 @@ groups are kept, because they show where future work will land.
   Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R13 Delete preview and export disagree|Review R13]]
   (Dec 16). **Trigger:** the first project-owned shader or renderer settings, or the next change
-  to the delete preview.
+  to the delete preview. **Fired Dec 24:** since S14-T12 (#308) the dev project owns its
+  `Renderer.terenderer`. That file names engine shaders only, so the gap is still not reached.
 - #prio/low · **The editor finds some fields by their position in `visit`**: the inspector and
   its commands name `Transform`'s rotation as field 3 and its scale as field 7, and
   `MeshRenderer`'s mesh as field 0 with its slots after it
@@ -780,11 +782,12 @@ groups are kept, because they show where future work will land.
   needs only the 20-byte header and the JSON chunk. `FileAccess::readRange` can read just those.
   Nothing is measured. Found while filling S10-T19's stubs. **Trigger:** an import of a large
   `.glb` that is measured to be slow.
-- #prio/low · **Clear an `AssetRef` in the inspector**: the asset picker has no None entry,
-  because `SetAssetFieldCommand` refuses an id the index does not hold, and an empty id never is.
+- #prio/low · **Clear a component's `AssetRef` in the inspector**: a material's textures have a
+  None entry since S14-T12 (#308), but a component's asset field does not, because
+  `SetAssetFieldCommand` refuses an id the index does not hold, and an empty id never is.
   Clearing needs its own rule for the empty id (no dependency to add) and a row in
   [[Editor - Design]]. Found at S10-T8. **Trigger:** the first time a reference must be removed
-  without removing its component, likely with E2's materials.
+  without removing its component.
 - #prio/low · **Frame capture tools**: capturing one frame to inspect its passes and
   resources, such as a RenderDoc integration. Sprint 12's visualizers and view modes took the
   debug-visualization half on Nov 24 ([[Renderer - Design]] § *Decided*). **Trigger:** a
@@ -993,6 +996,9 @@ groups are kept, because they show where future work will land.
   beside itself* broke at S12-T1 (#247) and was found and fixed only at S12-T4 (#251, Dec 3).
   The options are an LFS checkout on one Linux leg, or tests that stop reading LFS files.
   **Trigger:** the next `[lfs]` test found broken locally, or the next edit to `ci.yml`.
+  **Fired Dec 24:** the same test broke again in S14-T12 (#308). A pushed `Startup.tescene` held a
+  second Sponza whose files were not in the project, and no CI leg reported it. Miguel's local run
+  did, and the scene was fixed before the merge.
 - #prio/low · **VS 18's MSVC 14.52 does not build Jolt**: a Windows SDK header raises C4865
   inside Jolt, which treats warnings as errors. Found on Nov 27 while building S11-T24 locally;
   VS 2022's 14.44 (`vcvars64.bat -vcvars_ver=14.44`) builds it, and CI's Windows legs are
@@ -1019,6 +1025,12 @@ groups are kept, because they show where future work will land.
   and `AssetCreator` are of that kind. The renames then follow the row, with each header renamed
   to match, as `IRenderDevice.hpp` was. **Trigger:** before an SDK surface exposes any of these
   names to project code, because a rename after that breaks projects.
+- #prio/low · **The older `bool` members take the `is` prefix**: Miguel's rule, Dec 24, 2026, at
+  S14-T11, now in `CONVENTIONS.md` § *Naming*. About 62 members outside the tests predate it, such
+  as `m_running`, `m_playing` and `m_changed`. The card must first decide two cases the rule does
+  not settle: members that already read as a question with another word (`m_hasPending`,
+  `m_wasFound`), and public `bool` fields of plain structs, which have no `m_`. **Trigger:** a light
+  slot for a rename pass, in a week when no open branch touches the same files.
 - #prio/medium · **The million cubes as an end-to-end benchmark**: Miguel's ask, Oct 30, 2026.
   [[Renderer - Brief]]'s Should of a million cubes moving on a grid at 60 fps (v1 reached 20)
   exercises one whole frame: a System over the ECS, the task graph's executor, transform
