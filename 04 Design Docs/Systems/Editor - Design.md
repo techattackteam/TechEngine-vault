@@ -122,7 +122,9 @@ message. This note says how those messages are shaped.
 | Asset edits are Inspector-first and copy-and-swap | Materials, textures (`TextureSampler`), and `.terenderer` settings are edited live in the Inspector through `ResourceId`-keyed commands. The simulation thread clones the loaded payload, replaces dependencies in slot order, retires the old payload if an upload is in flight, and records a fresh upload. No dedicated Material Editor window or node graph in E2. | Miguel, 2026-12-19 (S14-D1); ADR-024 §9 amended, § *Asset edit path* |
 | Texture sampling uses a GL sampler pool | `GlRenderDevice` keeps a small pool of sampler objects covering `TextureSampler`'s combinations (`wrapU`, `wrapV`, `filter`) and creates bindless handles with `glGetTextureSamplerHandleARB`, so editing sampler state never re-uploads mip data. A handle stays resident until its texture is destroyed, so a texture holds at most 18. | Miguel, 2026-12-19 (S14-D1), the handle's lifetime 2026-12-24 (S14-T13 `/card-start`); built by #309, § *Sampler editing as built* |
 | Play keeps unsaved asset edits live | Because one `ResourceCache` spans Stopped and Playing (ADR-024 §4), unsaved asset edits stay live during Play with no per-asset backup copy, matching Unity's asset persistence and Unreal's package/PIE split. | Miguel, 2026-12-19 (S14-D1), § *Asset edit path* |
-| One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, and entity create/destroy once S14-T24 records them) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), built by S14-T11 (#307), § *Transactions as built* |
+| One `EditTransaction` per user action | `EditSession` groups multi-step edits (flag switches, `MeshRenderer::rebuildSlots` with dropped slot overrides, and entity create, destroy and reparent) into one transaction that commits or discards on failure. Undo records name assets by `ResourceId`, never by handle or slot. Unsaved asset `ResourceId`s are tracked separately from the scene's `editRevision`. | Miguel, 2026-12-19 (S14-D1), built by S14-T11 (#307) and S14-T24 (#310), § *Transactions as built* |
+| A destroy leaves one record per entity | Each holds the old `Entity`, its parent, its sibling position, and every component but `Hierarchy` as payload bytes plus the full `Entity` references it held, because the bytes drop a reference's generation. A child's record comes before its parent's, because undo walks the records newest first and must recreate a parent first. A removed component's record holds the same references. | Miguel, 2026-12-24 (S14-T24 `/card-start`), built by #310, § *Transactions as built* |
+| Deleting assets leaves no undo record | The files do not come back, so undo must not restore references to them. The command still marks the scene unsaved. An older record can still name a deleted asset, so T8 decides whether undo skips it or the delete clears the history. | Miguel, 2026-12-24 (S14-T24 `/card-start`), kept by #310 |
 | An Inspector drag is one undo step | It works as the gizmo's drag does: main numbers the drag, and `EditSession` keeps the first record of each entity or asset, its value from before the drag. This covers component and asset fields, so a gesture must accept asset records. The gizmo and the Inspector must draw their numbers from one counter, because `EditSession` treats an equal number as the same drag. | Miguel, 2026-12-24, built by S14-T12 (#308), § *Asset editing as built* |
 | Deleting an unsaved asset drops its unsaved edits | `DeleteAssetsCommand` removes each deleted asset's id from the unsaved set, because there is no file left to save. An asset whose delete failed stays in the set. | Miguel, 2026-12-24, built by S14-T12 (#308), § *Edit transactions and unsaved assets* |
 | The editor holds the assets it edits | A cache handle on the selected asset and on every unsaved one, so `ResourceCache::replace` always finds the entry, and neither a deselect nor a scene switch frees an edit no file has. A save or a delete lets the handle go. | Miguel, 2026-12-24 (S14-T12 `/card-start`), built by #308, § *Asset editing as built* |
@@ -403,7 +405,8 @@ at S9-T17's `/card-start` on 2026-10-30.
   so each `apply` writes its record into `EditSession`, as a variant: a field edit, a rename, an
   added component, or a removed component with its payload bytes. Those bytes keep an `Entity`
   field's index without its generation, and an `AssetRef`'s id without its handle, so an undo
-  of the removal must restore both.
+  of the removal must restore both. Since S14-T24 the record also holds the full `Entity`
+  references. The other records are in § *Transactions as built*.
 
 ## The inspector panel
 
@@ -918,8 +921,8 @@ Covers Review R15 and R16 ([[2026-12-16 TechEngine Code and Architecture Review]
 
 ## Transactions as built
 
-Built by S14-T11 (#307, `dfb2ad20`, 2026-12-24). Undo itself is not built, so nothing reads the
-transactions yet.
+Built by S14-T11 (#307, `dfb2ad20`) and S14-T24 (#310, `7ddeb618`), both on 2026-12-24. Undo itself
+is not built, so nothing reads the transactions yet.
 
 - **A transaction is a range over the flat record list** (`EditTransaction`: the first record, the
   count and the gesture), so the records stay in one list. A transaction with no records leaves
@@ -938,10 +941,17 @@ transactions yet.
   open.
 - **A mesh change records the slots it dropped**, by name and material id, after the mesh's own
   record, so undo restores the slots before the mesh. Opening a scene and placing a model rebuild
-  slots too, but record nothing.
-- **Seven commands still change the scene with no record**: create, destroy and reparent entity,
-  place model, add and update camera path key (all S14-T24), and delete assets, which S14-T24
-  decides.
+  slots too, but do not record them.
+- **What the hierarchy commands record** (`apps/editor/src/edit/session/EditRecord.hpp`). A create,
+  a placed model and an added camera path key leave one created record per entity, a parent before
+  its children. A destroy leaves one record per entity, a child before its parent (§ *Decided*). A
+  reparent records the old parent, sibling position and local transform, because keeping the world
+  transform recalculates the local one.
+- **A camera path's key order and names are not recorded.** `CameraPath::orderKeys` works them out
+  again, so undo has to call the component's order function after it restores or removes a key.
+- **Undo has to map old handles to new ones.** A recreated entity gets a new `Entity`, while the
+  records, and live components that referenced the old entity, still hold the old one.
+- **Only deleting assets still changes the scene with no record** (§ *Decided*).
 
 ## Asset editing as built
 

@@ -1183,7 +1183,9 @@ groups are kept, because they show where future work will land.
   kept every name, commas included: `engine/client/tests/render/RenderThreadTests.cpp:92` and
   `engine/app/tests/AppTests.cpp:243`, `:721` and `:1026` at `e59d77c`. At `a4c65ce` the same two
   files hold six comma names: `RenderThreadTests.cpp:96`, `:186` and `AppTests.cpp:243`, `:726`,
-  `:1035`, `:1292`, all six unchanged at `b932722`.
+  `:1035`, `:1292`, all six unchanged at `b932722`. **Fired again Dec 24 (S14-T24, #310):**
+  CLion's *Rerun Failed Tests* ran two of the six failing editor tests, and the four it left out
+  are the ones with a comma. That card added more such names.
 ## Ideas (unsorted)
 
 - _drop raw ideas here; untagged until triage gives them a `#prio/…` and, when useful, a `Trigger:`_

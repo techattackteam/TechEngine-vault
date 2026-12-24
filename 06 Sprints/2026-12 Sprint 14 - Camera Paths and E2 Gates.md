@@ -121,20 +121,17 @@ allows, or carry the rest into Sprint 15.
   rollback discards partial records, `rebuildSlots` preserves dropped override info in the record,
   dirty-asset set tracks save/unsaved independently of the scene revision. *Recording entity create
   and destroy moved to `S14-T24` on Dec 24 (Miguel, at `/card-start`).*
-- [ ] **S14-T24** · Record entity create, destroy and reparent · P3 · 🟢 Deep · 4-6h ·
-  split from `S14-T11` on Dec 24 ·
+- [x] **S14-T24** · Record entity create, destroy and reparent · P3 · 🟢 Deep · 4-6h ·
+  split from `S14-T11` on Dec 24 · **done 2026-12-24**, #310 (`7ddeb618`), which completes Story A2 ·
   done: every command that changes the scene with no record today leaves one, inside its
   transaction: `CreateEntityCommand`, `DestroyEntityCommand`, `ReparentEntityCommand`,
   `PlaceModelCommand`, `AddCameraPathKeyCommand` and `UpdateCameraPathKeyCommand`;
   `SceneEdit::markChanged`, `S14-T11`'s stand-in for a change with no record, is gone; a model that
   is refused half-way leaves no record. Tests (headless): each command's record holds what it
   replaced, a destroyed subtree's record holds every entity in it, and a refused place model
-  records nothing. **Settle first, at `/card-start`:** what a destroy's record holds. Proposed, not
-  accepted: one record per destroyed entity, parents first, with its old `Entity`, its parent, its
-  sibling position and each component's payload bytes; T8 maps old handles to new ones. Settle also
-  whether `DeleteAssetsCommand` leaves a record: it empties the scene's references to the deleted
-  assets with no record today, and the files themselves do not come back. After
-  `S14-T11`, and before T8 builds undo ([[Roadmap]]): nothing reads these records until then, so it
+  records nothing. **Settled Dec 24 (Miguel, at `/card-start`)**, both in [[Editor - Design]]
+  § *Decided*: a destroy leaves one record per entity, children first, with the full references its
+  components held, and `DeleteAssetsCommand` leaves no record. After `S14-T11`, and before T8 builds undo ([[Roadmap]]): nothing reads these records until then, so it
   can carry past this sprint.
 - [x] **S14-T12** · Live `Material` and `.terenderer` editing in the Inspector · P1 · 🟢 Deep ·
   4-6h · **done 2026-12-24**, #308 (`c4dcfeb9`) ·
