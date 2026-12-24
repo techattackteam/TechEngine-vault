@@ -793,6 +793,8 @@ groups are kept, because they show where future work will land.
   scene is chosen ([[Project - Design]] § *The manifest*). Found at S8-T6 on Oct 12, 2026. Its
   storage is [[Project - Design]] § *Open questions*' per-user settings question. **Trigger:**
   the rung after R1 that lets the editor open another scene ([[Editor - Brief]], 2026-10-25). **Kept 2026-12-08.**
+  **Fired and built:** S14-T22 (#304) did this on Dec 23, 2026, so this entry can be deleted at the
+  next `/weekly-review`. Found by the freshness check on Dec 24 ([[2026-12-24 09-10 Auto Run]]).
 - #prio/low · **A folder picker for File → Export**: E1's export always writes to the editor's
   executable folder, because no file-dialog dependency exists ([[Resources - Design]] § *The
   export command*). A picker needs a new dependency or per-OS dialog code in `platform`, and the
@@ -1075,9 +1077,15 @@ groups are kept, because they show where future work will land.
   **Fired Dec 23** ([[2026-12-23 09-09 Auto Run]]): #284 to #302 changed what many older citations
   point at, and the report counts them by kind of note. One is past the end of its file: [[Renderer - Design]]
   § *Uploads: dropping a copy* cites `GlRenderDevice.cpp:672` for the fence check, which is at `:572`.
-- #prio/low · **Five design notes describe code that has moved on**: Found by the freshness check on
-  Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`. The design is right in each; only
-  the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next edit of the
+  **Fired Dec 24** ([[2026-12-24 09-10 Auto Run]]): #303 to #306 moved these in design notes.
+  - [[Cinematics - Design]]: `Camera.hpp:26` and `:30` are now `:46` and `:49`.
+  - [[Editor - Design]]: `DeleteAssetsCommand.cpp:48` is now `:55`, `Project.hpp:30` is now `:32`, and
+    `EditorApp.cpp:212` and `:303` are now `:236` and `:317`.
+  - [[Content Pipeline - Design]]: `EditorApp.cpp:572`, listed above as `:577`, is now `:677`.
+- #prio/low · **Seven design notes describe code that has moved on**: Found by the freshness check on
+  Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`, when it named five notes. The
+  check on Dec 24 ([[2026-12-24 09-10 Auto Run]]), at `78e2fb22`, added the last three items. The
+  design is right in each; only the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next edit of the
   section.
   - [[Window - Design]] § *Decided*, *A window with no context*: it says the default stays `Native`
     until the null device's card has `Client::start` pass the choice. S13-T6 (#286) did that
@@ -1095,6 +1103,14 @@ groups are kept, because they show where future work will land.
   - [[Resources - Design]] § *Reference fields* (*The editor's load as built*) and [[Editor - Design]]
     § *Decided*, *A created startup scene is loaded back*: both still give the created scene a
     triangle, which S14-T20 (#293) removed.
+  - [[Project - Design]] § *Settings in the manifest*: it says the ids are parsed by one private
+    `Project::parseResourceId`. S14-T22 (#304) moved it to a free function in
+    `apps/editor/src/project/ResourceIdText.hpp`, which `RememberedScenes` also calls.
+  - [[Project - Design]] § *Open questions*, *Where per-user settings live*: it names only
+    `layout.ini`. The last opened scene and each scene's camera are in `editorSettings/scenes.toml`
+    since S14-T22 (#304), and § *The manifest* still sends the reader to this question for them.
+  - [[Content Pipeline - Design]] § *Deleting an asset*, *Refused*: the list lacks the startup scene
+    and a folder that holds it (`DeletesStartupScene`, S14-T21, #303). Only [[Editor - Design]] has it.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
