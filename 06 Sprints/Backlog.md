@@ -157,35 +157,44 @@ groups are kept, because they show where future work will land.
   set with a delete over it, which S5-T5's editor bootstrap makes reachable, or the next edit to
   that section. **Kept 2026-11-24.**
 
-- #prio/low · **Code sweep leftovers: platform**: Found by the code sweep on Dec 9, 2026
-  ([[2026-12-09 14-08 Auto Run]]), and carried from the Oct 9, Oct 30, Nov 12 and Nov 27 sweeps.
-  - The four input event builders are copied in `engine/platform/tests/input/InputStateTests.cpp:17`
-    and `engine/platform/tests/input/InputBufferTests.cpp:16`. Sharing them needs a new test
-    header. About 16 lines.
+- #prio/medium · **Code sweep leftovers: platform**: Found by the code sweep on Dec 24, 2026
+  ([[2026-12-24 14-09 Auto Run]]), and carried from the Oct 9, Oct 30, Nov 12, Nov 27 and Dec 9
+  sweeps. Together the items would remove about 85 lines.
+  - The input event builders (`keyEvent`, `buttonEvent`, `focusEvent`, `motionEvent`) are copied in
+    four test files: `engine/platform/tests/input/InputStateTests.cpp:17`,
+    `engine/platform/tests/input/InputBufferTests.cpp:16`,
+    `engine/core/tests/systems/InputDeliveryTests.cpp:262`, and two of them in
+    `engine/app/tests/SimulationThreadTests.cpp:44`. Sharing them needs a new header in
+    `tests/support`. About 40 lines.
+  - `InputWindowFixture` takes a `WindowPlatform` that defaults to `Native`
+    (`engine/platform/tests/window/WindowTests.cpp:146`), but all four cases pass `Null` since #286.
+    The fixture can always use `Null`. About 1 line, and four shorter calls.
   - `InputState::apply` repeats its press and release logic for keys and buttons
     (`engine/platform/src/input/InputState.cpp:8`). A helper would be a template over the bitset
     size in a public header. About 8 lines.
   - `FileAccess::list` splits the virtual path before `resolveExisting` splits it again
     (`engine/platform/src/files/FileAccess.cpp:199`). About 2 lines.
   - Added by the `apps` sweep on Nov 10 ([[2026-11-10 14-12 Auto Run]]). The editor converts between text and
-    `FileAccess`'s bytes by hand (`apps/editor/src/project/Project.cpp:85`, `:159`;
-    `apps/editor/src/EditorApp.cpp:354`, `:368`), and treats `AlreadyExists` after
-    `createDirectory` and `NotFound` after `remove` as success (`Project.cpp:254`, `:266`, `:283`,
-    `:409`; `EditorApp.cpp:364`). Text and idempotent calls in `FileAccess` would serve them.
+    `FileAccess`'s bytes by hand (`apps/editor/src/project/Project.cpp:84`, `:158`;
+    `apps/editor/src/EditorApp.cpp:394`, `:408`;
+    `apps/editor/src/edit/session/RememberedScenes.cpp:45`, `:107`;
+    `apps/editor/src/assets/import/ShaderImporter.cpp:368`), and treats `AlreadyExists` after
+    `createDirectory` and `NotFound` after `remove` as success (`Project.cpp:253`, `:265`, `:282`,
+    `:408`; `EditorApp.cpp:437`; `apps/editor/src/edit/assets/DeleteAssetsCommand.cpp:88`). Text and idempotent calls in `FileAccess` would serve them.
     These are new public symbols. About 10 lines.
   - `InputState::capturedAt` is written by `apply` (`engine/platform/src/input/InputState.cpp:6`)
     and read nowhere, tests included. `InputEvent::capturedAt` is the one that is read. Deleting
     the field drops the age of the presentation copy, which a renderer may want. About 2 lines.
   - Added by the `apps` sweep on Dec 7 ([[2026-12-07 14-09 Auto Run]]). A virtual path is built
     from an alias and a relative path by hand, `alias + "://" + relative`, five times in
-    `apps/editor/src/assets/import/ShaderImporter.cpp` (`:185`, `:310`, `:348`, `:428`, `:438`) and
+    `apps/editor/src/assets/import/ShaderImporter.cpp` (`:192`, `:323`, `:361`, `:441`, `:451`) and
     once in `engine/platform/src/files/FileAccess.cpp:222`. `VirtualPath.hpp` offers only
     `splitVirtualPath`; its inverse beside it would serve all six. A new public symbol. About 6 lines.
-  - New, cross-module: the start-racers-from-one-latch scaffold. #238 shares it inside
+  - Cross-module: the start-racers-from-one-latch scaffold. #238 shares it inside
     `FileAccessTests.cpp` as `raceCalls` (`engine/platform/tests/files/FileAccessTests.cpp:83`); the
     same latch, thread list and join loop is written again in
     `apps/editor/tests/assets/import/ModelImporterTests.cpp:590` and
-    `apps/editor/tests/assets/import/SkyImportTests.cpp:244`, which also fill a result array. A
+    `apps/editor/tests/assets/import/SkyImportTests.cpp:246`, which also fill a result array. A
     helper in `tests/support` is a new header. About 15 lines.
 
 - #prio/low · **Restore a read-only FileAccess boundary**: `copy`, `move` and
