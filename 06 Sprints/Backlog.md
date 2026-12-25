@@ -357,33 +357,32 @@ groups are kept, because they show where future work will land.
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
   parallel executor shows one system node dominates a tick. **Kept 2026-12-08.**
 
-- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 10, 2026
-  ([[2026-12-10 14-09 Auto Run]]), and carried from Dec 2 ([[2026-12-02 14-09 Auto Run]]),
+- #prio/medium · **Code sweep leftovers: core**: Found by the code sweep on Dec 25, 2026
+  ([[2026-12-25 14-09 Auto Run]]), and carried from Dec 10 ([[2026-12-10 14-09 Auto Run]]), Dec 2 ([[2026-12-02 14-09 Auto Run]]),
   Nov 19 ([[2026-11-19 14-10 Auto Run]]),
   Nov 4 ([[2026-11-04 14-12 Auto Run]]) and Oct 20 ([[2026-10-20 15-09 Auto Run]]).
   The `engine/app` sweep on Nov 6 added the built-in registration line ([[2026-11-06 14-07 Auto Run]]).
-  #149, #184, #216, #249 and #261 fixed what needed no decision (#216 also took the asset prologue and the
+  #149, #184, #216, #249, #261 and #311 fixed what needed no decision (#216 also took the asset prologue and the
   shared test source, by Miguel's call on Nov 19); these need a decision, a new header or a new
-  public symbol, or cost about as much as they save. Only the `Scene.cpp` and `ResourceCache.cpp`
-  line numbers were re-checked on Nov 19, and only the `Scene.cpp` ones again on Dec 10.
+  public symbol, or cost about as much as they save. Most line numbers were
+  refreshed on Dec 25, against the branch of #311.
   - `ArchetypeStorage`'s typed `addComponent<T>` and `removeComponent<T>`
-    (`engine/core/src/scene/ArchetypeStorage.hpp:56-90`) exist only for tests and repeat the
-    type-erased path; `ComponentStorage<T>::set` (`ComponentStorage.hpp:101`) goes with them.
-    About 30 lines, but the scene tests call them about 85 times.
-  - `ArchetypeStorage::addEdge` and `removeEdge` (`engine/core/src/scene/ArchetypeStorage.cpp:203-225`)
+    (`engine/core/src/scene/ArchetypeStorage.hpp:54-67`) exist only for tests. Since #311 they only
+    forward to the type-erased path, and `ComponentStorage<T>::set` (`ComponentStorage.hpp:101`) has
+    only a test caller (`ArchetypeStorageTests.cpp:177`). About 15 lines, but the scene tests call
+    the typed pair about 85 times.
+  - `ArchetypeStorage::addEdge` and `removeEdge` (`engine/core/src/scene/ArchetypeStorage.cpp:208-230`)
     differ only in the transition map and the signature edit. About 8 lines.
-  - `Scene::fromWorldToLocal` (`Scene.cpp:255-259`) and `setParent(…, ReparentMode)`
-    (`:348-355`) repeat the determinant check and the inverse-and-decompose. About 5 lines.
-  - `Scene.cpp:32`'s `transformMatrix` repeats `Transform::toMatrix` (`engine/core/src/components/Transform.cpp:69`),
-    which #261 made private. `decomposeLocalMatrix` (`Scene.cpp:96`) is a free function, so it cannot
-    call the private member: it and `approximateLocalMatrix` would first become private `Scene`
-    members. `apps/editor/tests/edit/scene/GizmoEditCommandTests.cpp:43` builds the same matrix by
-    hand, which only a public `toMatrix` would serve. About 3 lines. Found Dec 10.
+  - `Transform::toMatrix` (`engine/core/src/components/Transform.cpp:69`) is private, so four places
+    build a world matrix from a position and a rotation by hand: `engine/client/src/render/FrameExtraction.cpp:69`
+    and `:163`, `apps/editor/src/edit/camera/FlyCamera.cpp:91` and
+    `apps/editor/tests/edit/scene/GizmoEditCommandTests.cpp:43`. Making it public is a new public
+    symbol; it saves about 4 lines. #311 removed the copy in `Scene.cpp`.
   - Since #261, `Scene::fromWorldToLocal(Entity, const TransformValues&, …)` (`Scene.hpp:178`) has
-    only a test caller (`TransformTests.cpp:695`). Deleting it means moving that case to the `Mat4`
+    only a test caller (`TransformTests.cpp:694`). Deleting it means moving that case to the `Mat4`
     overload. About 4 lines. Found Dec 10.
-  - `ArchetypeStorage::eachEntity` (`ArchetypeStorage.hpp:129-141`) hand-writes what
-    `Query`'s `IterationGuard` (`Query.hpp:66`) does. Sharing it puts a new `internal::` symbol
+  - `ArchetypeStorage::eachEntity` (`ArchetypeStorage.hpp:100-113`) hand-writes what
+    `Query`'s `IterationGuard` (`Query.hpp:69`) does. Sharing it puts a new `internal::` symbol
     in a public header. About 6 lines.
   - `EntitySlots::clear()` (`engine/core/src/scene/EntitySlots.cpp:63`) repeats `destroy`'s
     retire-or-bump step, but handles the free list differently. About 4 lines.
@@ -397,18 +396,20 @@ groups are kept, because they show where future work will land.
     `tests/scene/SceneTestRegistry.hpp` saves about 60 lines.
   - Registering the three built-in components (`Hierarchy`, `Transform`, `Name`) is written by
     hand outside `core`: `engine/app/src/App.cpp:124-132` (only when missing),
-    `engine/app/tests/SimulationThreadTests.cpp:96`, `apps/editor/tests/edit/session/EditTestScene.hpp:95`,
-    `apps/editor/tests/project/ProjectTests.cpp:92`, `apps/editor/tests/EditorAppTests.cpp:279`,
-    and `apps/runtime/tests/RuntimeAppTests.cpp:395` and `:841`. `core`'s own tests already share
+    `engine/app/tests/SimulationThreadTests.cpp:96`, `engine/client/tests/render/FrameExtractionTests.cpp:63`,
+    `apps/editor/tests/edit/session/EditTestScene.hpp:102`, `EditSessionTests.cpp:111` and `:194`,
+    `apps/editor/tests/edit/assets/CreateSceneCommandTests.cpp:45`,
+    `apps/editor/tests/project/ProjectTests.cpp:109`, `apps/editor/tests/EditorAppTests.cpp:316` and
+    `:1188`, and `apps/runtime/tests/RuntimeAppTests.cpp:450` and `:1057`. `core`'s own tests already share
     `registerBuiltInSceneComponents` (`engine/core/tests/scene/SceneTestRegistry.hpp:31`). A
-    public `core` function would serve all of them; it is a new public symbol, and saves about 15 lines.
+    public `core` function would serve all of them; it is a new public symbol, and saves about 25 lines.
   - The pack tests copy one scratch fixture (`engine/core/tests/resources/PackTests.cpp:68`,
     `engine/core/tests/assets/PackSourceTests.cpp:58`), `viewOf` and `bytesOf`, and `patch<T>`
     (`PackTests.cpp:123`, `BootRecordTests.cpp:105`). One test header, about 30 lines.
   - **Possible hang:** `ResourceCache::runLoadingPhase` loops while any pending entry is still
-    `loading` (`engine/core/src/resources/ResourceCache.cpp:373-396`). If `JobSystem::submit`
+    `loading` (`engine/core/src/resources/ResourceCache.cpp:397-423`). If `JobSystem::submit`
     refuses a batch after shutdown (`engine/core/src/jobs/JobSystem.cpp:66`), `submitLoads` has
-    already marked its entries `loading` (`ResourceCache.cpp:200`) and keeps no batch, so the loop
+    already marked its entries `loading` (`ResourceCache.cpp:211`) and keeps no batch, so the loop
     never ends. Looping until `m_pendingLoads` is empty removes about 8 lines, but leaves those
     entries Pending, which is a decision. Found by reading, not by a test.
   - `SceneCommandBuffer::Payload` (`engine/core/include/TechEngine/core/scene/SceneCommandBuffer.hpp:37`)
@@ -417,23 +418,25 @@ groups are kept, because they show where future work will land.
   - `ReferenceVisitor`'s two pure virtuals (`engine/core/include/TechEngine/core/serialization/ReferenceVisitor.hpp:20`)
     force an empty override in each of the four `SceneAsset*` visitors. Empty default bodies
     remove about 16 lines and change a public interface.
-  - The built-in exclusion `!same_as<…Hierarchy>` and friends is spelled out in `Scene.hpp:85`,
-    `:98`, `:104`, `:114`, `Query.hpp:57`, `Schedule.hpp:57` and `ScheduleRegistration.hpp:48`. A
+  - The built-in exclusion `!same_as<…Hierarchy>` and friends is spelled out in `Scene.hpp:89`,
+    `:102`, `:108`, `:118`, `Query.hpp:58`, `Schedule.hpp:57` and `ScheduleRegistration.hpp:48`. A
     `UserComponent` concept is a new public symbol; it saves about 4 lines and keeps the
     spellings in sync.
   - `SerialExecutor` rebuilds every input notification for each node, in three loops
     (`engine/core/src/systems/SerialExecutor.cpp:129-147`). One per-Tick list and one loop, about 8 lines.
-  - **Outward, found by the `engine/client` sweep on Dec 11** ([[2026-12-11 14-09 Auto Run]]): seven
-    callers test `scene.isRegistered(componentTypeId<T>())` before querying or looking up `T`, because the
-    lookups go through `ComponentRegistry::getDenseId`, which `TE_CHECK`s registration
-    (`engine/core/src/scene/ComponentRegistry.cpp:26`). The copies are
-    `engine/client/src/render/FrameExtraction.cpp:23`, `:41` and `:62`,
-    `engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:17`, `:47` and `:64`, and
-    `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:54`. A query of an unregistered type that
-    simply matches no entity would remove the guard; it changes `Scene`'s contract, so it is a
-    decision. About 10 lines.
+  - **Outward, found by the `engine/client` sweep on Dec 11** ([[2026-12-11 14-09 Auto Run]]), and
+    wider on Dec 25: twelve places test `scene.isRegistered(componentTypeId<T>())` before querying or
+    looking up `T`, up from seven, because the lookups go through `ComponentRegistry::getDenseId`,
+    which `TE_CHECK`s registration (`engine/core/src/scene/ComponentRegistry.cpp:29`). They are
+    `engine/client/src/render/FrameExtraction.cpp:27`, `:46`, `:81`, `:102` and `:147`,
+    `engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:17`, `:48` and `:65`,
+    `engine/core/src/cinematics/CameraPathEvaluator.cpp:24` and `:30`,
+    `apps/editor/src/edit/scene/MaterialSlotRebuild.cpp:67` and
+    `apps/editor/src/edit/session/EditSession.cpp:344`. A query or lookup of an unregistered type that
+    simply finds nothing would remove the guards; it changes `Scene`'s contract, so it is a decision.
+    `CameraPathCommands.cpp` has four more, but those log a warning and would stay. About 18 lines.
   - `Scene::validateRead` and `validateWrite` differ only in `reads`/`writes` and the message
-    (`engine/core/src/scene/Scene.cpp:619-633`). Merging them needs a flag argument at five call
+    (`engine/core/src/scene/Scene.cpp:640-654`). Merging them needs a flag argument at five call
     sites, about 6 lines.
   - `Writer::write(std::string_view)` (`Writer.cpp:59`) repeats `writeSpan<char>`, and
     `Reader::read(std::string&)` (`Reader.cpp:91`) repeats `readSpan`. About 14 lines; the
@@ -441,45 +444,62 @@ groups are kept, because they show where future work will land.
   - `PackWriter::add` scans for duplicates and `write` copies and sorts (`PackWriter.cpp:17`, `:32`).
     Inserting at `lower_bound` removes both, about 9 lines.
   - `ResourceCache::freeEntry` repeats the null and `acquires` check its only caller just made
-    (`ResourceCache.cpp:455`). About 4 lines.
+    (`ResourceCache.cpp:476`). About 4 lines.
   - `Schedule::getEntryByType` returns its map by value (`Schedule.hpp:66`), and
     `checkedEntry` bounds-checks twice (`Schedule.cpp:79-80`); a test that captures the failed
     `TE_CHECK` would reach the unchecked index if `.at` went. About 2 lines.
   - Test setup: each cache harness (`MeshTests`, `MaterialTests`, `TextureTests`, `SceneAssetTests`)
     still builds its own `JobSystem`, cache and loader registration around the shared
-    `MemoryAssetSource` that #216 added, and `ResourceCacheTests.cpp:217`'s `CacheSource` stays its
+    `MemoryAssetSource` that #216 added, and `ResourceCacheTests.cpp:213`'s `CacheSource` stays its
     own. `BootRecordTests.cpp:111`'s `requireSameRecord` is repeated by hand in `PackTests.cpp:312`
     (a defaulted `operator==` on the boot record types, about 28 lines).
   - Appending a child as the last one is written as
     `setParent(child, parent, scene.getChildren(parent).size())`, which builds the child vector
-    only to count it: `apps/editor/src/edit/scene/PlaceModelCommand.cpp:164`,
-    `engine/core/tests/components/CameraTests.cpp:36` and
-    `engine/client/tests/render/FrameExtractionTests.cpp:56`. Since S14-T9 (#294) `Scene::getChildCount`
-    exists, so each call becomes `scene.getChildCount(parent)` with no new symbol: a mechanical
-    fix. About 3 lines, and one allocation per call. Found by the `engine/client` sweep on Nov 20.
+    only to count it: `apps/editor/src/edit/scene/PlaceModelCommand.cpp:164` and
+    `CameraPathCommands.cpp:50`, `apps/editor/tests/edit/session/EditTestScene.hpp:127`,
+    `apps/editor/tests/edit/scene/CameraPathCommandsTests.cpp:113` and
+    `engine/client/tests/render/FrameExtractionTests.cpp:89`. Since S14-T9 (#294) `Scene::getChildCount`
+    exists, so each call becomes `scene.getChildCount(parent)` with no new symbol: a mechanical fix for
+    the `client` and `apps` sweeps. One allocation per call. #311 fixed the copies in `core`'s tests.
   - Test setup inside one file: `ArchetypeTests`, `ArchetypeStorageTests` and `QueryTests` repeat
     the registry and `ArchetypeStorage` setup in about 27 cases (a fixture per file, 60-80 lines;
     the local components differ per case). `DedicatedThreadTests` repeats its gated entry lambda six
     times (about 12 lines) and `EventStreamManagerTests` its two-type registry four times (about 9).
   - Reading the boot record is four steps by hand over `PackReader` (`engine/core/include/TechEngine/core/resources/PackReader.hpp:37`):
-    open, `bootRecord`, `read`, then `BootRecord::read`. Copies: `apps/runtime/src/RuntimeApp.cpp:56-78`
-    and `apps/editor/tests/project/ProjectTests.cpp:192` (also filed under *apps*). A
+    open, `bootRecord`, `read`, then `BootRecord::read`. Copies: `apps/runtime/src/RuntimeApp.cpp:77-95`
+    and `apps/editor/tests/project/ProjectTests.cpp:229` (also filed under *apps*). A
     `PackReader::readBootRecord(BootRecord&)` is a new public symbol, and the runtime keeps a log
     line per step. About 10 lines. Found by the `apps/` sweep on Nov 25.
   - Two cases search the log by hand for one message holding both the id and "no file holds"
-    (`engine/core/tests/material/MaterialTests.cpp:441`, `engine/core/tests/scene/SceneAssetTests.cpp:1014`).
+    (`engine/core/tests/material/MaterialTests.cpp:482`, `engine/core/tests/scene/SceneAssetTests.cpp:1161`).
     `LogCaptureGuard::contains` of the contiguous text would be stricter than the test, which is a
     choice. About 6 lines.
   - The asset tests build their BadVersion and BadMagic bytes by hand, a header and an id per
-    `SECTION`, in six files: `ShaderTests.cpp:222-256`, `RendererSettingsTests.cpp:117-153`,
-    `MaterialTests.cpp`, `TextureTests.cpp`, `MeshTests.cpp` and `ModelTests.cpp`. One
+    `SECTION`, in five files: `ShaderTests.cpp:222-256`, `MaterialTests.cpp`, `TextureTests.cpp`, `MeshTests.cpp` and `ModelTests.cpp`. One
     `headerOnly(BlobKind, ResourceId)` in a shared test header is a new test symbol; a `static` per
-    file would make six copies of it. About 40 lines. Found Dec 2.
+    file would make five copies of it. About 35 lines. Found Dec 2; #311 did `RendererSettingsTests`.
   - Added by the `apps` sweep on Dec 7 ([[2026-12-07 14-09 Auto Run]]). Finding a system's settings
     id by name in a `SystemSettingsEntry` list is written by hand twice: `Project::getSystemSettings`
-    (`apps/editor/src/project/Project.cpp:310`) and the runtime's startup load
-    (`apps/runtime/src/RuntimeApp.cpp:96`, over `BootRecord::systemSettings`). A lookup on
+    (`apps/editor/src/project/Project.cpp:309`) and the runtime's startup load
+    (`apps/runtime/src/RuntimeApp.cpp:106`, over `BootRecord::systemSettings`). A lookup on
     `BootRecord` or beside `SystemSettingsEntry` is a new public symbol. About 6 lines.
+  - `BoolFieldFinder` (`engine/core/src/scene/BoolFieldFinder.cpp:20-85`) overrides all 17
+    `FieldVisitor` calls, and 16 of them only do `m_index++`. If `FieldVisitor`'s calls had a default
+    body that forwards to one `visitOther(name, labels)`, the finder would need two overrides. That
+    changes a public interface, which today makes a visitor that forgets a type fail to compile.
+    About 90 lines. Found Dec 25.
+  - The asset and component visits carry an enum as a byte by hand, three lines per field, eight times:
+    `CameraPathKey.hpp:32`, `RendererSettings.hpp:56` and `:59`, `Material.hpp:89` and `:92`, and
+    `Texture.hpp:60`, `:63` and `:66`. One `enumField(archive, name, value, fallback, labels)` beside
+    `Visit.hpp` would hold the cast, the range check and the default. It is a new public symbol.
+    About 16 lines. Found Dec 25.
+  - `RendererSettings::read` (`engine/core/src/renderer/RendererSettings.cpp:36`) keeps a local for each
+    of its nine shaders and assigns them one by one at the end. Reading into a `RendererSettings` and
+    moving it into `*this`, as `Material::read` does, removes about 18 lines. It is not a duplicate or
+    dead code, so the sweep left it. Miguel asked on Dec 10 to keep this file's shader checks explicit.
+    Found Dec 25.
+  - `ScheduleAccess::touches` (`engine/core/src/systems/ScheduleAccess.cpp:30`) returns the same as
+    `reads`, which already includes writes, and only `ScheduleTests` calls it. About 5 lines. Found Dec 25.
 
 ## client
 
