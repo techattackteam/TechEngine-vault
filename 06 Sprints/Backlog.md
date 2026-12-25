@@ -785,6 +785,12 @@ groups are kept, because they show where future work will land.
   needs only the 20-byte header and the JSON chunk. `FileAccess::readRange` can read just those.
   Nothing is measured. Found while filling S10-T19's stubs. **Trigger:** an import of a large
   `.glb` that is measured to be slow.
+- #prio/low · **A `.terenderer` version bump resets a project's own tonemap and anti-aliasing**:
+  `ShaderImporter::refreshRendererSettings` keeps the two values only when the file is at the current
+  version, so the next bump silently sets a project's file back to the defaults.
+  [[Renderer - Design]] § *Decided*, *The dev project owns its settings file*, says this is not agreed
+  yet. Found by the freshness check on Dec 25, 2026 ([[2026-12-25 09-10 Auto Run]]). **Trigger:** the
+  next card that raises `RENDERER_SETTINGS_KIND`'s version, such as one that adds an engine shader.
 - #prio/low · **Clear a component's `AssetRef` in the inspector**: a material's textures have a
   None entry since S14-T12 (#308), but a component's asset field does not, because
   `SetAssetFieldCommand` refuses an id the index does not hold, and an empty id never is.
@@ -1106,11 +1112,24 @@ groups are kept, because they show where future work will land.
   - [[Editor - Design]]: `DeleteAssetsCommand.cpp:48` is now `:55`, `Project.hpp:30` is now `:32`, and
     `EditorApp.cpp:212` and `:303` are now `:236` and `:317`.
   - [[Content Pipeline - Design]]: `EditorApp.cpp:572`, listed above as `:577`, is now `:677`.
+  **Fired Dec 25** ([[2026-12-25 09-10 Auto Run]]): #307 to #310 moved more lines. These are at
+  `7ddeb618`, and they replace the older numbers above for the same citations.
+  - [[Editor - Design]]: `GpuCopies.cpp:207` and `:251` are now `:211` and `:262`, and `EditorApp.cpp:212`
+    and `:303` are now `:261` and `:346`.
+  - [[Content Pipeline - Design]]: `EditorApp.cpp:572` is now `:706`, `PlaceModelCommand.cpp:37` is `:38`,
+    `HierarchyPanel.cpp:423` is `:442`, `InspectorPanel.cpp:265-277` is `:340-349`,
+    `AssetBrowserPanel.cpp:270` and `:261-267` are `:296` and `:299-303`, and `EditorSnapshot.cpp:231`,
+    `:268` and `:292` are `:292`, `:329` and `:353`.
+  - [[Renderer - Design]]: the fence check cited at `GlRenderDevice.cpp:672` is at `:602`. The file is now
+    longer than 672 lines, so the checker no longer reports this one, and it is still wrong.
+  - [[Known Issues]]: `SaveSceneCommand.cpp:26-27` is now `:52-53`, and `EditorApp.cpp:165-169` is now
+    `:192-199`.
 - #prio/low · **Seven design notes describe code that has moved on**: Found by the freshness check on
   Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`, when it named five notes. The
-  check on Dec 24 ([[2026-12-24 09-10 Auto Run]]), at `78e2fb22`, added the last three items. The
-  design is right in each; only the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next edit of the
-  section.
+  check on Dec 24 ([[2026-12-24 09-10 Auto Run]]), at `78e2fb22`, added three items, and the check on
+  Dec 25 ([[2026-12-25 09-10 Auto Run]]), at `7ddeb618`, added the last four. The design is right in
+  each; only the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next
+  edit of the section.
   - [[Window - Design]] § *Decided*, *A window with no context*: it says the default stays `Native`
     until the null device's card has `Client::start` pass the choice. S13-T6 (#286) did that
     (`engine/client/src/Client.cpp:34`).
@@ -1135,6 +1154,16 @@ groups are kept, because they show where future work will land.
     since S14-T22 (#304), and § *The manifest* still sends the reader to this question for them.
   - [[Content Pipeline - Design]] § *Deleting an asset*, *Refused*: the list lacks the startup scene
     and a folder that holds it (`DeletesStartupScene`, S14-T21, #303). Only [[Editor - Design]] has it.
+  - [[Content Pipeline - Design]] § *The browser panel*: it says the selection belongs to main and is
+    not a command. Since S14-T12 (#308) the panel also sends the selected assets through
+    `SelectAssetsCommand`, and selecting an entity clears the browser's selection.
+  - [[Editor - Design]] § *The editor snapshot*: the list of what the snapshot holds lacks the
+    selected assets, the inspected asset's row and the unsaved-assets flag (S14-T12, #308).
+  - [[Resources - Design]] § *Settings assets*: it says a settings asset is edited in the inspector
+    once the asset edit path exists. S14-T12 (#308) built that.
+  - [[Renderer - Design]] § *The renderer's settings asset as built*: it gives `.terenderer` as
+    version 4 with four shaders and a tonemap. It is version 8, with nine shaders, the tonemap and the
+    anti-aliasing. This was already old before #307.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
