@@ -1144,6 +1144,13 @@ groups are kept, because they show where future work will land.
     longer than 672 lines, so the checker no longer reports this one, and it is still wrong.
   - [[Known Issues]]: `SaveSceneCommand.cpp:26-27` is now `:52-53`, and `EditorApp.cpp:165-169` is now
     `:192-199`.
+  **Fired Dec 28** ([[2026-12-28 09-10 Auto Run]]): #311 moved lines in `Scene.cpp`. These were already
+  wrong before it, and the numbers are at `04e6d697`.
+  - [[Events - Design]]: `Scene.cpp:602` (the publish check) is now `:617-622`, `Scene.cpp:610` (the barrier
+    check) is now `:625-630`, `Scene.hpp:139` (`publish`) is now `:165`, and `App.cpp:113` (App constructs
+    its Scene) is now `:37`.
+  - This Backlog, *No object owns one simulation session*: `Scene.cpp:496` (the second stream build) is
+    now `:585`.
 - #prio/low · **Seven design notes describe code that has moved on**: Found by the freshness check on
   Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`, when it named five notes. The
   check on Dec 24 ([[2026-12-24 09-10 Auto Run]]), at `78e2fb22`, added three items, and the check on
