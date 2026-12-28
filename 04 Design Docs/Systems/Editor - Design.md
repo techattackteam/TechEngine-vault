@@ -985,9 +985,9 @@ Built by S14-T13 (#309, `2cb061c1`, 2026-12-24).
   and a reload never set it. `AssetEditor` sets it for every texture edit, because a texture's only
   editable fields are its sampler's.
 - **Render keeps the texture and switches its sampler** (`GpuCopies::uploadTexture`), then rewrites
-  the materials that name it. If the slot holds no valid texture, it uploads everything. The
-  replaced copy gives up the shared texture before it retires, or dropping it would destroy the live
-  one.
+  the materials that name it. If the slot holds no valid texture, or its
+  last upload failed, it uploads everything. The replaced copy gives up the shared texture before it
+  retires, or dropping it would destroy the live one.
 - **Every handle a texture was given stays resident until the texture is destroyed**, which already
   waits for the fence. GL returns the same handle for the same texture and sampler, so retiring one
   on an edit could free it just as the sampler came back.
@@ -1003,18 +1003,21 @@ Built by S14-T13 (#309, `2cb061c1`, 2026-12-24).
 Built by S14-T10 (#306, `78e2fb22`, 2026-12-23).
 
 - **R10 (commit on success).** `uploadMesh`, `uploadTexture`, `uploadMaterial`, `uploadShader`,
-  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:211`).
+  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:213`).
   `GpuCopies::apply` replaces `existing->second` and retires the old copy **only** when the
   handler succeeds; on failure it logs the error, keeps the old GPU copy and bindings intact, and
   still acknowledges the upload token via `finished` so `ResourceCache` can release the retired
-  CPU payload. `uploadMaterial` (`GpuCopies.cpp:262`) never frees the previous copy's live
+  CPU payload. `uploadMaterial` (`GpuCopies.cpp:264`) never frees the previous copy's live
   `materialRecord` when `m_materials.write` fails.
 - **A live material's write cannot fail.** A material edit reuses its record, so there is no old
   record to go back to. `MaterialBuffer::write` therefore grows the GPU buffer only for a record
   past its end, which a live record never is ([[Renderer - Design]] § *The material buffer as built*).
 - **A first upload that fails still stores an empty copy**, because there is no old one to keep.
-- **On the GL device a failed creation is not reported yet**, so none of this rollback runs there
-  when the driver refuses a creation ([[Known Issues]] D18).
+- **The GL device reports a refused creation** (S14-T25, #313), so this rollback runs there too
+  ([[Renderer - Design]] § *The device*, the *Failures* row).
+- **A copy that outlives a failed upload is marked `isStale`.** The cache then holds newer pixels than
+  render, so the next sampler edit uploads everything, although it says that the pixels did not
+  change. The next upload that succeeds replaces the copy, so nothing has to clear the mark.
 - **D13 (uploaded types).** `ResourceCache::addEntryDependency`
   (`engine/core/src/resources/ResourceCache.cpp:144`) refuses uploaded/marked types (checked
   via `isUploaded(entry->typeTag)`), because appending a slot without emitting a fresh upload and

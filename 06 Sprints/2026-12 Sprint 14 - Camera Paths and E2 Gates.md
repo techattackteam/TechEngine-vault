@@ -400,7 +400,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   from pixel to pixel gives a dimmer peak highlight, and a light behind the surface gives none.
   After `S14-T15`, which edits the same shader. *From the Backlog (§ client), fired by S14-T15.*
 
-- [ ] **S14-T25** · The GL device reports a failed creation · P2 · 🟠 Moderate · 2-3h ·
+- [x] **S14-T25** · The GL device reports a failed creation · P2 · 🟠 Moderate · 2-3h ·
   done: a buffer or a texture that the driver refuses to create returns an error, so a failed
   replacement keeps the old GPU copy on the GL device too, as S14-T10 already makes it do on the
   null device. The fix is decided in [[Known Issues]] D18:

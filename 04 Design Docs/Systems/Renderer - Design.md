@@ -166,7 +166,7 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 | Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth, blend, fill and alpha-to-coverage (S14-T14). `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
 | Render targets | One colour texture and an optional depth texture, which the target does not own. The target names one colour level and, on a cube, one face (`colorLevel`, `colorFace`, S13-T13), and its extent is that level's. The depth texture must be a `Texture2D` of that extent, with the colour's sample count. |
 | Passes | An empty target is the window. The extent sets the viewport and the scissor, so a clear covers the extent only, and the scissor test is off again when the pass ends. Each pass starts with nothing bound and ends with the window's framebuffer bound, because ImGui's backend draws into whatever is bound (S11-T10). |
-| Failures | A description the device cannot build returns a `ClientError` and creates nothing. Misuse, such as a stale handle, a draw outside a pass or a pass larger than its target, fires one `TE_CHECK` and returns before any GL call. |
+| Failures | A description the device cannot build returns a `ClientError` and creates nothing. When the driver refuses a buffer's or a texture's storage, the GL device logs the GL error with the object's debug name, deletes the object and returns `GpuAllocationFailed`. It first logs and drops any error an earlier call left, so a creation is not blamed for it, and reads at most 10, because a lost context can report one forever. A driver may delay the real allocation, so some out-of-memory cases still go unreported. A view target that keeps being refused is retried, and logged by the device, every frame (S14-T25, #313). Misuse, such as a stale handle, a draw outside a pass or a pass larger than its target, fires one `TE_CHECK` and returns before any GL call. |
 | Multi-draws | `drawIndexedIndirect` reads its `IndexedIndirectCommand` records from a buffer, at a byte offset, and binds that buffer to `GL_DRAW_INDIRECT_BUFFER` itself, because with none bound GL reads the offset as a client pointer. `bindUniformBuffer` binds a range, as `bindStorageBuffer` does (S11-T9, #220). |
 
 - **Not built yet:** compute dispatch (the light clusters). Store actions are accepted and
@@ -201,7 +201,7 @@ flowchart LR
 | Handles | Its own `RenderSlots` tables, so generations, stale handles and `getLiveObjectCount` behave as in GL. Every description the GL device would accept is accepted. |
 | Misuse | The GL device's checks: a stale handle, a draw outside a pass, a pass larger than its target, a draw with no pipeline bound. |
 | Shared checks, as built | Both devices own a `RenderObjects` (`render/device/RenderObjects.cpp`), which holds the slot tables and the pass state and runs every description and misuse check. Each device method asks it for the checked record; the GL device then makes its GL call and the null device does nothing more. A check added there reaches both devices. `RenderObjects` cannot ask the driver, so each device passes its own answer from `supportsSampleCount` into `checkTexture` (S14-T14, #297). That also lets a headless test cover a count the device does not support, which the null device never refuses. |
-| Forced failure | `failNextBuffer` makes the next valid `createBuffer` return an error, once, so a headless test can reach the failed-upload paths (S14-T10, #306). |
+| Forced failure | `failNextBuffer` makes the next valid `createBuffer` return an error, once, so a headless test can reach the failed-upload paths (S14-T10, #306). `failNextTexture` does the same for `createTexture` (S14-T25, #313). |
 | Programs | Every program builds. The null device never reads GLSL. |
 | Native names | Texture names are nonzero and unique per texture, and bindless handles per texture and sampler, so view tokens and material records still tell textures apart. `readTexture` fills zeros. |
 | Frames | Every signalled frame is complete at once. Present waits out the rest of a 1/60 s frame whatever vsync says, so a null render thread does not spin a core. |
@@ -1038,7 +1038,7 @@ Mechanism sections land as the build cards are cut. Known build work:
   `GL_ARB_bindless_texture` (`external/glad/include/glad/gl.h` records the command), and the
   window requests a 4.6 core context (`engine/platform/src/window/Window.cpp:63-64`). The render
   thread starts only if `meetsGlRequirements` passes
-  (`engine/client/src/render/device/GlRenderDevice.cpp:646-652`). It takes what glad loaded as a
+  (`engine/client/src/render/device/GlRenderDevice.cpp:681-687`). It takes what glad loaded as a
   `GlSupport` value and logs one error per missing requirement, so it is tested headless
   (`engine/client/tests/render/GlRequirementsTests.cpp`).
 - **CI's software GL cannot meet the floor**, and only zink over lavapipe on Linux does,

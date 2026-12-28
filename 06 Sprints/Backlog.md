@@ -256,7 +256,7 @@ groups are kept, because they show where future work will land.
 - #prio/high · **Design the resource lifecycle and its dependency contracts**: `ResourceState`
   holds one state per entry, and three other dimensions live beside it with no contract: whether
   the dependencies an entry needs are ready (R09), whether render's copy matches the payload and
-  survives a failed replacement (R10, built by S14-T10, #306, with [[Known Issues]] D18 left to `S14-T25`), and which slot a dependency fills,
+  survives a failed replacement (R10, built by S14-T10, #306, and on the GL device by S14-T25, #313), and which slot a dependency fills,
   which loaders and render each work out from field order (R12). Ownership, the acquire counts and
   the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
   enum, and plan it properly, because it crosses serialization, loading and rendering and may

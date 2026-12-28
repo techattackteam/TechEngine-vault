@@ -35,43 +35,6 @@ Not a backlog. A [[Backlog]] entry is a **want**; an entry here is a **known wro
 
 ---
 
-### D18: The GL device never reports a failed creation
-
-`GlRenderDevice::createBuffer` and `createTexture`
-(`engine/client/src/render/device/GlRenderDevice.cpp:25`, `:74` at `78e2fb22`) return an
-error only for a bad description. They never ask GL whether the storage was allocated. Since
-S14-T10 a failed replacement keeps the old GPU copy, but only when the handler returns an error, so on a real GPU a refused allocation would still replace a good copy with one
-that has no storage. Found by S14-T10's `/card-review` (#306).
-
-**Not reached today:** it needs the driver to refuse an allocation, such as when the GPU runs out
-of memory.
-
-**Silent because** the engine logs nothing and the upload counts as finished. The first symptom is
-a wrong or missing texture, mesh or material.
-
-**A second symptom, once the error is reported:** after a failed texture upload, render still holds
-the old texture. A sampler edit then says that the pixels are unchanged, so render would keep the
-old pixels although the cache holds new ones (`engine/client/src/render/GpuCopies.cpp:244` at
-`2cb061c1`). Found by S14-T13's `/card-review` (#309).
-
-**Fix** (Miguel, 2026-12-24), in one card:
-
-- `createBuffer` and `createTexture` check `glGetError` after the storage call. On an error they
-  delete the object and return an error code. They clear older errors before the call, because
-  `glGetError` can return one that another call left.
-- `GpuCopies` remembers that a slot's last texture upload failed, so the next sampler edit uploads
-  everything.
-- Tests: the null device can fail a buffer (`failNextBuffer`) and needs the same for a texture. On
-  the GL device, a texture larger than the GPU's maximum size should give the error without filling
-  its memory.
-
-**What it will not catch:** a driver may delay the real allocation, so some out-of-memory cases can
-still go unreported.
-
-**Trigger:** the first report of missing textures or meshes on a GPU low on memory, or the next
-change to how `GlRenderDevice` creates buffers or textures. **Fired Dec 24:** S14-T13 (#309) was such a
-change. The card is `S14-T25` ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]] § *Story D*).
-
 ### D17: A normal map smaller than its ORM gives wrong roughness mips
 
 `TextureImporter::encodeWithNormalMap` scales the normal map up to the ORM's size
