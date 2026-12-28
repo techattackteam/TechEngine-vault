@@ -302,5 +302,5 @@ moves them.
 - [[v1 Code Audit]]: F1 (identity, the real v1 pain)
 - Code: `engine/core/include/TechEngine/core/serialization/` holds the pair and the header
   (S4-T6) plus `Visit.hpp` and `field` on both archives (S4-T7) ·
-  `engine/core/include/TechEngine/core/events/EventRegistry.hpp:15` (`EventWire`, the seam's
+  `engine/core/include/TechEngine/core/events/EventRegistry.hpp:14` (`EventWire`, the seam's
   first edge). The former App disk demo was removed in #63.

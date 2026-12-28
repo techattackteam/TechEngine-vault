@@ -97,8 +97,8 @@ the render thread that draws packets through a small device.
 | The dev project owns its settings file | `projects/dev/assets/client/Renderer.terenderer`, which `project.toml` names, because the engine's own file belongs to every project. The startup refresh also runs on a project's own `.terenderer` files, so a new engine shader reaches them. It leaves a broken file and a file of a newer version as they are. A format version bump resets the tonemap and the anti-aliasing to the defaults, as it already did for the engine's file; **for a project's own values, that reset is not agreed yet.** | The file, Miguel, 2026-12-24; the refresh, accepted with #308, which does not name the reset |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. Each light's conversion and falloff are [[Lighting - Design]] § *Decided: lights, the image and the sky*. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
-| Editing a material | Each edit is an undo step, and the file is written on Save. The asset edit path itself is not designed. | Miguel, 2026-11-09; [[Backlog]] § *editor & tooling* |
-| The material file | A `.tematerial` is `MATERIAL_KIND` version 1: the id, the import block, the surface, the shading model, the alpha state, then each factor beside its texture, in glTF's terms. | S10-T23 (#203), 2026-11-13; § *The material file* |
+| Editing a material | Each edit is an undo step, and the file is written on Save. Built by S14-T12 (#308) on the asset edit path that S14-D1 designed. | Miguel, 2026-11-09; [[Editor - Design]] § *Asset editing as built* |
+| The material file | A `.tematerial` is `MATERIAL_KIND` version 2: the id, the import block, the surface, the shading model, the alpha state, then each factor beside its texture, in glTF's terms, then `specular`. | S10-T23 (#203), 2026-11-13; version 2, #268, 2026-12-12; § *The material file* |
 | The material buffer | One 96-byte `std430` record per material: the factors, the cutoff, the shading model and four bindless handles. Alpha mode and sidedness pick the bucket, so they stay out of the record. | S10-T23 (#203), 2026-11-13; § *The material buffer* |
 | A slot with a null material | It draws the engine's default material, record 0: opaque, lit, single-sided, white, roughness 1, metallic 0 and no textures. A material whose load failed draws it too. | S10-T23 (#203), 2026-11-13; § *The material buffer* |
 | The material buffer's size | It starts at 1024 records and doubles when full. A freed record is handed out again first, and a material reload keeps its record. | Miguel, 2026-11-20 (S11-T8, #219); § *The material buffer as built* |
@@ -245,6 +245,7 @@ handles and values only, never a pointer into the `Scene`
 | Materials | One handle per slot, in slot order. A null handle is a slot with no material. |
 | Cameras | Every `Camera`, each with its `Entity`, its settings and its world matrix. Whether the scene has a main active camera, and if so its index in the list, found by `Camera::findMainCamera` as before. |
 | Lights | One list per kind (directional, point, spot), each record holding its `Entity`, its world matrix and the component's values. |
+| Camera paths | Each path's keys and the points of its line, only when the app asks for them (S14-T3, #288; [[Cinematics - Design]] § *Scene-view path visualization*). |
 
 - **Why it moves instead of being copied.** The snapshot was copied about four times per frame.
   A packet holds 64 bytes of matrix per instance, which is about 64 MB in E2b's stress scene.
@@ -365,7 +366,7 @@ flowchart LR
   queued already. Draining first leaves a gap in which a packet arrives naming a handle that
   render has not seen.
 - **No upload waits on a packet.** The publish point sends the outbox before it acquires a
-  packet, so an empty pool (`apps/clientapp/src/ClientApp.cpp:78-80`) never holds an upload back.
+  packet, so an empty pool (`apps/clientapp/src/ClientApp.cpp:85-87`) never holds an upload back.
 - **An id is a label, never a key.** A payload names its dependencies by `ResourceId`
   (`MeshSlot::defaultMaterial`, and a `Material`'s `AssetRef<Texture>` fields, whose handles
   nothing fills in a cached payload). Render keys its copies by handle and finds a dependency
@@ -379,7 +380,7 @@ flowchart LR
 - **Finished uploads are collected before the scene is released.** An app that publishes only
   after an edit, as the editor does, has not taken what render finished since its last publish.
   `ClientApp::simulationShutdown` takes it before `App::simulationShutdown` releases the scene
-  and drains (`apps/clientapp/src/ClientApp.cpp:98`), or the drain keeps every entry still
+  and drains (`apps/clientapp/src/ClientApp.cpp:110`), or the drain keeps every entry still
   pinned and leaves everything it holds acquired. Fixed in S11-T16 (#236).
 - **Only `shutdown()` reports leaks.** `~ResourceCache` waits for loads still in flight, because
   a load task points into the cache, but it does not report, so each leak is logged once
@@ -405,7 +406,7 @@ flowchart LR
 
 | Part | How it works |
 |---|---|
-| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:672`); so does a retire at frame 0, which stamps 0. |
+| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:602`); so does a retire at frame 0, which stamps 0. |
 | Reachable | Each frame, after `prepareFrame`, a copy is reachable when either packet in the history names its slot (an instance's mesh or a slot material), when it is not released, or when it is a dependency slot of a reachable copy. A released copy that is not reachable is retired. |
 | A reload, or an editor's replacement | `apply` swaps the new copy in after its handler succeeded, and retires the old one at once. If the handler failed, the old copy stays and the upload is still reported as finished (S14-T10, #306). A material reload keeps its record, so the old copy is retired without it. |
 | The stamp | The frame before the one being drawn: the last frame that could have drawn the copy. |
@@ -580,7 +581,7 @@ flowchart LR
 ### The material file
 
 Built by S10-T23 (#203) in `engine/core/src/material/Material.cpp`. A `.tematerial` is `MATERIAL_KIND`
-at version 1, a binary blob like the texture. In order:
+at version 2 since #268 (Dec 12), a binary blob like the texture. In order:
 
 - **Its id, straight after the header**, for the asset index's 16-byte read.
 - **The import block**, with the default settings.
@@ -593,13 +594,14 @@ at version 1, a binary blob like the texture. In order:
   in blue.
 - **Normal:** an `f32` scale, then its texture id.
 - **Emissive:** a `float3` factor, then its texture id.
+- **Specular:** an `f32`, added by version 2 ([[Lighting - Design]]).
 
 A texture id of 0 is an empty input. The factors and their defaults are glTF's, so S10-T24 copies
 a source material field by field: white base color, roughness and metallic 1, occlusion strength
 and normal scale 1, emissive 0.
 
 - **Read refuses** an unknown surface, shading model or alpha mode, a double-sided byte other
-  than 0 or 1, and bytes after the emissive texture, each as `Malformed`. The factors are not
+  than 0 or 1, and bytes after `specular`, each as `Malformed`. The factors are not
   range-checked.
 - **The loader lists each non-null texture** in input order, once per input that names it, as the
   mesh's loader does with its default materials.
@@ -783,10 +785,11 @@ Miguel took the upload path over handing render the source text at the card's `/
 *Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
 
 - **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
-  the header (`TERS`, version 4 since S13-T1), the id, then the forward, shape, grid and final
-  shaders as `AssetRef<Shader>`s, in that order, then the `tonemap` as one byte; a value past
-  the last curve is `Malformed`. Versions 1 to 3 are refused. The startup refresh keeps a
-  current file's tonemap and writes an older one at the default. It has no import block,
+  the header (`TERS`, version 8 since S14-T15), the id, then nine shaders as `AssetRef<Shader>`s
+  (forward, shape, grid, final, DFG, sky, sky cube, sky prefilter and sky SH), in that order, then
+  the `tonemap` and the anti-aliasing as one byte each; a value past the last one is `Malformed`.
+  Older versions are refused. The startup refresh keeps a current file's two values and writes an
+  older one at the defaults. It has no import block,
   because nothing imports it, and a null id is `Malformed`. A new engine shader adds a field and
   bumps the version.
 - **A shader may be unset.** The loader lists each set shader in field order, and
@@ -817,6 +820,8 @@ editor grid*.
 - **Both draw after the forward pass, in its render pass:** the grid, then the shape lines. Each
   has one program and one pipeline from `FrameRenderer::buildPassProgram`, and a failure logs and
   touches only that pass, which keeps its previous program or, on a first build, draws nothing.
+  Since S14-T3 (#288) the shape pass has a second pipeline, for see-through triangles, which the
+  camera path keys use ([[Cinematics - Design]] § *Scene-view path visualization*).
 - **Its lines are the visualizers** (§ *The visualizers as built*). S12-T7's `[gpu]` case in
   `FrameRendererTests` is the first test that sees it draw.
 - **A view asks per pass:** `ViewRequest::drawShapes` and `drawGrid`, carried into `ViewDraw`. Only
@@ -1031,9 +1036,9 @@ Mechanism sections land as the build cards are cut. Known build work:
 
 - **The GL floor is enforced at startup** (S11-T2, #206). glad2 loads 4.6 core with
   `GL_ARB_bindless_texture` (`external/glad/include/glad/gl.h` records the command), and the
-  window requests a 4.6 core context (`engine/platform/src/window/Window.cpp:59-60`). The render
+  window requests a 4.6 core context (`engine/platform/src/window/Window.cpp:63-64`). The render
   thread starts only if `meetsGlRequirements` passes
-  (`engine/client/src/render/RenderThread.cpp:119-125`). It takes what glad loaded as a
+  (`engine/client/src/render/device/GlRenderDevice.cpp:646-652`). It takes what glad loaded as a
   `GlSupport` value and logs one error per missing requirement, so it is tested headless
   (`engine/client/tests/render/GlRequirementsTests.cpp`).
 - **CI's software GL cannot meet the floor**, and only zink over lavapipe on Linux does,
@@ -1049,8 +1054,9 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **One main camera per scene** (S11-T4, #210; generalized by S13-T14, #282). `Camera::findMainCamera`
   (`engine/core/src/components/Camera.cpp`) calls `ComponentFlag::findFirst`, which finds, counts
   and sets any flagged component (`engine/core/include/TechEngine/core/scene/ComponentFlag.hpp`).
-  The lookup counts set flags with a const query and walks the tree through `getChildren` only
-  when two or more tie, so a normal scene never walks. The inspector's `main` tick and the
+  The lookup counts set flags with a const query and walks the tree in order, through
+  `Scene::getNextInTreeOrder` (S14-T9, #294), only when two or more tie, so a normal scene never
+  walks. The inspector's `main` tick and the
   add-component command go through the registry record's flag functions
   (`apps/editor/src/edit/scene/InspectorCommands.cpp`), and `SceneAsset::read` warns on two
   ([[Editor - Design]] § *Decided*, *One flagged component per scene*).
@@ -1068,7 +1074,7 @@ Mechanism sections land as the build cards are cut. Known build work:
   Owner: E2b, measured against the stress scene. The same measurement can cover the CPU's
   matching, which falls back to scanning the previous list when an entity's position changes,
   so a reordered packet costs quadratic time
-  (`engine/client/src/render/PacketHistory.cpp:84-103`; unmeasured,
+  (`engine/client/src/render/PacketHistory.cpp:88-107`; unmeasured,
   [[2026-12-16 TechEngine Code and Architecture Review#R19 Quadratic packet matching fallback|Review R19]]).
 - **How a mesh's world matrix is interpolated.** S11-T4 shipped a column-wise lerp of the
   matrix (`engine/client/src/render/PacketHistory.cpp`), which is exact for a translation but
@@ -1113,4 +1119,4 @@ Mechanism sections land as the build cards are cut. Known build work:
   `PacketMailbox.cpp`, `PacketHistory.cpp` and `FramePacketPool.cpp`.
 - At `6836c87`, the copies ADR-028 removed were `SnapshotMailbox.cpp:6`, `:14` and
   `SnapshotHistory.cpp:17-29`, `:42`.
-- The publish points: `engine/app/src/SimulationThread.cpp:189-191`, `:211-214`, `:226-229`.
+- The publish points: `engine/app/src/SimulationThread.cpp:189-192`, `:215-224`, `:236-239`.

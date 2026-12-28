@@ -110,9 +110,9 @@ S7-T6 made these calls; no artifact had decided them.
 
 | Call | Shape |
 |---|---|
-| **When streams are built** | `Scene` keeps its constructor and holds an optional `EventStreamManager`. `App::finalizeSimulation()` calls `buildEventStreams(m_eventRegistry)` after `configureSimulation()`, because `App` constructs its Scene before any registration runs (`engine/app/src/App.cpp:113`). A second build is a `TE_VERIFY` reject that keeps the existing streams and their events. |
-| **Simulation-only** | `publish<T>` works only while a system of **that** Scene is executing. Outside one, a `TE_CHECK` fires and the event is dropped (`engine/core/src/scene/Scene.cpp:602`). `Scene` has no public read since S7-T7 (*Scheduled Tick delivery*). |
-| **Barrier calls** | `makeEventsVisible(tick)` and `retireEvents()` are the inverse: a `TE_CHECK` rejects them while a system is executing (`engine/core/src/scene/Scene.cpp:610`). |
+| **When streams are built** | `Scene` keeps its constructor and holds an optional `EventStreamManager`. `App::finalizeSimulation()` calls `buildEventStreams(m_eventRegistry)` after `configureSimulation()`, because `App` constructs its Scene before any registration runs (`engine/app/src/App.cpp:37`). A second build is a `TE_VERIFY` reject that keeps the existing streams and their events. |
+| **Simulation-only** | `publish<T>` works only while a system of **that** Scene is executing. Outside one, a `TE_CHECK` fires and the event is dropped (`engine/core/src/scene/Scene.cpp:617-622`). `Scene` has no public read since S7-T7 (*Scheduled Tick delivery*). |
+| **Barrier calls** | `makeEventsVisible(tick)` and `retireEvents()` are the inverse: a `TE_CHECK` rejects them while a system is executing (`engine/core/src/scene/Scene.cpp:625-630`). |
 | **A Scene without streams** | `publish` inside a system and each handler's batch read fire a `TE_VERIFY`, because an event would be lost. The barrier calls are a silent no-op, because nothing can be lost; every Scene in the executor tests is in this state. |
 
 ### Handler declaration: shipped Sep 27
@@ -181,7 +181,7 @@ S7-T8 made these calls at Miguel's request; no artifact had decided them.
 |---|---|
 | **What an event is** | A type satisfying the `EventType` concept: trivially copyable, with a `static constexpr tag` convertible to `std::string_view` (`engine/core/include/TechEngine/core/events/EventTypeId.hpp:14`). `registerEvent`, `Scene::publish` and `onEvent` require it. `EventStream` and `EventStreamManager` stay unconstrained. |
 | **Where the tag lives** | On the type. `registerEvent<T>(wire)` reads `T::tag`, still invoked from the composition root. ADR-014 §6 still describes the tag as a call argument; see *Open*. |
-| **Publishing** | `Scene::publish<Event>(arguments...)` constructs `Event{arguments...}` (`engine/core/include/TechEngine/core/scene/Scene.hpp:139`). The braces reject narrowing, and a literal arrives inside the template as a non-constant `int`, so `publish<Hit>(100)` into a `std::uint32_t` field fails to compile; write `100U`. |
+| **Publishing** | `Scene::publish<Event>(arguments...)` constructs `Event{arguments...}` (`engine/core/include/TechEngine/core/scene/Scene.hpp:165`). The braces reject narrowing, and a literal arrives inside the template as a non-constant `int`, so `publish<Hit>(100)` into a `std::uint32_t` field fails to compile; write `100U`. |
 | **Rejected: a base class** | A virtual `IEvent` like v1's makes every event non-trivially-copyable, which breaks the memcpy into the stream, the typed span over the batch and plain wire bytes (ADR-014 §2: no base class). An empty non-virtual base keeps the type trivially copyable, but becomes the aggregate's first element, so `Landed(entity)` needs a constructor, and it needs an ADR-014 §2 amendment. |
 
 ### The registration record

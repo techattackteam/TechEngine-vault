@@ -400,6 +400,24 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   from pixel to pixel gives a dimmer peak highlight, and a light behind the surface gives none.
   After `S14-T15`, which edits the same shader. *From the Backlog (§ client), fired by S14-T15.*
 
+- [ ] **S14-T25** · The GL device reports a failed creation · P2 · 🟠 Moderate · 2-3h ·
+  done: a buffer or a texture that the driver refuses to create returns an error, so a failed
+  replacement keeps the old GPU copy on the GL device too, as S14-T10 already makes it do on the
+  null device. The fix is decided in [[Known Issues]] D18:
+  `GlRenderDevice::createBuffer` and `createTexture` clear older GL errors, check `glGetError` after
+  the storage call, and on an error delete the object and return a code; and after a failed texture
+  upload, `GpuCopies` uploads everything at the next sampler edit instead of keeping the old pixels.
+  `/card-start` settles which error they return, because no `ClientError` value names a refused
+  creation, and where `GpuCopies` keeps the failure, because `apply` drops the new copy when a handler
+  fails. Closing it deletes D18 and the *On the GL device a failed creation is not reported yet*
+  bullet in [[Editor - Design]] § *GPU replacement and D13*.
+  Shows itself: nothing in a normal run; a refused creation is logged as an error. Tests (headless):
+  the null device can fail its next texture, as `failNextBuffer` does for a buffer; a failed texture
+  replacement keeps the old texture; and a sampler edit after it uploads the new pixels. `[gpu]`: a
+  texture larger than the GPU's maximum size returns the error, leaves no live object and no GL error
+  behind. Waits on nothing. *From the Backlog (§ client), fired by S14-T13; added by Miguel on
+  Dec 28.*
+
 ### Story E: Prepare Sprint 15 (standing)
 
 - [ ] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h ·
@@ -510,7 +528,7 @@ with Story A2's pull-ins for the holiday slots, so whatever does not fit carries
 **Sprint 14's order:** `S14-D1` → `S14-T10` & `S14-T11` → `S14-T12` → `S14-T13` (Story A2, pull
 in as holiday capacity allows or carry to Sprint 15). `S14-T11` → `S14-T24`, which nothing in Story
 A2 waits for. `S14-D2` → `S14-T14` → `S14-T15` → `S14-T16` (Story B2). `S14-T1` → `S14-T2` → `S14-T3` → `S14-T4` → `S14-T5` & `S14-T17`. `S14-T2` → `S14-T9`.
-`S14-D3` → `S14-P1`. `S14-D4` → `S14-T18` → `S14-T19` → `S14-T20`, `S14-T21` & `S14-T22` (Story F). `S14-T6`, `S14-T7`, `S14-T8` and `S14-D4`
+`S14-D3` → `S14-P1`. `S14-D4` → `S14-T18` → `S14-T19` → `S14-T20`, `S14-T21` & `S14-T22` (Story F). `S14-T6`, `S14-T7`, `S14-T8`, `S14-T25` and `S14-D4`
 wait on nothing.
 
 ## 🤖 Lanes
@@ -558,7 +576,8 @@ lane PR review.
   holidays, while keeping Dec 24–25 and Dec 31–Jan 1 protected for family and rest. The extra
   deep slots are deliberately left open for the **unsized build stories unlocked by `S14-D1` and
   `S14-D2`** (Story B2 anti-aliasing implementation first, then the opening cards of Story A2
-  live material editing).
+  live material editing). *(Changed on Dec 28: Miguel worked on Dec 24 by choice, and Dec 31 is a
+  normal day, so only Jan 1 is protected.)*
 - **Drop order (if capacity tightens):** `S14-T5` (Should), then Story A2 mid-sprint pull-ins
   (defer to Sprint 15), then `S14-T8`.
 - **Story F (added Dec 20):** `S14-D4` adds one 🟠 slot. Its cut adds 1 🟢 and 4 🟠
@@ -566,6 +585,8 @@ lane PR review.
   holiday slots; which goes first is Miguel's call.
 - **Highlight sparkles (added Dec 21):** `S14-T23` adds 1 🟢 to Story D, which competes with
   Story A2 and Story F for the open holiday slots.
+- **D18's fix (added Dec 28):** `S14-T25` adds 1 🟠 to Story D, for the evening of Mon Dec 28, after
+  every other build card had closed.
 - **Suggested order:** Sat/Sun Dec 19–20: `S14-D1` and `S14-D2` (vault-only while `S14-T1` runs
   in the lane on Mon Dec 21). Mon Dec 21: review/merge `S14-T1`, start `S14-T2` or first AA
   build card from `S14-D2`. Tue–Wed Dec 22–23: `S14-T2`, `S14-T3`, review `S14-T7` / `S14-T6`.

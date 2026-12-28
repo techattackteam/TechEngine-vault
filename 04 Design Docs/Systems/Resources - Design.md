@@ -397,7 +397,7 @@ render's fence and T1 adds main's; M6 has neither.
 
 A system that needs content of its own, such as R1's renderer and its shaders, gets it from a
 **settings asset**: an ordinary asset holding that system's configuration and hard references,
-edited in the inspector once the asset edit path exists ([[Backlog]]). The app that owns the
+edited in the inspector since S14-T12 (#308, [[Editor - Design]] § *Asset editing as built*). The app that owns the
 system loads it in the startup loading phase and holds its handle: for the renderer, which is
 not a scheduled System, that is `ClientApp::loadRendererSettings` (S12-T15, Dec 1;
 [[Renderer - Design]] § *The renderer's settings asset as built*). Unity's Graphics settings and
@@ -545,7 +545,7 @@ with S9-T6, and the bake's walk with S9-T7.
   with `SceneAsset::load` into `m_sceneHandle`, which the base `simulationShutdown()` releases. A
   scene that does not load is logged, and the editor opens on an empty scene. Since S10-T8
   (#190 `6764a8a`) a newly created startup scene is cleared and loaded back the same way, so
-  it has a scene entry and its triangle's handle is filled on the first launch.
+  it has a scene entry on the first launch. S14-T20 (#293) removed the triangle it once held.
 - **The reference walk as built** (S9-T2, #157, 2026-10-24): `AssetRef<T>` in
   `core/resources/AssetRef.hpp`, and `ReferenceVisitor` in `core/serialization/`, an abstract
   class with `visitEntity` and `visitAsset` hooks. Since S11-T24 (#239) `visitAsset` takes the id

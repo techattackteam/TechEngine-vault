@@ -70,7 +70,7 @@ still go unreported.
 
 **Trigger:** the first report of missing textures or meshes on a GPU low on memory, or the next
 change to how `GlRenderDevice` creates buffers or textures. **Fired Dec 24:** S14-T13 (#309) was such a
-change. The card is a candidate for Sprint 15's cut ([[Backlog]] § *client*).
+change. The card is `S14-T25` ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]] § *Story D*).
 
 ### D17: A normal map smaller than its ORM gives wrong roughness mips
 
@@ -96,16 +96,16 @@ compares it with the right value.
 ### D16: A save drops a component block whose tag is not registered
 
 `SceneAsset::read` skips a block whose tag the registry does not know, logs a warning, and still
-returns success (`engine/core/src/scene/SceneAsset.cpp:159-163` at `b6f70cba`). `write` walks only
-the registered types (`:65-67`), so the next save rewrites the file without that block
-(`apps/editor/src/edit/project/SaveSceneCommand.cpp:26-27`).
+returns success (`engine/core/src/scene/SceneAsset.cpp:155-159`). `write` walks only
+the registered types (`:61-63`), so the next save rewrites the file without that block
+(`apps/editor/src/edit/project/SaveSceneCommand.cpp:52-53`).
 [[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §8 says such a block passes
 through a save unchanged, and that half was never built. Found by
 [[2026-12-16 TechEngine Code and Architecture Review#R01 Scene round-trip|Review R01]], from the
 source, not reproduced.
 
-**Not reached today** (checked Dec 16): the editor and the runtime register the same components
-(`apps/editor/src/EditorApp.cpp:165-169`, `apps/runtime/src/RuntimeApp.cpp:49-53`), each tag is a
+**Not reached today** (checked Dec 28): the editor and the runtime register the same components
+(`apps/editor/src/EditorApp.cpp:192-199`, `apps/runtime/src/RuntimeApp.cpp:54-61`), each tag is a
 fixed type name such as `TechEngine::Camera`, and `projects/dev` holds one scene. A registered
 block whose payload does not match its length is skipped and lost on save too, but ADR-024 §8
 accepts that one.
@@ -139,7 +139,7 @@ which is when a clobbered log costs the most.
 **Fix:** not decided. A per-process or per-role file name is one option.
 
 **Not reached by *File, Run* today** (checked Nov 14): it starts the exported runtime in
-`<editor executable folder>/<project name>/` (`apps/editor/src/EditorApp.cpp:101`, `:461`,
+`<editor executable folder>/<project name>/` (`apps/editor/src/EditorApp.cpp:115`, `:633`,
 `apps/editor/src/main.cpp`), which is not the editor's working directory in any normal launch,
 and it stays disabled until that runtime exits. Two editors launched from one folder do reach it.
 

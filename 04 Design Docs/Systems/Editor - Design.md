@@ -68,7 +68,7 @@ message. This note says how those messages are shaped.
 | The editor reaches a component by its type id | `Scene` makes `componentRaw` public and gains `addComponentRaw` (a default value) and `removeComponentRaw`. Both refuse `Hierarchy`, `Transform` and `Name`, and return `bool` like the `Scene` mutators beside them. | 2026-10-30 (S9-T17), § *The inspector* |
 | Old values are plain records in the session | `EditSession` keeps one list of records: a field edit, a rotation edit with the old quaternion, a rename, an added component, a removed component with its payload bytes, an old local transform, the materials a mesh change dropped, and an asset's field edit. | 2026-10-30 (S9-T17); the rotation edit 2026-11-03 (S10-T2); the last two 2026-12-24 (S14-T11, #307); ADR-027 §3 §5, § *The inspector* |
 | An `AssetRef` is set through a picker, and loads before it is written | The picker offers the asset index's ids of the field's type. The set command refuses an unknown id, a server asset, an id of another type and a scene with no cache entry, and the picker leaves server assets out. It adds the id as a dependency of the scene entry, runs the loading phase itself, and writes the fields only when the new entry is Ready. A failed load therefore changes nothing and only warns, and the failed entry stays held until the scene is released. | 2026-11-06 (S10-T8 `/card-start`; server assets at its `/card-review`), § *Commands and the idle simulation* |
-| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through the open (`OpenSceneCommand::open`, § *Opening a scene*) and opens it as the scene file, so the scene has a cache entry and its triangle's handle is filled. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. S14-T20 replaces the triangle scene it writes with the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
+| A created startup scene is loaded back | After the editor writes `Startup.tescene`, or adopts an indexed one, it loads the file through the open (`OpenSceneCommand::open`, § *Opening a scene*) and opens it as the scene file, so the scene has a cache entry that later edits can add references to. A failed load has no entry, and an asset set on it is refused. A `Startup.tescene` the index skipped is never overwritten: the startup load logs an error and opens an empty scene with no scene file. Since S14-T20 (#293) it writes the new scene of § *Creating a scene*. | 2026-11-06 (S10-T8 `/card-start`); the adopted file and the skipped one 2026-12-14 (S13-T12, #272) |
 | The name is the inspector's header | It is drawn above the components and sent through `EditorCommands::rename`. `Name` is never listed as a component, and a set-field command refuses it, so a rename always leaves a `RenameRecord`. | 2026-10-30 (S9-T17), § *The inspector* |
 | The inspector draws by a drawer table | Each entry names a component type, its drawer and its Add Component menu path, such as `Light/Point Light`. A type with no entry draws one row per field, by kind and labels, and sits at the menu's top level under its tag's last segment. Field labels are [[Serialization - Design]]'s. | Miguel, 2026-12-06 (S12-T5 `/card-start`), § *The inspector panel* |
 | Transform is drawn as v1 drew it | Translation, Rotation and Scale, each as X, Y and Z drags behind red, green and blue letters that reset the axis when clicked. Rotation is shown in Euler degrees. | 2026-10-30 (S9-T17), § *The inspector panel* |
@@ -85,7 +85,7 @@ message. This note says how those messages are shaped.
 | A command never waits for a tick | An accepted command wakes the simulation thread, which applies the batch at the top of each loop pass, never inside a tick. The queue is open only while that thread runs. | 2026-10-26 (S9-T12), § *Commands and the idle simulation* |
 | No game input while Stopped | The editor detaches the `InputBuffer` while Stopped. ImGui reads input through its own callbacks. | 2026-10-26, § *Commands and the idle simulation* |
 | An App says whether it ticks | A virtual `simulationTicks()`, read once after the startup load. The editor says no; every other App keeps the default yes. | 2026-10-27 (S9-T13), § *Commands and the idle simulation* |
-| Edits publish through their own hook | `publishEdits(const Scene&)` runs after each applied batch, in both loops. `publishFrame` stays render's, and since S11-T4 (#210) it runs after `publishEdits` too: render takes a packet at the same tick with a newer sequence in place of the current one (`engine/client/src/render/PacketHistory.cpp:33`), so an edit reaches the views without a tick. The old reason, that render dropped a snapshot whose tick did not advance, went with `SnapshotHistory`. | 2026-10-27 (S9-T13); the `Scene` argument 2026-10-29 (S9-T16); the packet 2026-11-21 (weekly review), § *Commands and the idle simulation* |
+| Edits publish through their own hook | `publishEdits(const Scene&)` runs after each applied batch, in both loops. `publishFrame` stays render's, and since S11-T4 (#210) it runs after `publishEdits` too: render takes a packet at the same tick with a newer sequence in place of the current one (`engine/client/src/render/PacketHistory.cpp:37`), so an edit reaches the views without a tick. The old reason, that render dropped a snapshot whose tick did not advance, went with `SnapshotHistory`. | 2026-10-27 (S9-T13); the `Scene` argument 2026-10-29 (S9-T16); the packet 2026-11-21 (weekly review), § *Commands and the idle simulation* |
 | Every batch publishes | The editor publishes after every applied batch and once at the end of the startup load. Only a command that changes the scene raises the edit revision, so a select publishes without one. | 2026-10-29 (S9-T16), § *The editor snapshot* |
 | Panels send through one sender | `EditorCommands` builds each command with the edit session and submits it. Panels never touch the session, which belongs to the simulation thread. A File menu item whose command needs more than `EditorCommands` holds is a callback that `EditorApp` gives `PanelsManager`: Export needs the `Project`, the `AssetIndex` and a mutable registry, and S10-T4's Run takes the same route. | 2026-10-29 (S9-T16); the menu callback 2026-11-02 (S10-T3, accepted at its merge), § *The hierarchy panel* |
 | Hierarchy edits | A reparent keeps the world transform. A created or dropped child goes first. A reorder is a reparent to the same parent. A right-click selects the row, unless the row is already selected, which keeps the selection. | 2026-10-29 (S9-T16); the selected row 2026-10-31 (S9-D6), § *The hierarchy panel* |
@@ -309,6 +309,8 @@ the first edit, so without it the panels would start empty. The snapshot holds:
   types that any selected entity lacks (§ *The inspector*);
 - one row per camera path, in hierarchy order, with its evaluator already built
   ([[Cinematics - Design]] § *Decided*, *Timeline data*);
+- the selected assets, the inspected asset's field rows when exactly one is selected, and whether
+  any asset has unsaved edits (S14-T12, #308; § *Asset editing as built*);
 - the edit revision, raised by each command that changes the scene, and the saved revision.
 
 Roots come in the order `Scene` keeps for them since S10-B2 (#197, Nov 10; [[Scene - Design]]
@@ -465,8 +467,8 @@ adds or removes one entity, Shift+click selects a range, and there is no box sel
 - **Delete and move.** Both take the topmost selected entities in hierarchy order. A drag from a
   selected row carries that list; a drag from an unselected row carries only that row. The move
   is one command, because `Scene` counts a position among the other children, so separate
-  commands would shift each other's targets. Today's payload is one `Entity`
-  (`apps/editor/src/ui/panels/HierarchyPanel.cpp:22`).
+  commands would shift each other's targets. The payload is an array of `Entity`
+  (`apps/editor/src/ui/widgets/EntityDragDrop.cpp:9-11`).
 - **The snapshot.** Field rows hold the active entity's values, and each row gains a mixed flag
   set when any selected entity's value differs. A component is listed only if every selected
   entity has it. With 1,000 entities selected the walk is over every one of them, on each edit.
@@ -540,7 +542,7 @@ Brief]] makes it a Should.
   record is `default/default` and a channel filter would offer one entry.
 - **The sink.** `ConsoleLog` in `edit/console/` is a `LogSink`. Its `write` runs on whichever thread
   logged, so it copies the record, message included, into a queue under its own short mutex.
-  The message points into the dispatch call's stack buffer (`Log.hpp:76-78`), so it must be
+  The message points into the dispatch call's stack buffer (`Log.hpp:77-79`), so it must be
   copied. That is one allocation per record, in the editor only. The queue holds 1,024
   records; on overflow it drops the oldest and counts them, and the next drain adds one
   "N records dropped" line.
@@ -564,7 +566,7 @@ Brief]] makes it a Should.
   A record from main never wakes, because main drains at its next frame, and Info and below
   never wake, so a thread that logs every frame cannot keep an idle editor building frames.
   The wake is safe after the client stops: `Client::wakeMain` posts only while the client is
-  initialized (`engine/client/src/Client.cpp:76-81`).
+  initialized (`engine/client/src/Client.cpp:78-83`).
 
 ## The console panel
 
@@ -655,7 +657,7 @@ Design]] § *A create's progress*. The board is built (§ *Background tasks as b
   still bar. The elapsed time does tick, so a running task costs main one frame a second
   (S13-T8, § *The task toasts and window as built*).
 - **It replaces `m_importBatches`.** `shutdown()` waits for every batch the board holds, and the
-  delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:48`). The batch
+  delete refusal asks the board whether a task runs (`DeleteAssetsCommand.cpp:55`). The batch
   list never shrank during a session; an entry leaves the board once main has shown its end.
 - **The wake reads no vptr.** The board's and the console's wake lambdas call
   `ClientApp::wakeMainThread()` by its qualified name, so a job that reports or logs while
@@ -1001,11 +1003,11 @@ Built by S14-T13 (#309, `2cb061c1`, 2026-12-24).
 Built by S14-T10 (#306, `78e2fb22`, 2026-12-23).
 
 - **R10 (commit on success).** `uploadMesh`, `uploadTexture`, `uploadMaterial`, `uploadShader`,
-  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:207`).
+  and `uploadRendererSettings` return `std::error_code` (`engine/client/src/render/GpuCopies.cpp:211`).
   `GpuCopies::apply` replaces `existing->second` and retires the old copy **only** when the
   handler succeeds; on failure it logs the error, keeps the old GPU copy and bindings intact, and
   still acknowledges the upload token via `finished` so `ResourceCache` can release the retired
-  CPU payload. `uploadMaterial` (`GpuCopies.cpp:251`) never frees the previous copy's live
+  CPU payload. `uploadMaterial` (`GpuCopies.cpp:262`) never frees the previous copy's live
   `materialRecord` when `m_materials.write` fails.
 - **A live material's write cannot fail.** A material edit reuses its record, so there is no old
   record to go back to. `MaterialBuffer::write` therefore grows the GPU buffer only for a record
@@ -1069,11 +1071,11 @@ all call, so the first snapshot already names the scene (S14-T19). It:
 ### Why the open clears first
 
 - **The load needs an empty `Scene`.** `SceneAsset::load` reads into an empty `Scene` and clears it on any
-  failure (`engine/core/src/scene/SceneAsset.cpp:213-265`). The old scene's references are
+  failure (`engine/core/src/scene/SceneAsset.cpp:210-262`). The old scene's references are
   dependencies of its cache entry, not of the `Scene`'s contents, so clearing the `Scene`
   releases nothing while that handle is held.
 - **Why the open scene does nothing.** While its handle is held, `load` refuses it as
-  `ReadError::AlreadyLoaded` (`SceneAsset.cpp:225-229`). A revert would have to release first
+  `ReadError::AlreadyLoaded` (`SceneAsset.cpp:222-226`). A revert would have to release first
   and reload the shared content, and nothing asks for one.
 - **Staging was rejected.** Loading into a second `Scene` and swapping would keep the old scene
   after a failure, but `Scene` cannot be moved (`Scene.hpp:51-57`), it breaks the one live
@@ -1170,7 +1172,7 @@ all call, so the first snapshot already names the scene (S14-T19). It:
   (`DeleteAssetsCommand::findRefusal`); a scene that is both gives the open scene as the reason.
   Without that, the next launch
   silently replaces the deleted scene by the rule in § *Decided*.
-- **Only the client has a startup scene** (`apps/editor/src/project/Project.hpp:30`), so the
+- **Only the client has a startup scene** (`apps/editor/src/project/Project.hpp:32`), so the
   window offers no role. The server's waits for netcode.
 
 ## Open questions
@@ -1181,12 +1183,12 @@ None.
 
 - Built by Sprint 09's Story D ([[2026-10 Sprint 09 - Close M6]]).
 - Today's editor: `apps/editor/src/EditorApp.cpp`; its client base:
-  `apps/clientapp/src/ClientApp.cpp`; the loop that idles: `engine/app/src/SimulationThread.cpp:201-230`.
+  `apps/clientapp/src/ClientApp.cpp`; the loop that idles: `engine/app/src/SimulationThread.cpp:201-240`.
 - The command admission: `engine/app/src/CommandQueue.cpp`, and `App::submitCommand`,
   `applyCommands` and `cancelCommands` in `engine/app/src/App.cpp`.
-- The render frame the ImGui hook joins: `RenderThread::threadMain`, `engine/client/src/render/RenderThread.cpp:107`.
+- The render frame the ImGui hook joins: `RenderThread::threadMain`, `engine/client/src/render/RenderThread.cpp:114`.
 - The bridge: `apps/editor/src/ui/ImGuiBridge.cpp`; the frame on main and the shutdown order:
-  `EditorApp::mainThreadUpdate` and `EditorApp::shutdown`, `apps/editor/src/EditorApp.cpp:212`, `:303`.
+  `EditorApp::mainThreadUpdate` and `EditorApp::shutdown`, `apps/editor/src/EditorApp.cpp:261`, `:346`.
 - Save and close: `apps/editor/src/edit/project/SaveSceneCommand.cpp`, `apps/editor/src/ui/ClosePrompt.cpp`,
   and `EditorApp::handleCloseRequest` and `drawClosePrompt`.
 - The snapshot, the session, the commands and the sender: `apps/editor/src/edit/`, one subfolder per subject; the

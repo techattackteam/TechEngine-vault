@@ -146,7 +146,8 @@ scene was one top-level `startupScene` from 2026-10-10, renamed `exportStartupSc
 and split per target at S8-T7 on 2026-10-12, because a client may start in a menu while a server
 starts in the world. It names the scene a shipped program boots into, not the scene the editor
 has open; it changes only when the export setting does. The scene
-the editor reopens is per-user state, not this key (§ *Open questions*, per-user settings). The rest of this
+the editor reopens is per-user state, not this key: it is in `editorSettings/scenes.toml`
+([[Editor - Design]] § *Which scene the editor opens*). The rest of this
 paragraph is the original 2026-09-04 reasoning for `name` alone. Decided 2026-09-04, when § *The project layout*
 made the directories a convention. `shaderDir` and `assetDirs` were dropped the same day: once
 the bootstrap derives every root from the project root, a manifest key naming those directories
@@ -184,10 +185,10 @@ flowchart TD
 Creation writes those directories and the manifest, then stops. Decided 2026-09-04.
 
 **Why the split lands before the server does.** ADR-006 §2 already decides that a dedicated
-server is `app + core` plus `net` and links no `client`, and `SimulationContext.hpp:11` ships
+server is `app + core` plus `net` and links no `client`, and `SimulationContext.hpp:10` ships
 `Role::Client · ListenServer · DedicatedServer`. The layout is where that seam meets the disk.
 Deciding it later is cheap in plumbing and expensive in people: `resolveExisting` probes every
-entry for an alias in priority order (`engine/platform/src/files/MountTable.cpp:77-105`), so
+entry for an alias in priority order (`engine/platform/src/files/MountTable.cpp:79-107`), so
 `assets://meshes/cube.temesh` resolves wherever the file sits, but somebody still has to
 classify every existing asset by hand long after its author has moved on. The split buys the
 classification, not the plumbing.
@@ -266,7 +267,9 @@ editor keeps filled with the engine's shaders (Miguel, Dec 3, S12-T6; [[Renderer
 - **`[settings]` that is not a table, or a value that is not `0x` and 16 hex digits, is
   `SchemaInvalid`.** Every key loads, including a system this editor does not know, and `save`
   writes them all back as one table, which it leaves out while there are none. The startup scene
-  and the settings parse their ids through one private `Project::parseResourceId`.
+  and the settings parse their ids through `parseResourceId`, a free function in
+  `apps/editor/src/project/ResourceIdText.hpp` since S14-T22 (#304), which `RememberedScenes` also
+  calls.
 - **An export target lists the systems it selects** (`ExportTargetSides::settingsSystems` in
   `Project.cpp`); the client target lists `renderer`. Each one needs an entry (`NoSystemSettings`),
   an indexed asset (`UnknownSystemSettings`), and a side the target ships
@@ -342,8 +345,8 @@ read through the VFS.
    (§ *Engine assets*; built by S12-T13, #243, Dec 1). The root is known before anything is
    parsed, so this needs no manifest.
    With no argument the editor opens the absolute `${PROJECT_SOURCE_DIR}/projects/dev` path
-   supplied by CMake through `TE_EDITOR_DEFAULT_PROJECT_ROOT`, private to the `editor` target
-   (`apps/editor/CMakeLists.txt:18-19`, `apps/editor/src/main.cpp:8`). An explicit argument still
+   supplied by CMake through `TE_EDITOR_DEFAULT_PROJECT_ROOT`, public on `te_editor_objects`
+   so the editor's tests get it too (`apps/editor/CMakeLists.txt:231-232`, `apps/editor/src/main.cpp:9`). An explicit argument still
    wins; relative arguments resolve from the working directory.
 2. **Read.** `Project::load` reads `project://project.toml` through the base class's
    `FileAccess`. No disk path leaves `platform`.
@@ -532,14 +535,15 @@ pins to root, name, shader dir and asset dirs.
   `project.toml` and is not committed. Owner: the editor UI and scripting rungs. The editor's
   panel layout is answered at product level: a git-ignored file inside the project, one per
   user ([[Editor - Brief]], 2026-10-25). It is `<project>/editorSettings/layout.ini`, in a
-  git-ignored folder that holds only per-user editor settings (ADR-027 §6), which may also suit
+  git-ignored folder that holds only per-user editor settings (ADR-027 §6). Since S14-T22 (#304)
+  `scenes.toml` beside it holds the last opened scene and each scene's camera. The folder may also suit
   the `cmake.exe` path.
 - **Creating a project.** **What** it writes is decided in § *The project layout*.
   The editor's project launcher will write it ([[Backlog]] → *editor & tooling*);
   the UI is not built yet. `projects/dev/` is committed by hand until then.
 - **What a listen-server mounts.** ADR-006 §2 makes a listen-server the `runtime` client also
   running authoritative sim, so it may need `assets/server` as well as `assets/client`.
-  `Role::ListenServer` ships in `SimulationContext.hpp:11` and nothing maps it to roots yet. Owner:
+  `Role::ListenServer` ships in `SimulationContext.hpp:10` and nothing maps it to roots yet. Owner:
   netcode.
 - **What `cache/` is, and where it lives.** It is not created today. Exporting a project and
   what the runtime mounts were answered on 2026-10-10 by ADR-025 §6-§7, and `resources/` was
@@ -586,6 +590,6 @@ pins to root, name, shader dir and asset dirs.
 - v1 prior art at the `v1-reference` tag: `runtime/editor/src/project/Project.cpp` ·
   `runtime/editor/src/project/ProjectManager.cpp` ·
   `runtime/editor/src/scripting/ScriptsCompiler.cpp`
-- Code: `apps/editor/src/project/` for the type, `apps/editor/src/EditorApp.cpp:88-95`
+- Code: `apps/editor/src/project/` for the type, `apps/editor/src/EditorApp.cpp:102-109`
   for the mount set, and `engine/app/include/TechEngine/app/App.hpp` for shared ownership.
   The demo mount it replaced is gone since #65.

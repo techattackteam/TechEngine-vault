@@ -139,7 +139,7 @@ referenced by the result.
 
 The meshes are shared, not copied: every placed copy points at the same mesh ids.
 
-The editor's asset index learns the model's kind (`apps/editor/src/assets/index/AssetIndex.cpp:33-36`).
+The editor's asset index learns the model's kind (`apps/editor/src/assets/index/AssetIndex.cpp:55`).
 
 ## The import block
 
@@ -602,7 +602,7 @@ these calls:
 - **A create ends with `RefreshAssetsCommand`**, which replaced `RegisterImportedAssetsCommand`.
   An imported id that is already taken is now dropped with the old file as a duplicate, instead
   of the old file being kept. The startup's `EditorApp::createAsset` rebuilds too
-  (`EditorApp.cpp:572`), so `AssetIndex::add` has no caller outside tests.
+  (`EditorApp.cpp:716`), so `AssetIndex::add` has no caller outside tests.
 - **`FileAccess::list` leaves out `.tewrite` temporaries** (`FileAccess.cpp:27`), so a refresh
   during another create never indexes a half-written file.
 - **Every publish copies the whole listing**, as it copies the index. It is unmeasured
@@ -623,8 +623,10 @@ these calls:
   2026-11-23). A double-click on a `.tescene` opens it ([[Editor - Design]] § *Opening a
   scene*, S14-D4). A double-click on any other file does nothing yet.
 - **The default layout** docks the browser at the bottom, as a tab beside the console.
-- **The open folder and the selection belong to main.** They change nothing in the scene, so
-  they are not commands.
+- **The open folder and the selection belong to main.** The folder is never sent. Since S14-T12
+  (#308) the panel also sends the selected assets through `SelectAssetsCommand`, so the Inspector can
+  show one, and selecting an entity clears the browser's selection ([[Editor - Design]] § *Decided*,
+  *One selection, entities or assets*).
 - **The open folder is remembered between launches.** An ImGui settings handler saves it in
   `layout.ini`, so it is read and written with the layout. The first launch, and a remembered
   folder under no side, open `assets/client`. Miguel, Nov 21 (S11-T20).
@@ -645,7 +647,7 @@ these calls:
 ### The browser panel as built
 
 Built by S11-T20 (#227), in `apps/editor/src/ui/panels/AssetBrowserPanel.cpp`, with the folder
-queries on the snapshot (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:231`, `:268`, `:292`). The
+queries on the snapshot (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:292`, `:329`, `:353`). The
 implementation took these calls:
 
 - **The layout and the look are v1's `ContentBrowserPanel`** (tag `v1-reference`), at Miguel's
@@ -657,7 +659,7 @@ implementation took these calls:
   #235).
 - **The grid is its own child window**, because multi-select scopes its box and its click on
   empty space to the current window. A double-click opens its folder only after
-  `EndMultiSelect` (`AssetBrowserPanel.cpp:270`).
+  `EndMultiSelect` (`AssetBrowserPanel.cpp:312`).
 - **A click on empty space also clears ImGui's nav id** (`:261-267`). The click clears the
   selection, but ImGui keeps its nav outline on the last tile clicked and always draws it in a
   multi-select, so that tile still looked selected (S11-T22, #234).
@@ -838,15 +840,15 @@ Built by S11-T22 (#234, #235). The implementation took these calls:
 - **The payload is the paths in grid order**, not in the order they were clicked, each followed
   by a NUL (`apps/editor/src/edit/assets/AssetDragPayload.hpp`). The panels read it through
   `ui/widgets/AssetDragDrop`, and the snapshot decides what a drop takes
-  (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:201`, `:213`).
+  (`apps/editor/src/edit/snapshot/EditorSnapshot.cpp:262`, `:274`).
 - **Several models dropped on a row are sent last first**, because each lands as the first child,
-  so they end in the order they were dragged (`HierarchyPanel.cpp:423`). A drop at the root sends
+  so they end in the order they were dragged (`HierarchyPanel.cpp:448`). A drop at the root sends
   them in order.
 - **A field refuses a drop of several paths**, even when each is of its type, and a drop of the
   asset every selected entity already has sends nothing, as the picker does.
 - **A parent the scene no longer holds refuses the place**, with a warning, before any mesh is
   added to the scene, as a create with a dead parent does
-  (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:37`).
+  (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:38`).
 - **The scene view's drop target is its image**, through a `ViewPanel::acceptDrop` hook that runs
   only while the image is the last item.
 
@@ -867,13 +869,14 @@ Miguel's behaviour from Oct 26, with his answers of Nov 21.
 - **Refused:** the open scene's own file, a folder that holds it, and any delete while a create
   job runs. Since S12-T15 (#246, Dec 1), also a settings asset that `project.toml`'s `[settings]`
   names, or a folder that holds it (`DeletesSystemSettings`), because no export or runtime start
-  survives losing it ([[Project - Design]] § *Settings in the manifest*).
+  survives losing it ([[Project - Design]] § *Settings in the manifest*). Since S14-T21 (#303), also the
+  startup scene, or a folder that holds it (`DeletesStartupScene`).
 - **Deleting a source** deletes that file only. The folders created from it stay.
 - **Every later load** treats a reference to an id no file holds as absent, with a warning
   ([[Resources - Design]] § *Decided*), built by S11-T23 (#231) as a `Missing` entry
   ([[Resources - Design]] § *The cache as built*). That holds for a scene, a material's textures and a
   model's meshes (§ *Decided*). Render already draws the default material when a material has no
-  copy, and skips a mesh with none (`engine/client/src/render/FrameRenderer.cpp:242-244`), so no
+  copy, and skips a mesh with none (`engine/client/src/render/FrameRenderer.cpp:467-469`), so no
   default asset files are needed.
 
 ### Deleting an asset as built
@@ -914,13 +917,13 @@ Miguel's list from 2026-11-21, not scheduled. Each line says what it needs first
 - **Texture thumbnails.** A job decodes a small mip of the `.tetexture` with bcdec, which the
   editor already links, and hands ImGui an `ImTextureData` through `RegisterUserTexture`
   (experimental in ImGui 1.93). The bridge already carries ImGui's own textures to render
-  (`apps/editor/src/ui/ImGuiBridge.cpp:21`, `:45`). A material's tile can show its base color
+  (`apps/editor/src/ui/ImGuiBridge.cpp:21`, `:52`). A material's tile can show its base color
   thumbnail tinted by its factor.
 - **Mesh and model thumbnails.** Render must draw a scene other than the open one into a small
   target. `FrameRenderer` prepares one frame from the live scene's packet ([[Renderer - Design]]
   § *The editor's views as built*).
-- **Dropping a texture on a material.** It needs the asset edit path, which S14-D1 designs
-  ([[2026-12 Sprint 14 - Camera Paths and E2 Gates]]).
+- **Dropping a texture on a material.** The asset edit path it needs exists since S14-T12
+  (#308, [[Editor - Design]] § *Asset editing as built*).
 - **Moving files** by dropping them on a folder or a tree node.
 
 ## The reload
@@ -973,5 +976,5 @@ rejects, and it wrote zero UVs where TEMesh v2 writes no stream. The last fix ow
 - v1's merge baked every material into one atlas and never worked; the per-slot merge avoids it.
 - `engine/core/include/TechEngine/core/components/MeshRenderer.hpp:13-40`: the renderer holds its mesh
   and one `MaterialSlot` per mesh slot.
-- `apps/editor/src/ui/panels/InspectorPanel.cpp:265-277`: the inspector draws the slot list's walked
+- `apps/editor/src/ui/panels/InspectorPanel.cpp:329-341`: the inspector draws the slot list's walked
   fields as one row per slot.

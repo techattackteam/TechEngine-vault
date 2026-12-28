@@ -131,7 +131,7 @@ groups are kept, because they show where future work will land.
 - #prio/low · **`FileAccess::move` cannot cross a filesystem boundary**:
   `std::filesystem::rename` fails with `cross_device_link` when two mounts on one alias sit on
   different drives, and `move` surfaces that as the generic `IoError`
-  (`engine/platform/src/files/FileAccess.cpp:262`). The alternative is falling back to
+  (`engine/platform/src/files/FileAccess.cpp:328`). The alternative is falling back to
   copy-then-remove, which is not atomic and needs its own decision about a partial copy. Left
   undecided at S5-T3. No test covers it. **The comment this entry credited does not exist:**
   it was filed saying `move` carries "a comment saying so", and `cross_device`, `cross-device`
@@ -143,7 +143,7 @@ groups are kept, because they show where future work will land.
 
 - #prio/medium · **`FileAccess::remove` resolves a must-exist path through `resolveForCreate`**:
   `remove` takes the highest-priority mount for the alias and never probes
-  (`engine/platform/src/files/FileAccess.cpp:190`), so a file held only by a lower-priority
+  (`engine/platform/src/files/FileAccess.cpp:272`), so a file held only by a lower-priority
   mount in an overlay comes back `NotFound` while `read` and `list` both find it. That is the
   same shape S5-T3's review corrected for `copy`, `move` and `rename`, whose sources moved to
   `resolveExisting`; `remove`'s argument must already exist for exactly the same reason and did
@@ -151,7 +151,7 @@ groups are kept, because they show where future work will land.
   its sources rule, so the note decides `remove` neither way. **Both readings are defensible**,
   which is why this is a decision and not a one-line change: a delete that reaches through an
   overlay into a lower and possibly read-only mount may be precisely what should not happen.
-  `copy` has an overlay case (`engine/platform/tests/files/FileAccessTests.cpp:526`) and
+  `copy` has an overlay case (`engine/platform/tests/files/FileAccessTests.cpp:879`) and
   `remove` has none. **Silent**, because `NotFound` is a legitimate answer and the caller cannot
   tell it from the resolver having taken the wrong mount. **Trigger:** the first overlay mount
   set with a delete over it, which S5-T5's editor bootstrap makes reachable, or the next edit to
@@ -240,8 +240,8 @@ groups are kept, because they show where future work will land.
 
 - #prio/medium · **A `size_t` count picks `Writer::write`'s 64-bit overload**: `size_t` is
   `std::uint64_t` on both toolchains, so `write(items.size())` writes 8 bytes where every
-  format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:44`,
-  `:48`). Each writer casts by hand, and S12-T14's first import failed on a missed cast. Found
+  format's count is a `u32` (`engine/core/include/TechEngine/core/serialization/Writer.hpp:46`,
+  `:50`). Each writer casts by hand, and S12-T14's first import failed on a missed cast. Found
   in S12-T14, Dec 1.
 
 - #prio/medium · **Classify the failures behind Scene's and `Transform`'s `bool` mutators**:
@@ -256,7 +256,7 @@ groups are kept, because they show where future work will land.
 - #prio/high · **Design the resource lifecycle and its dependency contracts**: `ResourceState`
   holds one state per entry, and three other dimensions live beside it with no contract: whether
   the dependencies an entry needs are ready (R09), whether render's copy matches the payload and
-  survives a failed replacement (R10, built by S14-T10, #306, with [[Known Issues]] D18 left), and which slot a dependency fills,
+  survives a failed replacement (R10, built by S14-T10, #306, with [[Known Issues]] D18 left to `S14-T25`), and which slot a dependency fills,
   which loaders and render each work out from field order (R12). Ownership, the acquire counts and
   the deferred release, is the fourth. Miguel, Dec 16: keep them as separate dimensions, never one
   enum, and plan it properly, because it crosses serialization, loading and rendering and may
@@ -268,20 +268,21 @@ groups are kept, because they show where future work will land.
   Left here by S13-T16, which makes a typed request refuse an asset of another type (R05): a hit
   on an entry whose type is not known yet, because only a dependency requested it, so the first
   `resolve` still stops on `TE_CHECK`; and export, which checks that a settings asset exists and
-  ships but not its type (`apps/editor/src/project/Project.cpp:322-339`).
+  ships but not its type (`apps/editor/src/project/Project.cpp:321-338`).
 
 - #prio/high · **A placement or an asset assignment does not notice a dependency that Failed**:
   a dependency that fails after its holder slips through. `publishCompletion` marks a mesh Ready
-  before its materials load (`engine/core/src/resources/ResourceCache.cpp:290`), and a material
+  before its materials load (`engine/core/src/resources/ResourceCache.cpp:294`), and a material
   that fails later leaves the mesh Ready. The editor's placement and asset assignment check only
-  their direct target after their phase (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:137-145`,
-  `InspectorCommands.cpp:201-212`), and a refused attempt keeps the dependencies it added to the
+  their direct target after their phase (`apps/editor/src/edit/scene/PlaceModelCommand.cpp:143-151`,
+  `InspectorCommands.cpp:204-210`), and a refused attempt keeps the dependencies it added to the
   scene's entry, so a retry meets the same Failed entry. The scene load checks only its direct
   references too (S14-T18, #291), so a second scene sharing such a mesh loads, where a first load
   fails on the material's error
   ([[2026-12-16 TechEngine Code and Architecture Review#R09 Payload readiness versus dependency readiness|Review R09]],
   Dec 16). **Trigger:** the first placed model or assigned asset whose own dependency fails to load, or
-  the next change to either command.
+  the next change to either command. **Fired Dec 24:** S14-T11 (#307) changed both commands,
+  and the check still covers only the direct target.
 
 - #prio/low · **Remove call-site access and ordering from `Schedule::add`**: S7-T3 moves
   declarations into `ISystem::init`, but `add<T>(DeclareAccess<…>)` and the returned
@@ -294,8 +295,8 @@ groups are kept, because they show where future work will land.
 
 - #prio/medium · **Systems cannot receive services through their constructor**:
   `Schedule::add` requires `std::default_initializable<T>` and builds the instance with
-  `std::make_unique<T>()` (`engine/core/include/TechEngine/core/systems/Schedule.hpp:55`,
-  `:74`), and `ISystem::init` receives only the registration. ADR-006 §4 and ADR-022
+  `std::make_unique<T>()` (`engine/core/include/TechEngine/core/systems/Schedule.hpp:57`,
+  `:76`), and `ISystem::init` receives only the registration. ADR-006 §4 and ADR-022
   *Decision* both name constructor injection as the way services reach systems, so the only
   path left is `SimulationContext::engine` during `tick`, which hands every system the whole
   context. A system that needs a service at startup, such as a physics system creating its
@@ -324,7 +325,7 @@ groups are kept, because they show where future work will land.
 
 - #prio/low · **Should `SerialExecutor` borrow the graph instead of copying it?**: its
   constructor copies each `TaskGraphNode`'s access mask and system pointer into its own node,
-  then drops the graph (`engine/core/src/systems/SerialExecutor.cpp:29`). Only per-node runtime
+  then drops the graph (`engine/core/src/systems/SerialExecutor.cpp:19-25`). Only per-node runtime
   state, such as the command buffer, has to live in the executor; the parallel executor needs
   that split, but not the copy. Borrowing a `const TaskGraph*`, as it already borrows systems
   from the schedule, would remove the duplicate `ScheduleAccess` and handler copies. Analyse
@@ -350,8 +351,9 @@ groups are kept, because they show where future work will land.
   (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:51` at `e59d77c`). **Re-armed Oct 24:**
   not picked for Sprint 09; the trigger is now the next change to `registerComponent`'s
   signature. **Kept 2026-12-08.** **Fired Dec 17:** S13-T14 (#282) added a flag overload,
-  `registerComponent<T, &T::flag>(tag)`, and both overloads still take the tag
-  (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:58`, `:80`).
+  `registerComponent<T, &T::flag>(tag)`, and S14-T17 (#290, Dec 20) a third overload with an order
+  function. All three still take the tag
+  (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:61`, `:83`, `:93`).
 
 - #prio/low · **Intra-system chunking for heavy systems**: parallelize a system's entity
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
@@ -514,9 +516,6 @@ groups are kept, because they show where future work will land.
   script, averaging 16 jittered frames made it much steadier, but about two thirds of its pixels
   still stood out.
   **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
-- #prio/medium · **The GL device reports a failed creation**: the fix for [[Known Issues]] D18 is
-  decided and written there, about one 🟡 Light to 🟠 Moderate card. **Trigger:** Sprint 15's cut
-  (`S14-D3`).
 - #prio/medium · **The depth pre-pass is decided but has no card**: ADR-028 §5 puts it in E2's frame
   and the frame draws without one, while the [[Roadmap]] lists it in R2, for E3. E2b may want it
   first: it rejects hidden pixels before the lighting of hundreds of lights runs, and it can show
@@ -562,7 +561,7 @@ groups are kept, because they show where future work will land.
 - #prio/low · **No test can make the render thread fail**: `Client` has no way to fail on
   purpose, so `ClientApp`'s failure handling has no test. That covers the stop it requests from
   the render thread, the stop in `mainThreadUpdate()` when `failed()` is set, and the throw in
-  `shutdown()` (`apps/clientapp/src/ClientApp.cpp:16-18`, `:52-54`, `:67-69`, S8-T19, #151).
+  `shutdown()` (`apps/clientapp/src/ClientApp.cpp:26-28`, `:132-134`, `:155-157`, S8-T19, #151).
   They were untested before the move too. **Trigger:** the next change to how `Client` reports
   a render failure, or to `ClientApp`'s handling of it.
 - #prio/low · **No test reads back what `GeometryBuffers::place` writes**: S11-T7's tests are
@@ -572,7 +571,7 @@ groups are kept, because they show where future work will land.
   `tests/support`, and the device has no `readBuffer` yet. S11-T9's frame is the first proof
   until then. **Trigger:** a wrong-looking mesh in S11-T9's frame, or the next card that needs a
   GL context in a client test. **Fired Dec 16:** S13-T13 (#278) added `[gpu]` cube cases to
-  `engine/client/tests/render/device/RenderDeviceTests.cpp:1242` and `:1334`, and S13-T1 (#267)
+  `engine/client/tests/render/device/RenderDeviceTests.cpp:1189` and `:1275`, and S13-T1 (#267)
   added GL cases too; `runOnContext` is now copied `static` into five client test files
   (listed in *Code sweep leftovers: client* below), and the device still has no
   `readBuffer`. Declined at Sprint 13's fit (Dec 11) for the second sprint.
@@ -595,7 +594,8 @@ groups are kept, because they show where future work will land.
   loader also uses, so the order still has two copies. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R12 Dependency order duplicated across CPU and GPU|Review R12]]
   (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
-  with optional dependencies.
+  with optional dependencies. **Fired Dec 24:** #308 moved the material's and the settings' lists into
+  their `collectDependencies`, and render's half did not change.
 - #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 28, 2026
   ([[2026-12-28 14-09 Auto Run]]), and carried from Dec 11 ([[2026-12-11 14-09 Auto Run]]) and Dec 3
   ([[2026-12-03 14-09 Auto Run]]). The sweeps' PRs (#250, #264, #312) fixed most of what needed no decision.
@@ -642,8 +642,8 @@ groups are kept, because they show where future work will land.
 
 - #prio/medium · **No object owns one simulation session**: `App` builds the simulation once
   per lifetime. `finalizeSimulation` returns early after its first run
-  (`engine/app/src/App.cpp:99`), `Schedule::freeze` has no inverse, the registries stay
-  frozen, and `Scene` rejects a second stream build (`engine/core/src/scene/Scene.cpp:496`).
+  (`engine/app/src/App.cpp:121`), `Schedule::freeze` has no inverse, the registries stay
+  frozen, and `Scene` rejects a second stream build (`engine/core/src/scene/Scene.cpp:585`).
   ADR-022 *Decision* requires stopping a session, destroying its executor and graph, selecting
   again and rebuilding, but no object has that lifetime: `Scene` and `Schedule` live as long
   as `App`, while the graph and executor are `unique_ptr`s built once. The `Scene` without
@@ -682,7 +682,8 @@ groups are kept, because they show where future work will land.
   Sponza's mesh on Dec 21, not seen in the engine. To check: import Khronos's `NormalTangentTest`
   (no tangents) and `NormalTangentMirrorTest` (its own) and compare how they light. If it is real,
   it becomes a bug card. **Trigger:** Bistro's import, or any model without tangents that lights
-  wrongly.
+  wrongly. **Fired Dec 15:** Bistro was created in S13-T8's windowed check (#275), before this entry
+  was filed; how its bumps light was not recorded.
 - #prio/low · **No test proves a field's value names reach its Inspector row**: `FieldCollector`
   copies `FieldLabels::options` into `FieldRow::options` and clears `labels.options`
   (`apps/editor/src/edit/fields/FieldCollector.cpp`), the rule `displayName` and `tooltip` follow.
@@ -731,11 +732,11 @@ groups are kept, because they show where future work will land.
   **Trigger:** #231 merges, or S11-T24's delete lands. **Fired by S11-T24 (#239, Nov 27):** a
   delete from the browser now leaves a project that does not export.
 - #prio/low · **A failed export can leave packs from two exports**: `Project::exportTo` replaces
-  the runtime, then writes each pack in turn (`apps/editor/src/project/Project.cpp:259`,
-  `:269-277`). If `client.tepack` fails after `common.tepack` was replaced, the folder holds the
+  the runtime, then writes each pack in turn (`apps/editor/src/project/Project.cpp:258`,
+  `:269-276`). If `client.tepack` fails after `common.tepack` was replaced, the folder holds the
   new boot record beside the old client pack. A client asset that the new record lists and the
   old pack lacks then reads as `AbsentForRole`, which loads with no warning
-  (`engine/core/src/assets/PackSource.cpp:68-77`, `engine/core/src/resources/ResourceCache.cpp:101-102`).
+  (`engine/core/src/assets/PackSource.cpp:69-77`, `engine/core/src/resources/ResourceCache.cpp:104-105`).
   The export reports its failure, and [[Resources - Design]] § *The pack source* accepts the
   reader's half for a bad bake; a mixed folder is a second way to reach it. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R04 Mixed export generations|Review R04]]
@@ -755,8 +756,8 @@ groups are kept, because they show where future work will land.
 - #prio/low · **The editor finds some fields by their position in `visit`**: the inspector and
   its commands name `Transform`'s rotation as field 3 and its scale as field 7, and
   `MeshRenderer`'s mesh as field 0 with its slots after it
-  (`apps/editor/src/ui/panels/InspectorPanel.cpp:47-52`,
-  `apps/editor/src/edit/scene/InspectorCommands.cpp:31`). A field inserted earlier in either
+  (`apps/editor/src/ui/panels/InspectorPanel.cpp:55-60`,
+  `apps/editor/src/edit/scene/InspectorCommands.cpp:32`). A field inserted earlier in either
   `visit` would make those edits change another value. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R14 Positional inspector fields|Review R14]]
   (Dec 16). **Trigger:** the next change to `Transform`'s or `MeshRenderer`'s `visit`.
@@ -770,9 +771,11 @@ groups are kept, because they show where future work will land.
   clears the nav id when `EndMultiSelect` returns a lone clear, which a click on empty space
   does. A box drag that starts in empty space reports its clear from `BeginMultiSelect` on the
   next frame instead, so a box that selects nothing leaves the outline on the last tile clicked,
-  and that tile still looks selected (`AssetBrowserPanel.cpp:261-267`). Found while fixing D15,
+  and that tile still looks selected (`AssetBrowserPanel.cpp:297-303`). Found while fixing D15,
   not seen in a window. **Trigger:** the next card that changes the grid's selection. S11-T24
-  (#239) touched only the tile menu and a dialog, so it did not fix this.
+  (#239) touched only the tile menu and a dialog, so it did not fix this. **Fired Dec 24:** S14-T12
+  (#308) made a selection wait for the mouse release and go to the Inspector, and left the outline's
+  check as it was.
 - #prio/low · **The asset browser redoes its layout work every frame**: since S11-T20 (#227, Nov
   21), each visible tile wraps its name by measuring the text again and again
   (`AssetBrowserPanel::wrapLabel`), and each drawn tree node scans the whole listing for its
@@ -791,12 +794,14 @@ groups are kept, because they show where future work will land.
   position, and `ReparentEntityCommand` passing it through for a reorder and a move to the root
   ([[Editor - Design]] § *The hierarchy panel*). Miguel kept it out of S10-B2 on Nov 10.
   **Trigger:** Miguel wants to order roots in the editor, or the next card on the hierarchy panel.
+  **Fired Dec 20:** S14-T17 (#290) changed the panel's drag, and a drop at the root still gets
+  position 0.
 - #prio/high · **Design the editor operation lifecycle**: four editor operations hold state
   across threads with no one owner of it. A close can stop while an accepted edit is still queued
   or unpublished (R02). A task's entry outlives its job, and its toast's timer ties the two
   together (R06). A create reports *Done* even when its refresh is refused, and its files stay
-  unlisted until the next refresh (R07; `apps/editor/src/edit/assets/ImportModelCommand.cpp:55-59`,
-  `ImportSkyCommand.cpp:43-47`). A refused command
+  unlisted until the next refresh (R07; `apps/editor/src/edit/assets/ImportModelCommand.cpp:61-65`,
+  `ImportSkyCommand.cpp:49-53`). A refused command
   leaves its panel waiting for an answer that never comes (R08). Miguel grouped them on Dec 16
   as one design topic, a small design with no ADR expected. A close and a task get an explicit
   state each; an import gets one only if its middle states can be observed, cancelled or resumed
@@ -838,13 +843,6 @@ groups are kept, because they show where future work will land.
 - #prio/medium · **Project launcher UI**: list, open and create projects inside the
   editor executable. [[Project - Design]] records the placement and open storage choice.
   **Trigger:** T5 packaging ([[Editor - Brief]], 2026-10-25).
-- #prio/low · **Reopen the scene the editor had open last.** Per-user state, not
-  `project.toml`: the `[export.<target>]` keys change only when a shipped program's first
-  scene is chosen ([[Project - Design]] § *The manifest*). Found at S8-T6 on Oct 12, 2026. Its
-  storage is [[Project - Design]] § *Open questions*' per-user settings question. **Trigger:**
-  the rung after R1 that lets the editor open another scene ([[Editor - Brief]], 2026-10-25). **Kept 2026-12-08.**
-  **Fired and built:** S14-T22 (#304) did this on Dec 23, 2026, so this entry can be deleted at the
-  next `/weekly-review`. Found by the freshness check on Dec 24 ([[2026-12-24 09-10 Auto Run]]).
 - #prio/low · **A folder picker for File → Export**: E1's export always writes to the editor's
   executable folder, because no file-dialog dependency exists ([[Resources - Design]] § *The
   export command*). A picker needs a new dependency or per-OS dialog code in `platform`, and the
@@ -879,7 +877,7 @@ groups are kept, because they show where future work will land.
   or R1 if render then waits on the simulation thread.
 - #prio/medium · **A model create encodes its textures one at a time**: a create is one job on one
   pool worker, and `MaterialImporter::write` decodes, mips and BC7-encodes each texture in turn
-  (`MaterialImporter.cpp:75-94`). Sponza's 69 textures make the create visibly slow, now that
+  (`MaterialImporter.cpp:76-95`). Sponza's 69 textures make the create visibly slow, now that
   S13-T8's toasts show it. The textures are independent, but the create cannot fan them out:
   `JobSystem::wait()` refuses on a pool worker (`JobSystem.cpp:80`), and a worker that runs other
   jobs while it waits is ADR-015's P2. Either each create runs on its own thread, which may wait,
@@ -1110,96 +1108,14 @@ groups are kept, because they show where future work will land.
   `engine/platform` code sweep on Sep 29, 2026. **Trigger:** the next edit to a file that
   has one. **Kept 2026-12-08.**
 - #prio/low · **The checker passes a citation whose line moved**: it reports a range only when it
-  falls outside the file, so a line that moved inside the file is never reported. The lane found
-  about 25 such citations in design notes and [[Known Issues]] on Dec 2 and Dec 7
-  ([[2026-12-02 09-08 Auto Run]], [[2026-12-07 09-08 Auto Run]]), and all of them were fixed at
-  `b932722` on Dec 7 ([[2026-12-07 Weekly Review]]). About 35 in this Backlog were not re-read.
-  The lasting fix is for the drift check to compare the cited text, not the range, or for notes to
-  cite a symbol instead of a line. **Trigger:** the next drift check that finds a moved citation
-  by hand.
-  **Fired Dec 8** ([[2026-12-08 09-07 Auto Run]]): these were wrong at `eda496d`, most of them moved by #257 and #258.
-  - Design notes: [[Content Pipeline - Design]] `HierarchyPanel.cpp:423` is now `:421`, and `FrameRenderer.cpp:242-244`
-    is now `:260-262`; [[B3 - Build & Testing Notes]] `RuntimeAppTests.cpp:547` is now `:552`.
-  - This Backlog: *base*'s poll-loop citations were refreshed in place by the Dec 8 base sweep,
-    which found the runtime loop at `RuntimeAppTests.cpp:1131`, not at `:964`; *client* `FrameRendererTests.cpp:115`
-    and `:168` are now `:121` and `:175`, and `FrameRenderer.cpp:172` and `:261` are now `:182` and
-    `:320`.
-  - *Code sweep leftovers: apps*: `SceneViewPanelTests.cpp:41` is now `:45`,
-    `PreviewDeleteCommandTests.cpp:115` is now `:108`, `DeleteTestProject.hpp:206`, `:226` and `:190`
-    are now `:214`, `:234` and `:198`, `ShaderImporterTests.cpp:835` is now `:831`, and
-    `RuntimeAppTests.cpp:890` is now `:891`. Its stall-loop citation `RuntimeAppTests.cpp:937` points at
-    no loop; the runtime's stall probe starts at `:1089`.
-  **Fired Dec 10** ([[2026-12-10 09-07 Auto Run]]): checked against #259 and #260.
-  [[Content Pipeline - Design]] `EditorApp.cpp:572` is now `:577`, moved by #260. [[Editor - Design]]
-  § *Multi-select* cites the payload at `HierarchyPanel.cpp:22`; it is `:21` now and was `:20` at
-  `b932722`, so that one predates both commits.
-  **Fired Dec 23** ([[2026-12-23 09-09 Auto Run]]): #284 to #302 changed what many older citations
-  point at, and the report counts them by kind of note. One is past the end of its file: [[Renderer - Design]]
-  § *Uploads: dropping a copy* cites `GlRenderDevice.cpp:672` for the fence check, which is at `:572`.
-  **Fired Dec 24** ([[2026-12-24 09-10 Auto Run]]): #303 to #306 moved these in design notes.
-  - [[Cinematics - Design]]: `Camera.hpp:26` and `:30` are now `:46` and `:49`.
-  - [[Editor - Design]]: `DeleteAssetsCommand.cpp:48` is now `:55`, `Project.hpp:30` is now `:32`, and
-    `EditorApp.cpp:212` and `:303` are now `:236` and `:317`.
-  - [[Content Pipeline - Design]]: `EditorApp.cpp:572`, listed above as `:577`, is now `:677`.
-  **Fired Dec 25** ([[2026-12-25 09-10 Auto Run]]): #307 to #310 moved more lines. These are at
-  `7ddeb618`, and they replace the older numbers above for the same citations.
-  - [[Editor - Design]]: `GpuCopies.cpp:207` and `:251` are now `:211` and `:262`, and `EditorApp.cpp:212`
-    and `:303` are now `:261` and `:346`.
-  - [[Content Pipeline - Design]]: `EditorApp.cpp:572` is now `:706`, `PlaceModelCommand.cpp:37` is `:38`,
-    `HierarchyPanel.cpp:423` is `:442`, `InspectorPanel.cpp:265-277` is `:340-349`,
-    `AssetBrowserPanel.cpp:270` and `:261-267` are `:296` and `:299-303`, and `EditorSnapshot.cpp:231`,
-    `:268` and `:292` are `:292`, `:329` and `:353`.
-  - [[Renderer - Design]]: the fence check cited at `GlRenderDevice.cpp:672` is at `:602`. The file is now
-    longer than 672 lines, so the checker no longer reports this one, and it is still wrong.
-  - [[Known Issues]]: `SaveSceneCommand.cpp:26-27` is now `:52-53`, and `EditorApp.cpp:165-169` is now
-    `:192-199`.
-  **Fired Dec 28** ([[2026-12-28 09-10 Auto Run]]): #311 moved lines in `Scene.cpp`. These were already
-  wrong before it, and the numbers are at `04e6d697`.
-  - [[Events - Design]]: `Scene.cpp:602` (the publish check) is now `:617-622`, `Scene.cpp:610` (the barrier
-    check) is now `:625-630`, `Scene.hpp:139` (`publish`) is now `:165`, and `App.cpp:113` (App constructs
-    its Scene) is now `:37`.
-  - This Backlog, *No object owns one simulation session*: `Scene.cpp:496` (the second stream build) is
-    now `:585`.
-- #prio/low · **Seven design notes describe code that has moved on**: Found by the freshness check on
-  Dec 23, 2026 ([[2026-12-23 09-09 Auto Run]]), at engine `f72604ea`, when it named five notes. The
-  check on Dec 24 ([[2026-12-24 09-10 Auto Run]]), at `78e2fb22`, added three items, and the check on
-  Dec 25 ([[2026-12-25 09-10 Auto Run]]), at `7ddeb618`, added the last four. The design is right in
-  each; only the description is old. **Trigger:** the next `/weekly-review` (Dec 26-27), or the next
-  edit of the section.
-  - [[Window - Design]] § *Decided*, *A window with no context*: it says the default stays `Native`
-    until the null device's card has `Client::start` pass the choice. S13-T6 (#286) did that
-    (`engine/client/src/Client.cpp:34`).
-  - [[Lighting - Design]] § *The image as built*: `ViewTargets::resizeWindowTarget` is now
-    `updateWindowTarget`, which also takes the anti-aliasing setting (S14-T15, #298).
-  - [[Renderer - Design]] § *Decided*, *The material file*, and § *The material file*: they say
-    `MATERIAL_KIND` is version 1 and that the emissive texture comes last. It is version 2, and
-    `specular` comes last (#268, Dec 12), as [[Lighting - Design]] already says.
-  - [[Renderer - Design]] § *The shape and grid passes as built*: the shape pass now has a second,
-    see-through triangle pipeline (S14-T3, #288). § *The frame packet*'s table lacks the camera path
-    lists. Only [[Cinematics - Design]] has both.
-  - [[Renderer - Design]] § *Build notes*, *One main camera per scene*: a tie is settled by the tree-order
-    walk, not through `getChildren` (S14-T9, #294).
-  - [[Resources - Design]] § *Reference fields* (*The editor's load as built*) and [[Editor - Design]]
-    § *Decided*, *A created startup scene is loaded back*: both still give the created scene a
-    triangle, which S14-T20 (#293) removed.
-  - [[Project - Design]] § *Settings in the manifest*: it says the ids are parsed by one private
-    `Project::parseResourceId`. S14-T22 (#304) moved it to a free function in
-    `apps/editor/src/project/ResourceIdText.hpp`, which `RememberedScenes` also calls.
-  - [[Project - Design]] § *Open questions*, *Where per-user settings live*: it names only
-    `layout.ini`. The last opened scene and each scene's camera are in `editorSettings/scenes.toml`
-    since S14-T22 (#304), and § *The manifest* still sends the reader to this question for them.
-  - [[Content Pipeline - Design]] § *Deleting an asset*, *Refused*: the list lacks the startup scene
-    and a folder that holds it (`DeletesStartupScene`, S14-T21, #303). Only [[Editor - Design]] has it.
-  - [[Content Pipeline - Design]] § *The browser panel*: it says the selection belongs to main and is
-    not a command. Since S14-T12 (#308) the panel also sends the selected assets through
-    `SelectAssetsCommand`, and selecting an entity clears the browser's selection.
-  - [[Editor - Design]] § *The editor snapshot*: the list of what the snapshot holds lacks the
-    selected assets, the inspected asset's row and the unsaved-assets flag (S14-T12, #308).
-  - [[Resources - Design]] § *Settings assets*: it says a settings asset is edited in the inspector
-    once the asset edit path exists. S14-T12 (#308) built that.
-  - [[Renderer - Design]] § *The renderer's settings asset as built*: it gives `.terenderer` as
-    version 4 with four shaders and a tonemap. It is version 8, with nine shaders, the tonemap and the
-    anti-aliasing. This was already old before #307.
+  falls outside the file, so a line that moved inside the file is never reported. Every weekly
+  drift check since Dec 2 has found such citations by hand. The [[2026-12-28 Weekly Review]] fixed
+  all of them in the design notes, [[Known Issues]] and this file's single entries, at `9cf35784`;
+  the *Code sweep leftovers* lists are refreshed by their own sweep. That review compared the text a
+  citation pointed at when it was written (from the vault's `git blame` date) with the text there now,
+  with a throwaway script that took seconds. The lasting fix is to build that comparison into
+  `tools/check-vault-citations.py`, or for notes to cite a symbol instead of a line.
+  **Trigger:** the next change to the checker, or a light slot.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
   `catch_discover_tests` hides that by giving every Catch2 case its own process. Two
@@ -1247,8 +1163,8 @@ groups are kept, because they show where future work will land.
   **Fired Nov 5:** the lane swept `RenderThreadTests.cpp` (#185) and `AppTests.cpp` (#191) and
   kept every name, commas included: `engine/client/tests/render/RenderThreadTests.cpp:92` and
   `engine/app/tests/AppTests.cpp:243`, `:721` and `:1026` at `e59d77c`. At `a4c65ce` the same two
-  files hold six comma names: `RenderThreadTests.cpp:96`, `:186` and `AppTests.cpp:243`, `:726`,
-  `:1035`, `:1292`, all six unchanged at `b932722`. **Fired again Dec 24 (S14-T24, #310):**
+  files hold six comma names: `RenderThreadTests.cpp:132`, `:212` and `AppTests.cpp:243`, `:726`,
+  `:1035`, `:1292` (lines at `9cf35784`). **Fired again Dec 24 (S14-T24, #310):**
   CLion's *Rerun Failed Tests* ran two of the six failing editor tests, and the four it left out
   are the ones with a comma. That card added more such names.
 ## Ideas (unsorted)

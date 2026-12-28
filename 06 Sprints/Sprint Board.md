@@ -23,6 +23,8 @@ kanban-plugin: board
 
 ## Story D: Lighting, renderer and scene polish
 
+- [ ] **S14-T25** · The GL device reports a failed creation · P2 · 🟠 Moderate · 2-3h
+
 
 
 ## Story E: Prepare Sprint 15

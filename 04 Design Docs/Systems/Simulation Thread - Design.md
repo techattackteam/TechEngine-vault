@@ -244,7 +244,7 @@ session is an ADR-022 simulation session. E1 builds stopped only, and Play comes
 between commands and runs each editor load command as a loading phase ([[ADR-024 - Resources (64-bit ids, value handles, async loads)]] §4). Since S9-T12 (#163),
 an accepted command wakes the loop, which applies the batch at the top of each pass, never
 inside a tick. Since S9-T13 (#166), an App whose `simulationTicks()` is false has no tick
-deadline and waits in `waitForCommands()` (`engine/app/src/SimulationThread.cpp:201-230`);
+deadline and waits in `waitForCommands()` (`engine/app/src/SimulationThread.cpp:201-240`);
 the mechanism is in [[Editor - Design]] § *Commands and the idle simulation*.
 
 Optional work hooks have empty defaults. A headless default main waits on stop/completion;

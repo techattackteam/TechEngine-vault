@@ -189,7 +189,7 @@ side holds the lock during simulation work or drawing.
 
 On a newer tick in the same timeline, old current becomes previous and the received packet
 becomes current. On the same tick, a newer sequence replaces current in place, which is how an
-edit reaches render without a tick (`engine/client/src/render/PacketHistory.cpp:33`). Anything
+edit reaches render without a tick (`engine/client/src/render/PacketHistory.cpp:37`). Anything
 older is dropped. A new timeline clears the pair; stale generations are ignored.
 
 Let A and B be the last two acquired compatible packets, with boundary times tA < tB.

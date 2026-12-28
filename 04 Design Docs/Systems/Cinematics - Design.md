@@ -56,15 +56,15 @@ ImGuizmo, and `SceneAsset` work with no custom gizmo plumbing.
 ## Data model and components
 
 Both components live in `engine/core/include/TechEngine/core/components/` and are registered in
-both `EditorApp` and `RuntimeApp` (`RuntimeApp.cpp:47-55`). `SceneAsset` already serializes and
-remaps `Entity` references through `ReferenceVisitor` (`SceneAsset.cpp:54-83`,
+both `EditorApp` and `RuntimeApp` (`RuntimeApp.cpp:52-63`). `SceneAsset` already serializes and
+remaps `Entity` references through `ReferenceVisitor` (`SceneAsset.cpp:50-79`,
 `ReferenceVisitor.hpp:44-48`), so no scene format redesign is required.
 
 ### `CameraPath` (`TechEngine::CameraPath`)
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `active` | `bool` | `true` | Marks the path the runtime plays; resolved via `ComponentFlag` (`ComponentFlag.hpp:13-47`). |
+| `active` | `bool` | `true` | Marks the path the runtime plays; resolved via `ComponentFlag` (`ComponentFlag.hpp:14-59`). |
 | `loop` | `bool` | `false` | Wraps time back to key 0 after the last key instead of stopping on the last frame. |
 | `keepHorizonLevel` | `bool` | `true` | Keeps world up vertical during rotation interpolation so Slerp never tilts the horizon unless turned off for banked shots. |
 | `camera` | `Entity` | invalid | Optional target camera entity; when invalid, drives the scene's active main `Camera`. |
@@ -77,8 +77,8 @@ remaps `Entity` references through `ReferenceVisitor` (`SceneAsset.cpp:54-83`,
 | `interpolation` | `CameraPathInterpolation` (`uint8_t`) | `Smooth` | Segment mode from this key to the next: `Smooth`, `Linear`, or `Step`. |
 | `speedUp` | `float` | `0.0f` | Part of the time to the next key spent speeding up from rest, `[0, 1]`. |
 | `slowDown` | `float` | `0.0f` | Part of the time to the next key spent slowing down to rest, `[0, 1]`. |
-| `verticalFieldOfView` | `float` | `60.0f` | Keyed camera vertical FOV in degrees, clamped to `[1.0, 179.0]` (`Camera.hpp:26`). |
-| `exposure` | `float` | `0.0f` | Keyed EV100 exposure, clamped to `[-10.0, 20.0]` (`Camera.hpp:30`). |
+| `verticalFieldOfView` | `float` | `60.0f` | Keyed camera vertical FOV in degrees, clamped to `[1.0, 179.0]` (`Camera.hpp:46`). |
+| `exposure` | `float` | `0.0f` | Keyed EV100 exposure, clamped to `[-10.0, 20.0]` (`Camera.hpp:49`). |
 | `lookAtTarget` | `Entity` | invalid | Optional entity whose world position overrides key rotation when valid. |
 
 A path collects its direct children that carry both `Transform` and `CameraPathKey`, sorts them
@@ -214,7 +214,7 @@ from the *Window* menu (alongside *Background Tasks*):
   current time), **Capture from Scene Camera** (creates a new key at current time by copying
   the scene view `FlyCamera`'s full parameters: world position, world rotation,
   `verticalFieldOfView`, and `exposure` from `FlyCamera::getWorld()` and
-  `FlyCamera::getSettings()`, `FlyCamera.hpp:77-79`), **Update from Scene Camera** (overwrites
+  `FlyCamera::getSettings()`, `FlyCamera.hpp:89-93`), **Update from Scene Camera** (overwrites
   the selected key with `FlyCamera`'s current parameters), **Jump Scene Camera to Key**
   (moves `FlyCamera` to the selected key's pose, FOV, and exposure—also triggered by
   double-clicking a key marker—via a `FlyCamera::setPose` helper using the yaw/pitch extraction
@@ -257,18 +257,18 @@ Path lines plug into `Visualizers` (`Visualizers.cpp:26-49`), so they draw only 
 that asks for shapes, which is the scene view, and never in the game view or the runtime. As
 built by S14-T3 (#288, Dec 19):
 - **Extraction samples the line.** `FrameExtraction::extractCameraPaths`
-  (`FrameExtraction.cpp:143-211`) writes one `PacketCameraPath` per `CameraPath` entity, with
+  (`FrameExtraction.cpp:143-205`) writes one `PacketCameraPath` per `CameraPath` entity, with
   ranges into `cameraPathKeys` (each key's entity, and a world turned by `getKeyRotation`) and
   `cameraPathPoints`. The points start on the first key. A segment the evaluator
   `breaksAfter` adds one cut point on the next key, a `Linear` segment adds the next key, and a
   `Smooth` segment adds 16 evaluated points ending on it.
-- **Lines:** `Visualizers::addCameraPath` (`Visualizers.cpp:95-114`) draws a solid line into
+- **Lines:** `Visualizers::addCameraPath` (`Visualizers.cpp:96-115`) draws a solid line into
   each point and a dashed line into a cut point (0.25 m dashes and gaps, at least two dashes),
   in the path colour, brighter when the path or any of its keys is selected.
 - **Key markers:** a 0.4 m camera shape with a small roll triangle on top, in the selected-key
   colour when that key is selected, plus a 0.08 m cube at 35% opacity on the key's position. The
   cube is triangles, drawn after the lines by the shape pass's second, alpha-blended pipeline
-  (`FrameRenderer.cpp:511-517`, `:631-636`).
+  (`FrameRenderer.cpp:528-534`, `:652-657`).
 - **Preview marker:** the previewed camera's own frustum, in the preview colour whether it is
   selected or not (§ *Non-dirtying preview override*).
 
@@ -377,18 +377,18 @@ has capacity (target: Sprint 14 or 15). Every card fits one 2–6h session.
 
 ## References
 
-- Components and one-active helper: `engine/core/include/TechEngine/core/components/Camera.hpp:13-37`,
-  `engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:13-47`.
-- Entity reference serialization: `engine/core/src/scene/SceneAsset.cpp:54-83`,
+- Components and one-active helper: `engine/core/include/TechEngine/core/components/Camera.hpp:20-60`,
+  `engine/core/include/TechEngine/core/scene/ComponentFlag.hpp:14-59`.
+- Entity reference serialization: `engine/core/src/scene/SceneAsset.cpp:50-79`,
   `engine/core/include/TechEngine/core/serialization/ReferenceVisitor.hpp:14-60`.
 - Inspector entity field kind and scene camera:
-  `apps/editor/src/edit/fields/FieldValue.hpp:12-16`,
-  `apps/editor/src/edit/camera/FlyCamera.hpp:31-80`,
+  `apps/editor/src/edit/fields/FieldValue.hpp:12-18`,
+  `apps/editor/src/edit/camera/FlyCamera.hpp:35-143`,
   `apps/editor/src/edit/camera/FlyCamera.cpp:44-47`.
 - Extraction, camera interpolation, and visualizers:
   `engine/client/include/TechEngine/client/render/FramePacket.hpp:22-95`,
   `engine/client/src/render/FrameExtraction.cpp:22-76`,
-  `engine/client/src/render/PacketHistory.cpp:104-135`,
-  `engine/client/src/render/Visualizers.hpp:38-79`,
+  `engine/client/src/render/PacketHistory.cpp:109-150`,
+  `engine/client/src/render/Visualizers.hpp:39-80`,
   `engine/client/src/render/Visualizers.cpp:26-49`.
-- Runtime registration: `apps/runtime/src/RuntimeApp.cpp:47-63`.
+- Runtime registration: `apps/runtime/src/RuntimeApp.cpp:52-73`.
