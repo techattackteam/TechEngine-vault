@@ -457,10 +457,10 @@ groups are kept, because they show where future work will land.
     `setParent(child, parent, scene.getChildren(parent).size())`, which builds the child vector
     only to count it: `apps/editor/src/edit/scene/PlaceModelCommand.cpp:164` and
     `CameraPathCommands.cpp:50`, `apps/editor/tests/edit/session/EditTestScene.hpp:127`,
-    `apps/editor/tests/edit/scene/CameraPathCommandsTests.cpp:113` and
-    `engine/client/tests/render/FrameExtractionTests.cpp:89`. Since S14-T9 (#294) `Scene::getChildCount`
+    and `apps/editor/tests/edit/scene/CameraPathCommandsTests.cpp:113`. Since S14-T9 (#294) `Scene::getChildCount`
     exists, so each call becomes `scene.getChildCount(parent)` with no new symbol: a mechanical fix for
-    the `client` and `apps` sweeps. One allocation per call. #311 fixed the copies in `core`'s tests.
+    the `apps` sweep. One allocation per call. #311 fixed the copies in `core`'s tests, and #312 the one
+    in `client`'s.
   - Test setup inside one file: `ArchetypeTests`, `ArchetypeStorageTests` and `QueryTests` repeat
     the registry and `ArchetypeStorage` setup in about 27 cases (a fixture per file, 60-80 lines;
     the local components differ per case). `DedicatedThreadTests` repeats its gated entry lambda six
@@ -574,8 +574,7 @@ groups are kept, because they show where future work will land.
   GL context in a client test. **Fired Dec 16:** S13-T13 (#278) added `[gpu]` cube cases to
   `engine/client/tests/render/device/RenderDeviceTests.cpp:1242` and `:1334`, and S13-T1 (#267)
   added GL cases too; `runOnContext` is now copied `static` into five client test files
-  (`RenderDeviceTests.cpp:105`, `GpuCopiesTests.cpp:92`, `FrameRendererTests.cpp:152`,
-  `MaterialBufferTests.cpp:28`, `ViewTargetsTests.cpp:61`), and the device still has no
+  (listed in *Code sweep leftovers: client* below), and the device still has no
   `readBuffer`. Declined at Sprint 13's fit (Dec 11) for the second sprint.
 - #prio/medium · **Blended draws are not sorted**: S11-T9 draws the three blended buckets last,
   in the order of its grouping key ([[Renderer - Design]] § *Decided*, *How blended materials
@@ -589,7 +588,7 @@ groups are kept, because they show where future work will land.
   a mesh and the renderer settings list their dependencies in field order and skip the empty
   ones (`engine/core/src/material/Material.cpp:110`, `mesh/Mesh.cpp:175`,
   `renderer/RendererSettings.cpp:103`). `GpuCopies` works out which slot is which by walking the
-  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:309`, `:371`, `:389`).
+  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:311`, `:362`, `:381`).
   Reordering one side alone would swap bindings with the count unchanged, and nothing would
   fail. No swap exists today. A caller of `ResourceCache::replace` passes the same order too, and
   since S14-T12 (#308) the editor takes it from the asset's own `collectDependencies`, which the
@@ -597,32 +596,42 @@ groups are kept, because they show where future work will land.
   [[2026-12-16 TechEngine Code and Architecture Review#R12 Dependency order duplicated across CPU and GPU|Review R12]]
   (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
   with optional dependencies.
-- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 11, 2026
-  ([[2026-12-11 14-09 Auto Run]]), and carried from Dec 3 ([[2026-12-03 14-09 Auto Run]]). The
-  sweep's PRs (#250, #264) fixed what needed no decision. These need a new test header, a change to
-  the device's surface, a `[gpu]` case the lane cannot run, or a file Miguel is changing.
-  - `GlRenderDevice` writes the topology-to-GL-mode ternary three times
-    (`engine/client/src/render/device/GlRenderDevice.cpp:614`, `:625`, `:638`) and the texture
-    teardown (non-resident, then delete) twice (`:193-196`, `:738-741`). Two private members would
-    hold them, about 6 lines. Skipped on Dec 11 only because Miguel's `TE_CHECK` message rename
-    (`RenderDevice::` to `GlRenderDevice::`) sits unlanded in the same file. Take it once that lands.
+- #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 28, 2026
+  ([[2026-12-28 14-09 Auto Run]]), and carried from Dec 11 ([[2026-12-11 14-09 Auto Run]]) and Dec 3
+  ([[2026-12-03 14-09 Auto Run]]). The sweeps' PRs (#250, #264, #312) fixed most of what needed no decision.
+  What is left needs a new test header or a change to the device's surface, or reshapes code that works.
+  Together the items would remove about 200 lines. Line numbers are against the branch of #312.
   - Three test files stamp a packet's tick, time, fixed step and timeline by hand:
     `stamp` (`engine/client/tests/render/FramePacketPoolTests.cpp:25`) and two `packetAt`
-    (`PacketMailboxTests.cpp:23`, `PacketHistoryTests.cpp:28`). One test header, about 12 lines.
-  - `runOnContext` is copied in five test files: `engine/client/tests/render/device/RenderDeviceTests.cpp:104`,
-    `FrameRendererTests.cpp:122`, `GpuCopiesTests.cpp:91`, `MaterialBufferTests.cpp:28` and
-    `ViewTargetsTests.cpp:59`. `uploadOf` is copied in `GpuCopiesTests.cpp:78` and
-    `FrameRendererTests.cpp:176`. The *No test reads back what `GeometryBuffers::place` writes*
-    entry above already moves `runOnContext` to `tests/support`. About 70 lines.
-  - 17 of the 19 `RenderDeviceTests` cases open the same window in four lines, up from 12. A local
-    fixture, as `RenderThreadTests` has, saves about 50 lines. They are `[gpu]` cases, so the lane
-    cannot run the change.
-  - Seven places repeat "destroy if valid, then reset the handle": `FrameRenderer::destroyPrograms`,
-    `destroyStream` and `destroyPassProgram` (`engine/client/src/render/FrameRenderer.cpp:229`, `:320`, `:387`),
+    (`PacketMailboxTests.cpp:23`, `PacketHistoryTests.cpp:36`). One test header, about 12 lines.
+  - `runOnContext` is copied in five test files: `engine/client/tests/render/device/RenderDeviceTests.cpp:106`,
+    `FrameRendererTests.cpp:154`, `GpuCopiesTests.cpp:99`, `MaterialBufferTests.cpp:30` and
+    `ViewTargetsTests.cpp:69`. Since #312 the first one also opens the window and requires that GL loaded,
+    which is the shape to share. `uploadOf` is copied in `GpuCopiesTests.cpp:86` and
+    `FrameRendererTests.cpp:208`, and `requestOf` in `FrameRendererTests.cpp:326` and
+    `ViewTargetsTests.cpp:85`. The *No test reads back what `GeometryBuffers::place` writes*
+    entry above already moves `runOnContext` to `tests/support`. About 80 lines.
+  - The case at `GpuCopiesTests.cpp:157` opens its window and its device by hand, which `runWithCopies`
+    (`:762`) does for ten others; the helper has to move above it first. `runWithTargets`
+    (`ViewTargetsTests.cpp:95`) returns whether GL loaded, so nine cases check it themselves. A test-only
+    fix with no decision in it, which the Dec 28 sweep left out. About 25 lines.
+  - Nine places repeat "destroy if valid, then reset the handle": `FrameRenderer::shutdown` and
+    `destroyPrograms` (`engine/client/src/render/FrameRenderer.cpp:369`, `:436`),
+    `PassProgram::destroy` (`PassProgram.cpp:34`), `FrameStreamBuffer::destroy` (`FrameStreamBuffer.cpp:33`),
     `GeometryBuffers::destroyBlockBuffers` (`GeometryBuffers.cpp:164`), `GpuCopies::destroyTexture`
-    (`GpuCopies.cpp:165`), `MaterialBuffer::shutdown` (`MaterialBuffer.cpp:73`) and
-    `ViewTargets::destroyTarget` (`ViewTargets.cpp:130`). A device call that takes the handle by
-    reference and resets it would serve all of them; it changes the device's surface. About 30 lines.
+    (`GpuCopies.cpp:161`), `MaterialBuffer::shutdown` (`MaterialBuffer.cpp:72`), `SkyLighting::shutdown`
+    (`SkyLighting.cpp:83`) and `ViewTargets::destroyTarget` (`ViewTargets.cpp:201`). A device call that
+    takes the handle by reference and resets it would serve all of them; it changes the device's
+    surface. About 35 lines.
+  - `DrawBucket` is an alpha mode, a double-sided flag and a mirrored flag written out as twelve names.
+    `DrawList::selectBucket` (`engine/client/src/render/DrawList.cpp:66`) builds the name with two
+    switches, and `FrameRenderer::describePipeline` (`FrameRenderer.cpp:626-631`) takes it apart again with
+    four long `||` chains. Keeping the three values, and computing the index from them, needs neither.
+    The enumerator order is the draw order, so the index has to keep it. About 25 lines. Found Dec 28.
+  - The renderer settings' nine shader slots are written out one by one in `GpuCopy`
+    (`engine/client/src/render/GpuCopies.hpp:61`), in `uploadRendererSettings` and in its comparison with
+    the stored copy (`GpuCopies.cpp:322`, `:332`). A small struct of slots with a defaulted `operator==`
+    replaces the comparison, and a new shader could no longer be left out of it. About 5 lines. Found Dec 28.
 
 ## app
 
