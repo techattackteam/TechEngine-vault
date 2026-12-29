@@ -420,9 +420,9 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 
 ### Story E: Prepare Sprint 15 (standing)
 
-- [ ] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 15's goal and draft cut into this sprint note. Runs in week
-  2, Tuesday to Thursday: planned for **Tue Dec 29**, because Dec 31 is New Year's Eve.
+  2, Tuesday to Thursday: planned for **Tue Dec 29**, because Dec 31 is New Year's Eve. Closed Dec 29.
 - [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 15's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal
@@ -430,6 +430,112 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
   took nor declined, Known Issues that touch a card, `done:` clauses with no referent, and
   candidate 🤖 Claude features. It decides nothing. **Not before `S14-D3` is in Done**: a fire
   before that leaves it in To Do.
+
+#### Sprint 15's cut
+
+Drafts for `/sprint-plan`, which gives them `S15-` IDs and fits them. S14-D3 cut them on Dec 29 with
+Miguel, against engine `8c45677e`.
+
+- **Proposed goal:** close **E2** on its internal demo, and decide **E2b**'s design so that its build
+  starts in the same sprint. It is the end of one [[Roadmap]] goal and the start of the next.
+- **First Design card:** draft 1 (TAA), then draft 6 (E2b). Each one cuts its own build cards when it
+  closes, so Stories B2 and C2 stay unsized until then. Miguel asked whether draft 6 is only a design:
+  this draft starts its build in Sprint 15, and `/sprint-plan` confirms how much of it fits.
+- **Decisions made here:** *E2 closes with MSAA* ([[Renderer - Design]] § *Decided*), *E2's finished
+  image* ([[Lighting - Design]] § *Decided: lights, the image and the sky*), *Mesh bounds* and *Bistro
+  stays out of the repository* ([[Content Pipeline - Design]] § *Decided*), and the export's refusal
+  of a missing reference ([[Resources - Design]] § *Decided: packs and the runtime layout*).
+- **Briefs:** none owed. **Showcase:** none, because E2 ends on an internal demo ([[Channel]]).
+- **[[Known Issues]]:** D17 may fire in draft 3, if Bistro has a normal map smaller than its ORM. D16
+  is not touched. D12 was deleted by the three-sprint rule: only two editors started from one folder
+  reach it.
+- **[[Backlog]] entries taken (4):** *Investigate: generated tangents* (draft 2, fired), *Sprint 13's
+  lighting has no before-and-after captures* (draft 5, fired by it), *Design TAA* (draft 1, fired) and
+  *Component registration still takes its tag* (draft 9, fired). Draft 6 also settles *The depth
+  pre-pass is decided but has no card*, and draft 8 fixes *The scene view's focus frames by scale*.
+
+#### Sprint 15's cut: what E2's demo still needs
+
+The inputs check against E2's row in the [[Roadmap]].
+
+| Input | State |
+|---|---|
+| Import, materials and their live edits, the sun, the sky, cut-outs, camera paths, more than one scene | Built |
+| Smooth edges | Built with MSAA. TAA is undecided, and the demo does not need it |
+| The finished image | Decided; draft 4 chooses the default curve |
+| Bistro, drawn and at 60 fps | Imported once on Dec 15, never measured; draft 3 |
+| Correct bumps on a model without tangents | Unchecked; draft 2 |
+| The captures and the recorded demo | Draft 5 |
+
+#### Sprint 15's cut: size, order and lane
+
+- **Rough count:** Miguel has 2 🟢, 2 🟠 and 3 🟡, plus the standing prep (🟠). The lane has one
+  🤖 Claude card, one 🤖 Auto card and the standing check. The unsized builds come on top: about 3-4
+  cards for TAA, and E2b's are not estimated before draft 6.
+- **Order:** 2 → 3 → 4 → 5 closes E2. 1 and 6 wait on nothing. 7 waits on nothing and comes before
+  E2b's build.
+- **If it does not fit,** the unsized builds carry to Sprint 16 first. Whether TAA's build or E2b's
+  goes first is `/sprint-plan`'s call.
+- **Lane:** enabled, with no paste owed. It cannot run `[gpu]` cases, so drafts 2 and 7 are not lane
+  cards. Drafts 8 and 9 stay off the files of Miguel's cards, except that draft 2 may change
+  `MeshImporter.cpp`, so **draft 8 waits until draft 2 is in Done**.
+
+#### Sprint 15's cut: Story A, close E2
+
+2. **T** · Check generated tangents · P1 · 🟠 Moderate · 2-3h · done: Khronos's `NormalTangentTest`
+   (no tangents) and `NormalTangentMirrorTest` (its own) are imported and light the same way, bumps as
+   bumps. If they do not, the wrong sign is fixed, a test holds the case that today's quad misses, and
+   [[Content Pipeline - Design]] § *The import's streams* says what is true. Shows itself: the
+   *Normals* view mode. *From a fired Backlog entry.*
+3. **T** · Measure Bistro · P1 · 🟡 Light · 1-2h · done: Bistro is imported into a local project that is
+   not committed, and [[Content Pipeline - Brief]] § *Numbers* holds its import time and its runtime
+   load time, from an optimized build. The frame rate at 1080p on the target PC, with MSAA 4×, is
+   recorded beside the *View* and *Final* GPU zones, for Bistro and for Sponza. A result under 60 fps
+   is recorded and goes to draft 6; this card does not optimize. It notes whether D17 is reached and
+   whether glass draws in the wrong order. After 2.
+4. **T** · Choose the default curve · P1 · 🟡 Light · 1h · done: the built curves are compared on Sponza
+   and Bistro in the *Renderer* panel, one is the default in code and in both `.terenderer` files, and
+   [[Lighting - Design]] § *Decided*, *The simple curves*, names it with the reason. After 3.
+5. **T** · Record E2's internal demo · P1 · 🟡 Light · 1-2h · done: an exported runtime plays a camera
+   path through Sponza and one through Bistro, both recorded, and the scene view matches the runtime.
+   The captures that Sprint 13 and Sprint 14 owe are taken as their [[Backlog]] entry lists them, or
+   dropped by name there. The [[Roadmap]] marks E2 done. After 2, 3 and 4. *From a fired Backlog entry.*
+
+#### Sprint 15's cut: Story B, TAA
+
+1. **D** · Design TAA · P1 · 🟢 Deep · 4-6h · done: every point of [[Renderer - Design]] § *Open
+   questions*, *TAA's mechanism*, is decided in that note: the jitter, the history's clamp and its
+   resets, and what is drawn after the resolve. The motion sources that § *TAA: where motion comes
+   from* read as excerpts are read in full first. Its build cards are cut as **Story B2**.
+   *From a fired Backlog entry.*
+
+#### Sprint 15's cut: Story C, open E2b
+
+6. **D** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h · done:
+   [[Renderer - Design]] decides the six points that [[Renderer - Clustered Shading Report]] leaves,
+   whether the depth pre-pass comes with E2b and so moves in the [[Roadmap]], and how instances are
+   culled per view, because today every view draws one shared draw list. It also decides how a compute
+   shader becomes an asset: a `.teshader` holds a vertex and a fragment stage only
+   (`engine/core/include/TechEngine/core/shader/Shader.hpp:20`). Its build cards are cut as
+   **Story C2**, and the first of them start in this sprint.
+7. **T** · Compute and buffer read-back in the device · P2 · 🟠 Moderate · 2-3h · done: by ADR-028 §5 and
+   §6, `IRenderDevice` builds a compute program from GLSL source, dispatches it, issues the coarse
+   memory barrier, and reads a buffer back. Both devices enforce the same misuse checks. A `[gpu]` case
+   writes a storage buffer in compute and reads it back; the null device covers the checks headless.
+   Shows itself: a GPU zone around a dispatch. The shader asset is draft 6's.
+8. **T** · Mesh bounds, and `F` frames the real size · P2 · 🤖 Claude · 2-3h · done: `.temesh` version 3
+   stores bounds that import writes, version 2 is refused, and the 109 committed meshes are rewritten
+   with their ids kept. The scene view's focus frames the world bounds of the selected entity's subtree
+   instead of its scale. Tests: the bounds round-trip, and the focus distance for an off-centre mesh.
+   Proposed, for review: one box per slot, with the mesh's box as their union, because a draw is one
+   slot. Shows itself: none, because the focus is the visible result. **Not before draft 2 is in Done.**
+9. **T** · Component registration reads its own tag · P3 · 🤖 Auto · 1-2h · done: `registerComponent`'s
+   three overloads read `T::tag` and take no tag argument, as `registerEvent` does, a component with no
+   tag does not compile, and every caller and test component follows. No component's tag changes, so
+   scene files read as before. *From a fired Backlog entry.*
+
+**Standing cards:** *Prepare Sprint 16* (D · P1 · 🟠) and *Check Sprint 16's cut* (P · P2 · 🤖 Auto,
+report-only, not before the prep is in Done).
 
 ### Story F: More than one scene in the editor (T10, Miguel)
 
@@ -542,8 +648,8 @@ wait on nothing.
 - Standing prep: `S14-D3` (Tue Dec 29), then `S14-P1` on the next weekday fire.
 - PR load: 3 PRs in week 1 (`S14-T1`, `S14-T7`, `S14-T6`) and 2 PRs in week 2 (`S14-T9`,
   `S14-T5`), well under the ~5/week limit. Review cost is ~2h total across the two weeks.
-- **Lane status:** enabled. Still owes its prompt paste
-  ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*), so `S14-T5`, `S14-T9` and
+- **Lane status:** enabled. No prompt paste is owed since Dec 21
+  ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*). It was owed at planning, so `S14-T5`, `S14-T9` and
   `S14-P1` carry explicit *Not before* lines in their text.
 
 ## Definition of Done

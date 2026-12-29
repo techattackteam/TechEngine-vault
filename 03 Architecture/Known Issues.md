@@ -86,25 +86,3 @@ Dec 16).
 or a script registers on its own (E11); or a scene saved by a build that registers a component
 this one does not, such as a `Startup.tescene` carried uncommitted from S13-T14's `SkyLight`
 branch to a branch without it.
-
-### D12: Two processes in one working directory share one session log
-
-`initLogging()` opens `logs/techengine.log`, a path relative to the working directory, and
-truncates it (`engine/base/src/diagnostics/Log.cpp:28`, `:257` at `f932dd21`). A second process
-started in the same directory truncates the first one's log and then writes into it beside it.
-Found when parallel `ctest` turned it into a Windows failure (#205): every `App::run()` case of
-one test exe writes that file at once, and only the diagnostics case, now in its own folder,
-checks its contents.
-
-**Silent because** nothing reads the session log except a person after something went wrong,
-which is when a clobbered log costs the most.
-
-**Fix:** not decided. A per-process or per-role file name is one option.
-
-**Not reached by *File, Run* today** (checked Nov 14): it starts the exported runtime in
-`<editor executable folder>/<project name>/` (`apps/editor/src/EditorApp.cpp:115`, `:633`,
-`apps/editor/src/main.cpp`), which is not the editor's working directory in any normal launch,
-and it stays disabled until that runtime exits. Two editors launched from one folder do reach it.
-
-**Trigger:** any change that starts a second engine process or moves the runtime's working
-directory, or a card that reads the session log back.

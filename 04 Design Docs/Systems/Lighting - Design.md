@@ -64,6 +64,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction; how a mesh's matrix is interpolated stays open ([[Renderer - Design]] § *Open questions*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
 | The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. The field itself is edited in the Inspector, on the `.terenderer` file, since S14-T12 (#308). | Miguel, Dec 11 (S13-T1 `/card-start`) |
+| E2's finished image | It adds no effect: one of the built curves becomes the default, chosen by eye on Sponza and Bistro. Bloom and auto-exposure stay in R2, for E3 ([[Roadmap]]). | Miguel, Dec 29 (S14-D3) |
 | Debug view modes and the image | Only the Lit view mode takes the exposure and the curve. Every other mode gets only the sRGB encode, so a mode that shows a material input shows its value, as Unity's debug views do. | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | A data view's byte | Roughness, Metallic, Occlusion and Normals show data, not colour, so the forward stage writes the value decoded from sRGB and the final pass's encode returns it as its own byte: 0.5 shows as 128, the byte the packed map holds. There is no Base Colour mode, because Unlit already shows the base colour. | Miguel, Dec 12 (S13-T3 `/card-start`) |
 | The scene view's exposure | The scene view takes the main camera's exposure, or 0 when the scene has no main camera, so lighting judged in the scene view matches the game view. `EditorSnapshot::getSceneViewExposure` holds that rule, and the *Renderer* panel's *Debug* section shows its value and which of the two it came from (S14-T7, #295). | Miguel, Dec 11 (S13-T1 `/card-start`) |
@@ -309,8 +310,8 @@ depends only on the lit model. The DFG table holds the second part, once for the
 - **The final pass** reads the HDR target and writes the window or the view's display
   texture: a simple tonemap, then the sRGB encode that the forward fragment stage did before
   ([[Renderer - Design]] § *Decided*, *Where linear becomes sRGB*). Blending then happens on
-  linear values. E2's final image card replaces the curve and adds what else the finished
-  image needs.
+  linear values. E2's final image card only chooses the default
+  curve (§ *Decided: lights, the image and the sky*, *E2's finished image*).
 - **What shows the cost:** one GPU zone per render pass from the first card, so the final pass
   and the view's pass each show their own time. The grid and the shapes are inside the view's
   pass, so its zone includes them.

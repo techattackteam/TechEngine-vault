@@ -406,7 +406,8 @@ two failure surfaces a caller has to check, is in [[Serialization - Design]] §
 - **Read-only access.** `copy`, `move` and `rename` remain callable through
   `const FileAccess&` even though they write to disk. Decide whether to correct their
   constness or extract a separate write surface before an SDK consumer needs a
-  provably read-only view. [[Backlog]] § *platform* retains the trigger.
+  provably read-only view. **Trigger:** the SDK boundary (A1), or the next signature change
+  to `FileAccess`.
 - **File watching.** v1 had `IFileWatcher` for editor hot-reload. It is out of M1, and it
   needs more than a port. It was built on callback subscriptions, which
   [[ADR-014 - Events (buffered streams) & StringId]] rules out. Re-read it against that ADR
