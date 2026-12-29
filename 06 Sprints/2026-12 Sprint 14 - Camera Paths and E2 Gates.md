@@ -422,7 +422,7 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 
 - [x] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 15's goal and draft cut into this sprint note. Runs in week
-  2, Tuesday to Thursday: planned for **Tue Dec 29**, because Dec 31 is New Year's Eve. Closed Dec 29.
+  2, Tuesday to Thursday: planned for **Tue Dec 29**, because Dec 31 is New Year's Eve. Closed Dec 29 (vault `07e3203`).
 - [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only ·
   done: a run report reads Sprint 15's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal
