@@ -1,8 +1,8 @@
 # 2027-01 · Sprint 15: Close E2, Open E2b
 
 - **Quarter:** [[2027-Q1]]
-- **Dates:** Saturday Jan 2 - Friday Jan 15, 2027. **Planned early on Tue Dec 29**, and its work starts
-  that day; Jan 1 is off.
+- **Dates:** Tuesday Dec 29, 2026 - Friday Jan 15, 2027: the normal two weeks from Sat Jan 2, plus the
+  four days that Sprint 14's early close freed (Miguel, Dec 29). Jan 1 is off.
 - **Epic:** E2 · First renderer closes, and E2b · Many lights, many objects opens ([[Roadmap]]). Hubs:
   [[Renderer - Design]], [[Content Pipeline - Design]] and [[Lighting - Design]].
 
@@ -205,12 +205,12 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 
 ## Capacity note
 
-- **Slots, from [[Dashboard]] § *Rhythm*:** 4 weekday 🟢, 4-6 weekend 🟢, 2 🟠 and 2 🟡. Dec 30-31 add about
-  one more 🟢. Nothing is sized from Sprint 14's holiday pace.
+- **Slots, from [[Dashboard]] § *Rhythm*:** 4 weekday 🟢, 4-6 weekend 🟢, 2 🟠 and 2 🟡 in the two normal
+  weeks. The extra days, Dec 29 to Jan 1, add about one more 🟢. Nothing is sized from Sprint 14's holiday pace.
 - **Committed:** 2 🟢 (`S15-D1`, `S15-D3`), 5 🟠 (`S15-T1`, `S15-T3`, `S15-T6`, `S15-D2`, `S15-D4`) and 2 🟡
   (`S15-T4`, `S15-T5`), plus about 2 hours of lane reviews. Two 🟠 fit the Fridays and three take a 🟢 slot, so
   about 5 of the 8-10 🟢 are used.
-- **Left for Story C2:** 3-5 🟢. What does not fit carries to Sprint 16.
+- **Left for Story C2:** 3-5 🟢, plus the extra one. What does not fit carries to Sprint 16.
 - **Card mix:** 10 Dev, 4 Design, 0 Bug and 1 Process.
 - **Drop order:** `S15-T10`, `S15-T9`, `S15-T8` and `S15-T7`, then `S15-D3` with Story B2, then Story C2's later
   cards. E2's demo is not cut.

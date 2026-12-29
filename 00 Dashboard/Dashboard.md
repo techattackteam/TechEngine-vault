@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Quarter** | 2027 Q1 (Jan-Mar): [[2027-Q1]] |
-| **Sprint** | [[2027-01 Sprint 15 - Close E2, Open E2b]] *(Jan 2 - Jan 15)*, planned early on Tue Dec 29, and its work starts that day. Sprint 14 closed three days ahead of schedule, with all 30 cards done ([[2026-12-29 Sprint 14 Retrospective]]). |
+| **Sprint** | [[2027-01 Sprint 15 - Close E2, Open E2b]] *(Dec 29 - Jan 15)*, two weeks plus the four days that Sprint 14's early close freed. Sprint 14 closed three days ahead of schedule, with all 30 cards done ([[2026-12-29 Sprint 14 Retrospective]]). |
 | **Sprint goal** | Close **E2** on its internal demo, with Sponza and Bistro drawn, measured and recorded, then decide **E2b**'s design and start its build. |
 | **Current focus** | **`S15-T1`, the generated tangents check,** because the lane's `S15-T2` (mesh bounds) waits for it and Bistro's import waits for both. Then `S15-D1`, E2b's design. `S15-T7` and `S15-T9` are free for the lane now. Hubs: [[Renderer - Design]], [[Content Pipeline - Design]]. |
 | **Top blocker** | None. |
@@ -59,7 +59,7 @@ or demo was run.
 > weekly rhythm table live here. Everything else links to this section instead of restating
 > it, so there is one place to change when the cadence moves again.
 
-**Sprints: 2 weeks**, one headline goal (**changed from 4 on 2026-08-20**). A sprint **week
+**Sprints: 2 weeks**, plus any days an early close frees, one headline goal (**changed from 4 on 2026-08-20**). A sprint **week
 runs Sat → Fri**, so a sprint starts on a **Saturday** and ends on the **Friday** 2 weeks
 later. Every sprint therefore contains **2 weekends**: the boundary weekend (`/sprint-plan`:
 demo + retro + next-sprint planning) followed by **1 weekly review** (`/weekly-review`).
@@ -101,6 +101,11 @@ to spare is re-planned at the next weekend, and the new sprint's 2-week range is
 Saturday. Sprint 02 → 03 happened to land the boundary back on its published date; Sprint 03 → 04
 moved it from Aug 29-30 to Aug 22-23; Sprint 04 → 05 moved it again, to **Aug 29-30**. Do not
 assume it holds either way.
+
+**The next sprint may start the day the last one closes** (Miguel, 2026-12-29). It then runs those extra
+days plus the normal two weeks, and still ends on a Friday, so the ceremonies keep their weekends. The
+length is flexible in this case; the extra days are counted in the capacity note, never hidden. Sprint 15
+is the first: Tue Dec 29 to Fri Jan 15.
 
 **An early close costs a weekend, and that cost is not free.** Sprint 05 was pulled forward on
 Sun Aug 30, so its first weekend was already spent on the review and the planning session. It
