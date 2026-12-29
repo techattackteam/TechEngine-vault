@@ -120,7 +120,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 
   Its build cards are cut as **Stories C2 and C3**. Read first: the report's § *Reading list for the E2b design
   card*. *From the Backlog (the depth pre-pass).*
-- [ ] **S15-D2** · Design compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-D2** · Design compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-29**, vault `d8eee0c` ·
   done: [[Renderer - Design]] decides how a compute shader is imported, stored, reloaded and named by the
   renderer's settings, because a `.teshader` holds a vertex and a fragment stage only
   (`engine/core/include/TechEngine/core/shader/Shader.hpp:20`). It also decides whether a `.terenderer`
@@ -277,9 +278,9 @@ carries to Sprint 16.
       and the [[Roadmap]] marks E2 done (`S15-T1` to `S15-T5`).
 - [ ] [[Content Pipeline - Brief]] § *Numbers* has Bistro's import and load times, and its frame rate at
       1080p is recorded (`S15-T3`).
-- [ ] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
-      C2's and C3's cards are cut (`S15-D1`, `S15-D2`). `S15-D1`'s half: Dec 29, vault `1bbe324`. The compute
-      shader assets are left.
+- [x] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
+      C2's and C3's cards are cut (`S15-D1`, `S15-D2`). Dec 29, vault `1bbe324` and
+      `d8eee0c`.
 - [ ] A compute shader writes a buffer that the CPU reads back, on the GL device (`S15-T6`), and at least
       one Story C2 or C3 card is merged.
 - [ ] TAA's mechanism is decided and Story B2's cards are cut (`S15-D3`).
