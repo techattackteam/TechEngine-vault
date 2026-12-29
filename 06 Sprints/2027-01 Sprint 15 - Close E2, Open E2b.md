@@ -25,7 +25,7 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 
 ## Artifact gate
 
-- **Day-1 Design card:** `S15-D1`, then `S15-D2`. **Story C2** stays unsized until they close, and
+- **Day-1 Design card:** `S15-D1`, then `S15-D2`. **Stories C2 and C3** stay unsized until they close, and
   **Story B2** until `S15-D3` does.
 - **ADR:** `S15-D1` owes ADR-028 §5 an amendment, because it puts the depth pre-pass and the clusters in
   E2's frame.
@@ -116,7 +116,7 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
     the GPU or the measurement that will decide it;
   - how the stress scene gets its hundreds of thousands of copies.
 
-  Its build cards are cut as **Story C2**. Read first: the report's § *Reading list for the E2b design
+  Its build cards are cut as **Stories C2 and C3**. Read first: the report's § *Reading list for the E2b design
   card*. *From the Backlog (the depth pre-pass).*
 - [ ] **S15-D2** · Design compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
   done: [[Renderer - Design]] decides how a compute shader is imported, stored, reloaded and named by the
@@ -131,7 +131,71 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   headless. Shows itself: a GPU zone around a dispatch, which needs new device surface, because zones open
   only in `beginRenderPass` today. The shader asset is `S15-D2`'s. Waits on nothing.
 
-### Story C2: E2b's build · size after `S15-D1` and `S15-D2` · its first cards start in this sprint
+### Story C2: Many lights
+
+Cut by `S15-D1` on Dec 29, from [[Renderer - Design]]'s *Many lights*, *The depth pre-pass* and *The
+stress scenes* sections, and split from the objects the same day (Miguel). `S15-D2` adds the card that
+builds its shader asset, which `S15-T11` and `S15-T13` wait for.
+
+- [ ] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
+  done: by § *The depth pre-pass*, the opaque draws write depth first in their own pass, and the forward
+  pass lights only the nearest opaque surface. The pipeline can turn colour writes off, on both devices.
+  *Wireframe* skips the pre-pass. Tests: a headless case that a clear after such a pipeline is still
+  allowed, and `[gpu]` cases that the image is the same with and without the pre-pass, at 1× and 4×, for
+  opaque, mirrored, double-sided and cut-out draws. Shows itself: its GPU zone, and the *Depth pre-pass*
+  switch in the *Renderer* panel's *Debug* section, for the scene view only. Waits on nothing.
+- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
+  done: by § *Many lights: tiles and depth bins*, each view fills a mask per 32-pixel tile in compute and
+  a mask per depth bin on the CPU, and the forward pass shades only the lights set in both. Tests
+  (headless): a light's first and last bin, a light behind the camera or past the far plane, and the
+  spot light's sphere on both sides of 45°. A `[gpu]` case proves that culling changes no pixel. Shows
+  itself: a GPU zone, and the *View* zone before and after with hundreds of lights. After `S15-T6` and
+  `S15-D2`'s build card.
+- [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
+  done: by § *Many lights: the light views*, *Tile lights*, *Depth bin lights* and *Shaded lights* are
+  scene view modes in the *Renderer* panel's *Debug* section, with the tiles' edges, the bins' bands and
+  the ramp's numbers. A `[gpu]` case checks each mode's colour for a known light count. Shows itself: the
+  modes. After `S15-T11`.
+- [ ] **S15-T15** · Copy the selection over a grid · P1 · 🟠 Moderate · 2-3h ·
+  done: an editor command copies the selected entities and their children over a grid, with a count and a
+  spacing per axis, as one undo step. Tests (headless): the count, the positions, a child kept under its
+  copy, and undo. Shows itself: the copies. Waits on nothing.
+- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
+  done: by § *The stress scenes*, Bistro (or Sponza, if its import is late) with hundreds of local lights
+  runs in an exported runtime, and [[Renderer - Design]] records its frame rate, GPU zones and render thread
+  time at 1080p with MSAA 4×, with and without the depth pre-pass. A result under 60 fps is recorded with
+  its largest cost, and decides whether occlusion culling comes forward. After `S15-T3`, `S15-T11`,
+  `S15-T15` and `S15-T17`.
+
+### Story C3: Many objects
+
+From [[Renderer - Design]]'s *Many objects* and *The stress scenes* sections. What does not fit
+carries to Sprint 16.
+
+- [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h ·
+  done: by § *Many objects: interpolation* and the grouping rows of § *Many objects: grouping and
+  culling*, draws are grouped only when a packet arrives or a mesh or material copy changes, and one
+  compute pass a frame writes the interpolated worlds, so a turning mesh no longer shrinks between two
+  ticks. The packet's instances carry their world rotation.
+  Tests (headless): the matching, for reordered, new, vanished and reused entities. A `[gpu]` case covers
+  a half turn (R17), a sheared mesh and both ends of the blend. Shows itself: a GPU zone and the render
+  thread's frame time. After `S15-T6` and `S15-D2`'s build card.
+- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h ·
+  done: by § *Many objects: grouping and culling*, `GpuMeshSlot` carries its box, each view's compute pass
+  writes its visible instances and counts, and blended draws keep the CPU's. `[gpu]` cases: an instance
+  outside the view is not drawn, one across its edge is, and two views in one frame each draw their own.
+  Shows itself: a GPU zone, and the submitted and visible counts in the stats. After `S15-T13` and `S15-T2`.
+- [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h ·
+  done: by § *Many objects: seeing the culling*, *Scene view culling* in the *Renderer* panel's *Debug*
+  section picks *Scene camera* (the default), *Game camera* or *Off*, and *Game camera* also draws the
+  frustum it culls with. `[gpu]` cases: with *Game camera*, an object in the scene view but outside the
+  main camera is not drawn, and with *Off* it is; with no main camera, the scene camera culls. Shows itself:
+  the choice. After `S15-T14`.
+- [ ] **S15-T16** · Build and measure the room · P1 · 🟠 Moderate · 1-2h ·
+  done: by § *The stress scenes*, the room of cubes and spheres runs in an exported runtime, and
+  [[Renderer - Design]] records its frame rate, GPU zones and render thread time at 1080p with MSAA 4×,
+  with and without the depth pre-pass. A result under 60 fps is recorded with its largest cost. After
+  `S15-T14`, `S15-T15` and `S15-T17`.
 
 ### Story D: Lane cards from the Backlog
 
@@ -176,7 +240,12 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 ## Order
 
 - **E2:** `S15-T1` → `S15-T2` → `S15-T3` → `S15-T4` → `S15-T5`.
-- **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Story C2. `S15-D1` → `S15-D3`.
+- **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Stories C2 and C3. `S15-D1` → `S15-D3`.
+- **`S15-T13` is the first compute card** (Miguel wants the shrinking fixed soon, Dec 29), so `S15-T6` and
+  `S15-D2` come early too.
+- **Story C2:** `S15-T17` and `S15-T15` are free now. `S15-T11` → `S15-T12`, then `S15-T19`.
+- **Story C3:** `S15-T13` → `S15-T14` → `S15-T18` and `S15-T16`. What carries to Sprint 16 comes from the end of
+  this story first.
 - **`S15-T2` is a lane card on E2's path.** If its PR is not merged by **Mon Jan 4**, `S15-T3` starts
   without it, and Bistro is imported again later.
 - **Suggested days:** `S15-T1` by Wed Dec 30, so a fire can take `S15-T2` before the weekend. `S15-D1` on
@@ -197,8 +266,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
       and the [[Roadmap]] marks E2 done (`S15-T1` to `S15-T5`).
 - [ ] [[Content Pipeline - Brief]] § *Numbers* has Bistro's import and load times, and its frame rate at
       1080p is recorded (`S15-T3`).
-- [ ] [[Renderer - Design]] decides E2b's clusters, culling, pre-pass and compute shader assets, and Story
-      C2's cards are cut (`S15-D1`, `S15-D2`).
+- [ ] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
+      C2's and C3's cards are cut (`S15-D1`, `S15-D2`).
 - [ ] A compute shader writes a buffer that the CPU reads back, on the GL device (`S15-T6`), and at least
       one Story C2 card is merged.
 - [ ] TAA's mechanism is decided and Story B2's cards are cut (`S15-D3`).
@@ -211,9 +280,9 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 - **Committed:** 2 🟢 (`S15-D1`, `S15-D3`), 5 🟠 (`S15-T1`, `S15-T3`, `S15-T6`, `S15-D2`, `S15-D4`) and 2 🟡
   (`S15-T4`, `S15-T5`), plus about 2 hours of lane reviews. Two 🟠 fit the Fridays and three take a 🟢 slot, so
   about 5 of the 8-10 🟢 are used.
-- **Left for Story C2:** 3-5 🟢, plus the extra one. What does not fit carries to Sprint 16.
-- **Card mix:** 10 Dev, 4 Design, 0 Bug and 1 Process.
-- **Drop order:** `S15-T10`, `S15-T9`, `S15-T8` and `S15-T7`, then `S15-D3` with Story B2, then Story C2's later
+- **Left for Stories C2 and C3:** 3-5 🟢, plus the extra one. What does not fit carries to Sprint 16.
+- **Card mix:** 10 Dev, 4 Design, 0 Bug and 1 Process at the fit. `S15-D1` added 9 Dev.
+- **Drop order:** `S15-T10`, `S15-T9`, `S15-T8` and `S15-T7`, then `S15-D3` with Story B2, then Story C3's and C2's later
   cards. E2's demo is not cut.
 
 ## Sprint review (end)

@@ -45,10 +45,10 @@ the render thread that draws packets through a small device.
 | The frame packet | Read from the `Scene` after ticks and after applied edits; pooled and moved by ownership, never copied. ADR-019 §3's delivery and interpolation stand. | ADR-028 §3 |
 | The extraction hook | `App::publishFrame(scene, simulation)` runs after a tick batch, after each applied batch of edits, and once after the startup load. `ClientApp` fills the packet through `FrameExtraction::extractFramePacket` in `client`. | Miguel, 2026-11-16 (S11-T4); § *The frame packet* |
 | A packet at the same tick | Each packet carries a rising sequence. On the current timeline and tick, a newer sequence replaces the current packet and keeps the previous one; an older or equal one is dropped. | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
-| Matching instances across two packets | By `Entity`, generation included. An instance that appears draws at its current world, and one that vanishes is not drawn. From E2 render interpolates instance worlds and the camera on the CPU every frame. | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
+| Matching instances across two packets | By `Entity`, generation included. An instance that appears draws at its current world, and one that vanishes is not drawn. From E2 render interpolates instance worlds and the camera on the CPU every frame; E2b moves the instances to the GPU (row *Interpolating instances*). | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
 | The packet pool | Four packets, moved by `unique_ptr` and never destroyed. The render thread owns the pool. An empty pool is misuse and fires a check. | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
 | Handing a packet to the history | The mailbox runs the history's acquire while it holds its own lock, so render never holds a third packet. | Miguel, 2026-11-16 (S11-T4); § *Packet delivery* |
-| Views | A frame draws one packet into one or more views, each with a target and a camera. The runtime has the window; the editor has its scene view and game view. A hidden view is not drawn. Light clusters depend on the camera, so each view builds its own. | ADR-028 §3 |
+| Views | A frame draws one packet into one or more views, each with a target and a camera. The runtime has the window; the editor has its scene view and game view. A hidden view is not drawn. The light masks and the visible instances depend on the camera, so each view builds its own. | ADR-028 §3 |
 | The scene view's camera | It comes from main on ADR-019 §4's latest-value path, not from the packet, so it moves with no packet and no tick. The game view uses the scene's main active camera from the packet. | ADR-028 §3; [[Editor - Design]] § *The layout* |
 | The camera component | `Camera` in `core`, registered in both apps like `MeshRenderer`. Perspective only in E2: a vertical field of view, near and far planes, ADR-029 §6's fixed exposure and a `main` flag. Its view comes from the entity's world transform. Projection and drawing read `getClipPlanes()`, which keeps the near plane at 1 cm or more and the far plane at least 1% beyond it, whatever the fields hold. Orthographic is added when something needs it. | Miguel, 2026-11-14 (S10-D6); the clip planes, 2026-12-23 (S14-T8), [[Serialization - Design]] § *Field ranges* |
 | The main active camera | A scene has at most one `Camera` with `main` set, and the game view and the runtime draw through it. With none, the view clears to a colour and the app warns once. | Miguel, 2026-11-14 (S10-D6); one at a time, Miguel, 2026-11-16 |
@@ -69,7 +69,16 @@ the render thread that draws packets through a small device.
 | Deferred frees retry at each publish point | Render's finished uploads, each a slot and a token, unpin their payloads, and the cache drains frees, before the outbox is sent. | Miguel, 2026-11-17 (S11-T6); § *Uploads and the fence* |
 | Dropping a copy is its own card | S11-T6 builds the queue, the pins and the done reports, and leaves each type's handler empty for S11-T7 and S11-T8. Render keeps every copy until shutdown, and S11-T16 adds the drop. | Miguel, 2026-11-17 |
 | How render drops a copy | A released copy is retired once neither packet in render's history names it and no reachable copy names it as a dependency; a reload's old copy is retired at once. A retired copy is stamped with the last frame that could have drawn it, and dropped once the device's frame fence shows the GPU finished that frame. | Miguel, 2026-11-24 (S11-T16); § *Uploads: dropping a copy* |
-| E2's frame | Depth pre-pass, light clusters built and filled in compute as in v1, one forward lit pass with CPU-written multi-draws, sky, final image. | ADR-028 §5 |
+| E2's frame | The sky, one forward lit pass with CPU-written multi-draws, then the final image. Every lit pixel loops over every local light. The depth pre-pass and v1's light clusters were planned here and never built. The pre-pass moved to E2b on Dec 29, and tiles and depth bins replaced the clusters. | ADR-028 §5, amended 2026-12-29 |
+| E2b's light structure | Tiles and depth bins, not v1's 3D clusters. Each 32 × 32 pixel tile holds one bit per local light, and so does each of 256 logarithmic depth bins. A pixel shades the lights set in both its tile and its bin. There is no light cap, so no light is dropped. | Miguel, Dec 29 (S15-D1); § *Many lights: tiles and depth bins* |
+| Raster techniques only | Lighting and culling use rasterization and compute. Techniques that need ray tracing, or that need temporal accumulation to hide noise, are turned down. A move to Vulkan would reopen this. | Miguel, Dec 29 (S15-D1) |
+| Which tiles and bins are filled | All of them. No depth is read, so cut-outs, blended surfaces and MSAA need no special case. | S15-D1, Dec 29 |
+| A spot light's test | The tightest sphere around its cone, against both the tiles and the bins. | S15-D1, Dec 29; § *Many lights: tiles and depth bins* |
+| The light views | Three scene view modes that colour each pixel by a light count: its tile's, its depth bin's, and the lights it really shades, which are the ones in both. | Miguel's ask, Dec 29 (S15-D1); § *Many lights: the light views* |
+| The depth pre-pass | In E2b. Before the forward pass, the opaque draws write depth alone, so an opaque pixel is lit only for its nearest surface. Cut-outs and blended draws skip it (ADR-029 §4). | Miguel, Dec 29 (S15-D1), over S15-D1's proposal to leave it to E3; ADR-028 §5, amended 2026-12-29; § *The depth pre-pass* |
+| Instance culling | On the GPU, per view, by the frustum. Draws are grouped once per packet instead of once per frame, and a compute pass writes each view's visible instances. The scene view can cull with the game camera instead of its own, to show from outside what the game view drops. | Miguel, Dec 29 (S15-D1); ADR-028 §5, amended 2026-12-29; § *Many objects: grouping and culling*, § *Many objects: seeing the culling* |
+| Interpolating instances | On the GPU, in compute, once per frame. The rotation is slerped, and the position and what is left of the matrix are lerped. It fixes today's column lerp, which shrinks whatever turns. | Miguel, Dec 29 (S15-D1), with no separate CPU fix before it; § *Many objects: interpolation* |
+| The stress scenes | Two: a room of small cubes and spheres for the object count, and Bistro or Sponza with hundreds of lights for the engine as a whole. | Miguel, Dec 29 (S15-D1); § *The stress scenes* |
 | Compute from E2 | The device dispatches compute and binds storage buffers. A pass that writes in compute issues GL's coarse memory barrier through the device; per-resource barriers stay out. | ADR-028 §5 §6 |
 | Shared geometry buffers | Static meshes share one set: a position buffer, an attribute buffer and a 32-bit index buffer. A new vertex layout gets its own set. A mesh never moves once placed. | ADR-028 §5; § *Geometry buffers* |
 | Geometry blocks and their fit | A block holds 1M vertices and 4M indices. A mesh that cannot fit an empty block gets a block sized exactly to it. Free ranges are taken best-fit, the lowest offset on a tie, and a freed range merges with each free range it touches. | Miguel, 2026-11-19 (S11-T7); § *Geometry buffers: placing a mesh* |
@@ -114,7 +123,7 @@ the render thread that draws packets through a small device.
 | How visualizers reach render | The packet carries every light and every `Camera`, not only the main one. A view's record asks for visualizers, and only the scene view's record does. Render builds the shapes from the packet and draws them in one shape pass in `client`, from a buffer the CPU writes each frame (§ *Geometry buffers*). | Miguel, 2026-11-24 (S11-D4), as proposed |
 | The editor grid | Its own grid pass in `client`, from the engine shader `Grid`, which the renderer settings name like the others. The vertex shader places a square on y = 0 under the camera, as wide as the far plane, from `gl_VertexID` with no vertex buffer. The fragment shader draws a grey line every metre and a brighter one every 10 metres, anti-aliased per pixel, and fades them to nothing toward the horizon. It is depth-tested without writing depth, moved toward the camera by one pixel's depth slope so a floor on y = 0 does not make it flicker, blended, and drawn after the forward pass. A view's record asks for it, and only the scene view's does. Unity's, Unreal's and Blender's scene grids are drawn the same way, in a shader rather than as lines. It needs no `/triage`, Miguel's call as a small editor feature. | Miguel, 2026-12-03 (S12-T6) |
 | The light components | One component per type: a directional light for the sun, a point light and a spot light, in `core`, with values in ADR-029 §6's units. All three exist as data and visualizers before any of them lights the scene. | Miguel, 2026-11-24 (S11-D4), as proposed |
-| View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them and arrives with the light clusters. v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
+| View modes | Debug modes for developing the renderer. They are a renderer feature in `client`, set per view, not an editor feature. The light-count heat map is one of them, and became three modes at S15-D1 (row *The light views*). v1's heat map coloured each pixel by its tile's light count on a log scale up to 512 lights, mixed half over the lit colour (`templates/project/resources/client/assets/shaders/geometryFragment.glsl:326-478` at `v1-reference`). They are not product, so no runtime or shipped game offers them ([[Capability Map]] § *Renderer*). | Miguel, 2026-11-24 (S11-D4); the runtime half 2026-11-27 (S12-D1) |
 | Reloading shaders | A manual *Reload shaders* command rebuilds the programs from their files. File watching stays deferred (ADR-024). It re-imports each shader whose sources changed, then `ResourceCache::reload` swaps them behind their handles, only while the editor is Stopped. | Miguel, 2026-11-24 (S11-D4), as proposed; the mechanism 2026-11-30 (S12-D2); built by S12-T2 (#254), § *Shader reload as built* |
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass, which land with the lit pass ([[Lighting - Design]], ADR-013 §8 amended 2026-12-08); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups are S13-T10 ([[2026-12 Sprint 13 - Lit Frame]]). | Miguel, 2026-11-27 (S12-D1) |
@@ -170,7 +179,7 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 | Failures | A description the device cannot build returns a `ClientError` and creates nothing. When the driver refuses a buffer's or a texture's storage, the GL device logs the GL error with the object's debug name, deletes the object and returns `GpuAllocationFailed`. It first logs and drops any error an earlier call left, so a creation is not blamed for it, and reads at most 10, because a lost context can report one forever. A driver may delay the real allocation, so some out-of-memory cases still go unreported. A view target that keeps being refused is retried, and logged by the device, every frame (S14-T25, #313). Misuse, such as a stale handle, a draw outside a pass or a pass larger than its target, fires one `TE_CHECK` and returns before any GL call. |
 | Multi-draws | `drawIndexedIndirect` reads its `IndexedIndirectCommand` records from a buffer, at a byte offset, and binds that buffer to `GL_DRAW_INDIRECT_BUFFER` itself, because with none bound GL reads the offset as a client pointer. `bindUniformBuffer` binds a range, as `bindStorageBuffer` does (S11-T9, #220). |
 
-- **Not built yet:** compute dispatch (the light clusters). Store actions are accepted and
+- **Not built yet:** compute dispatch (`S15-T6`). Store actions are accepted and
   ignored, so `DontCare` does not invalidate anything yet.
 - **A target needs a colour texture.** A depth-only target, which E3's shadow maps need, is
   refused today as `InvalidRenderDescription`.
@@ -774,7 +783,7 @@ are the lane's calls, listed in #240, and Miguel merged them all as written. The
   since S12-T5. It writes the three floats that `color.r`, `color.g` and `color.b` wrote before,
   so older scenes still load ([[Serialization - Design]] § *Field labels*). An edit holds each
   channel to 0-1 since S14-T8 ([[Lighting - Design]] § *Decided: lights, the image and the sky*).
-- **The range bounds a local light** for its visualizer and the light clusters. The window that
+- **The range bounds a local light** for its visualizer and the light masks. The window that
   fades it to zero there, and a spot light's lumens spread over its cone, are
   [[Lighting - Design]] § *Light units and falloff* (S12-D6, Dec 8).
 
@@ -929,6 +938,228 @@ took the calls below, and Miguel's review accepted them.
   creates. An asset texture is named `Texture 0x<resource id>`, the id the log lines print, because
   an upload record carries no file name. The same three passes carry GPU zones ([[Lighting - Design]] § *The image as built*).
 
+### Many lights: tiles and depth bins
+
+Designed by S15-D1 on Dec 29. Nothing is built.
+
+```mermaid
+flowchart LR
+    L["Light list<br/>one sphere per light"] -->|"CPU, per view"| B["256 depth bins<br/>one bit per light"]
+    L -->|"compute, per view"| T["Screen tiles<br/>one bit per light"]
+    B --> P["Forward pixel<br/>tile bits AND bin bits"]
+    T --> P
+    P --> S["Shades the lights left"]
+```
+
+| Part | As designed |
+|---|---|
+| A mask | One bit per light in the light buffer, in 32-bit words: `ceil(lights / 32)` words. Bit `i` is light `i`. |
+| Tiles | 32 × 32 pixels, so their number follows the view's size: 60 × 34 at 1080p. One compute invocation per tile tests every light's sphere against the tile's four side planes and writes only its own words, so nothing needs an atomic. |
+| Depth bins | 256, split by the logarithm of the view depth between `getClipPlanes()`'s two planes. The CPU fills them, because each light only sets its bit from its nearest bin to its farthest. That half is tested headless. |
+| The pixel's lookup | Its tile from `gl_FragCoord.xy`, and its bin from its view depth, `1 / gl_FragCoord.w`, clamped to the first and last bin. It walks the words and takes each set bit with `findLSB`. |
+| Spot lights | For a range r and an outer half angle θ below 45°, the sphere's radius is r / (2 cos θ), centred that far along the axis. From 45° up, the radius is r sin θ, centred at r cos θ. |
+| The sun | Outside the masks, as it is outside the light buffer ([[Lighting - Design]] § *The light loop*). |
+
+- **Memory at 1080p with 512 lights:** 131 KB of tiles and 16 KB of bins. The buffers grow with the
+  light count, as the other per-frame buffers do.
+- **Culling must not change a pixel.** A light reaches exactly 0 at its range, so testing one that
+  does not reach a pixel costs time and adds nothing. A `[gpu]` case compares the image with one
+  drawn with every bit set.
+- **The weakness:** a light can touch a pixel's tile at one depth and its bin somewhere else, and is
+  then tested for nothing. Large, overlapping ranges make this worse. The *Shaded lights* view shows it.
+- **Compute runs before the view's first pass,** because a dispatch is not allowed inside one. Its
+  shader is an engine asset (`S15-D2`).
+- **No subgroup operations,** which are not in core GL 4.6. Drobot's scalarized loop needs them.
+
+### Many lights: the light views
+
+Three modes added to `ViewMode`, picked in the *Renderer* panel's *Debug* section like the others.
+Picking *Lit* turns them off.
+
+| Mode | Counts | Also draws |
+|---|---|---|
+| *Tile lights* | The lights in the pixel's tile | The tiles' edges |
+| *Depth bin lights* | The lights in the pixel's bin | Every second bin darker, so each bin's depth range shows |
+| *Shaded lights* | The lights in both, which are the ones the pixel shades | Nothing more |
+
+- **Reading them together** shows what each half does. Where *Tile lights* is hot and *Shaded lights*
+  is cool, the bins are doing the work, and the reverse for the tiles.
+- **The ramp** is v1's: a log scale up to 512 lights, so one colour means the same count in every
+  scene. The panel draws the ramp with its numbers beside the mode.
+- **The colour is mixed half over the base colour,** not over the lit image as in v1. Only Lit takes the
+  exposure and the curve ([[Lighting - Design]] § *Decided*, *Debug view modes and the image*), and
+  either would change the ramp's colours.
+- **An unlit material shows 0 in *Shaded lights*,** because it never runs the light loop.
+
+### Many lights: the baseline
+
+Checked on Dec 29. Unity's and Godot's rows were read in their source, and Unreal's in Epic's docs.
+
+| Engine | Structure | Built on |
+|---|---|---|
+| Unity URP, Forward+ | A mask per screen tile and a mask per logarithmic depth bin, combined per pixel (`Clustering.hlsl`). The tiles grow until the masks fit a fixed buffer. | CPU jobs |
+| Godot 4, Forward+ | A mask per 32-pixel tile, and 32 depth slices per tile that each hold a lowest and highest light index (`cluster_store.glsl`). 512 elements by default. | GPU: it rasterizes each light's shape |
+| Unreal, forward renderer | A 3D grid that follows the camera's frustum, and each pixel loops over its cell's lights. | GPU *(memory)* |
+| TechEngine | Unity's two masks, with fixed 32-pixel tiles. | Bins on the CPU, tiles on the GPU |
+
+| Turned down | Why |
+|---|---|
+| A 3D grid with a light list per cluster: v1, Ortiz, Unreal | Exact as well, and it tests fewer lights for nothing. But each list has a cap that drops lights, and its few slices need tuning near the camera. It is the fallback if the masks measure badly: only the lookup and the pass that fills it change. |
+| Stochastic tile lighting (HypeHype, 2025) | It shades a few random lights per pixel and needs temporal accumulation to hide the noise (Miguel, Dec 29). |
+| MegaLights (Unreal, 2025) | It requires hardware ray tracing. |
+| ReSTIR | It normally traces rays, and reuses samples over time. |
+| A visibility buffer (idTech 8) | It replaces forward shading. |
+
+**No source compares the masks with a 3D grid at hundreds of lights.** Drobot's 9 to 15% gain on PS4 is
+against tiles with no depth bins ([[Renderer - Clustered Shading Report]] § *What Dec 29's reading added*).
+
+### The depth pre-pass
+
+Designed by S15-D1 on Dec 29. Nothing is built.
+
+```mermaid
+flowchart LR
+    S["Sky<br/>colour only"] --> D["Depth pre-pass<br/>opaque draws, no colour"]
+    D --> O["Forward: opaque<br/>only the nearest surface"]
+    O --> C["Forward: cut-outs,<br/>then blended"]
+```
+
+| Part | As designed |
+|---|---|
+| Why it pays | The draws are sorted by bucket, mesh and material, never front to back, so a hidden surface is often lit first. E2b makes each lit pixel dearer, with many lights. |
+| The program | `Forward.vert.glsl` built with a depth-only define, as the cut-out and blended programs are defines of the fragment stage. So it needs no new engine shader and no `.terenderer` version. It reads the position buffer alone, which is why positions have their own stream. |
+| The same depth | Both programs compute `gl_Position` with one expression and declare it `invariant`. Without that, two programs may round differently, and surfaces would flicker or vanish. |
+| The pass | Its own render pass on the view's target, with its own GPU zone. It clears depth and keeps the colour, and the forward pass then loads that depth. |
+| The device | A pipeline gains a switch for writing colour, which it lacks. `beginRenderPass` must turn colour writes back on before it clears, as it does for depth writes today. |
+| The forward pipelines | The four opaque buckets test *less or equal* and stop writing depth. Cut-outs keep *less* and write depth. Blended draws do not change. |
+| Wireframe | It skips the pre-pass and keeps today's pipelines, because filled depth would hide the lines behind each surface. |
+
+- **It draws the opaque triangles twice.** That may cost more than it saves in the room of small meshes,
+  where vertices are the load. So the *Renderer* panel's *Debug* section gets a *Depth pre-pass*
+  switch for the scene view, on by default, and both stress scenes are measured both ways.
+- **Cut-outs gain only from the opaque depth in front of them.** Under MSAA their coverage comes from
+  alpha, so a pre-pass would have to repeat it exactly.
+- **MSAA:** the pre-pass writes depth for every sample, at 4× by default, so it is measured at 4×.
+- **It uses the forward pass's draws,** so once `S15-T14` lands both passes draw only visible instances.
+- **What else will read it:** occlusion culling, and E3's ambient occlusion. Neither may take it as
+  the whole depth, because cut-outs are missing from it.
+
+### Many objects: grouping and culling
+
+Designed by S15-D1 on Dec 29. Nothing is built.
+
+```mermaid
+flowchart LR
+    P["New packet<br/>or changed copies"] --> G["CPU: group the slots<br/>into draw commands"]
+    G --> C["Candidates<br/>one per mesh slot drawn"]
+    W["Interpolated worlds<br/>once per frame"] --> K["Compute, per view:<br/>test each candidate's box"]
+    C --> K
+    K --> V["Visible instances and<br/>each command's count"]
+    V --> D["drawIndexedIndirect"]
+```
+
+| Part | As designed |
+|---|---|
+| When draws are grouped | When a new packet arrives, or a mesh or material copy changes. Today `FrameRenderer::prepare` collects and sorts them on every frame. `GpuCopies` needs a generation for this, as it has one for shaders. |
+| A command | Unchanged: one mesh slot, one block, one bucket, one material. It keeps a range of the instance buffer large enough for all its instances. |
+| A candidate | 16 bytes: its instance, its material record, its command and its slot's box. |
+| The box | One per mesh slot, from `.temesh` version 3 (`S15-T2`). `GpuMeshSlot` has no box today, so the culling card carries it there. |
+| The cull pass | Per view: reset every command's count, move each box by its instance's world, and test it against the view's six planes. A visible one adds 1 to its command's count and writes its `DrawInstance` into the command's range. |
+| The draw | Unchanged. The vertex stage still reads `gl_BaseInstance + gl_InstanceID`, and a command with nothing visible draws nothing. |
+
+- **Blended draws are not culled.** The order the cull pass writes in changes from frame to frame, and
+  overlapping blended surfaces would flicker. They keep the CPU's order and full count.
+- **The barrier after the pass** covers storage reads and the indirect commands.
+- **One set of buffers serves every view,** because GL runs a view's cull and draws before the next
+  view's, as with today's uniforms.
+- **It shows itself:** a GPU zone, and the stats show the submitted and the visible instances. The
+  visible count is read back only once its frame has finished, so it never stalls.
+- **Not in it:** occlusion culling. A room of small objects and Bistro's streets would both gain from
+  it, and it needs a depth pyramid. It waits for the final measurement.
+
+### Many objects: why not on the CPU
+
+The CPU's share today, timed on Dec 29 with a **stand-alone copy** of `PacketHistory`'s blend and
+`DrawList`'s sort, not in the engine: one slot per instance, 100 meshes, MSVC 14.44 at `/O2`, on a
+Ryzen 7 3800X. It leaves out the copy lookups and the upload, so the real cost is higher.
+
+| Instances | Interpolate | Collect | Sort | Total | Frustum test alone |
+|---|---|---|---|---|---|
+| 100k | 1.3 ms | 0.8 ms | 3.0 ms | 5 ms | 0.7 ms |
+| 300k | 4 ms | 3 ms | 9 ms | 16 ms | 2.3 ms |
+| 1M | 14 ms | 9 ms | 30 ms | 53 ms | 7.6 ms |
+
+- **Culling on the CPU** before the sort might hold 300k in one view. It cannot hold the million cubes,
+  because the interpolation and the test alone take longer than a frame.
+- **What stays on the CPU** is per packet: the extraction, the grouping and the upload of the instance
+  records, about 24 MB for 300k instances and 80 MB for a million. If that misses the budget, ADR-028's
+  answer is a resident buffer for static instances.
+
+### Many objects: seeing the culling
+
+Object culling has nothing to colour per pixel, because what it drops is not on screen. So its debug
+is separate from § *Many lights: the light views*. It is a choice in the *Renderer* panel's *Debug*
+section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
+
+| Choice | What the scene view draws |
+|---|---|
+| *Scene camera* (default) | What its own camera sees, as every view does. The image is the same as with no culling. |
+| *Game camera* | Only what the main camera's frustum keeps, seen from the scene view's camera. Flying out shows the culling from outside. |
+| *Off* | Every instance. An object that shows here and not in *Scene camera* is a culling bug. |
+
+- **It changes one input.** Each view already runs its own cull pass, so *Game camera* only gives the
+  scene view's pass another camera's planes.
+- **The frustum it culls with is drawn** by the shape pass. It takes the game view's width and height,
+  or 16:9 when that view has no size. The camera's own visualizer is always 16:9, so it can differ.
+- **With no main camera,** *Game camera* culls with the scene camera, and the panel says so.
+- **The light masks always follow the scene view's own camera,** or the lighting would be wrong
+  outside the game camera's view.
+- **The counts** of submitted and visible instances are in the stats for every choice.
+
+### Many objects: interpolation
+
+| Part | As designed |
+|---|---|
+| What the packet carries | The world matrix, as today, and the entity's world rotation (`Transform::getWorld()`), so 80 bytes an instance. |
+| The blend | With R the rotation and M the matrix's 3 × 3 part, S = R⁻¹ × M is what is left: scale, and shear under a scaled parent. The result is slerp(R) × lerp(S), with the position lerped. |
+| Why not decompose the matrix | Position, rotation and scale cannot hold shear, so a sheared mesh would change shape at each packet. This form gives back both packets' matrices exactly. |
+| Where | One compute pass per frame, shared by every view, into the world buffer the vertex stage already reads. |
+| Matching | On the CPU, once per packet: each instance gets its index in the previous packet, or none. The same position is tried first, then a lookup by `Entity` built once, which replaces the quadratic scan of [[2026-12-16 TechEngine Code and Architecture Review#R19 Quadratic packet matching fallback|Review R19]]. |
+
+- **What is wrong today:** halfway through a turn of θ in one tick, the column lerp scales the turning
+  axes by cos(θ/2). At 60 ticks a second, one turn a second loses 0.1%, five turns lose 3.4%, and a half
+  turn in one tick goes flat, and the vertex stage then inverts that matrix
+  ([[2026-12-16 TechEngine Code and Architecture Review#R17 A half-turn collapses an interpolated transform|Review R17]]).
+- **Lights keep the column lerp on the CPU,** because the light list needs their worlds there. A light has
+  no size to lose, and its axis is normalized, so only a half turn in one tick still goes wrong: the
+  spot light drops out for that moment.
+- **A packet that replaces the current one at the same tick** rewrites the current records and keeps
+  the previous ones, as `PacketHistory::acquire` does.
+- **Whether a mesh is mirrored** is read from the packet's world, so it can be wrong only during a tick
+  in which a scale changes sign.
+
+### The stress scenes
+
+| Scene | What it proves | What is in it |
+|---|---|---|
+| The room | Hundreds of thousands of objects | A closed room of small cubes and spheres with hundreds of coloured point lights, as v1's showcase had (Miguel, Dec 29) |
+| Bistro or Sponza | The engine as a whole, on real content | The full model at night, with hundreds of point and spot lights, the sun low and the sky |
+
+- **Why small meshes.** Sponza's median mesh has 556 triangles, so 300,000 visible copies are 167 million
+  triangles a frame, and the lightest mesh of MetalRoughSpheres has 61,440. Mesh LOD is R7's. A cube
+  has 12 triangles, and the sphere should stay under about 100.
+- **The copies are real entities,** so the scene also measures the ECS, the extraction and the packet.
+- **One card each:** `S15-T16` builds and measures the room, and `S15-T19` Bistro or Sponza.
+- **How they are made:** an editor command copies the selection over a grid, with a count and a spacing
+  per axis, as one undo step. It copies any entity, so it also places the lights.
+- **The cube and the sphere are imported files** until the built-in primitive meshes exist ([[Capability Map]]
+  § *Editor*, *E2b, alongside*).
+- **Measure in the exported runtime, not in the editor.** The editor's snapshot copies a hierarchy row
+  for every entity, so its cost at 300,000 would hide the renderer's.
+- **The target PC has a 6 to 8 GB GPU,** and Miguel's is an RTX 3080, so 60 fps there does not prove the
+  budget. The measurement records the GPU times, not only the frame rate.
+- **Bistro** needs `S15-T3`'s import. If that is late, Sponza takes its place.
+
 ### Anti-aliasing
 
 Designed by S14-D2 on Dec 19, by the rows from *Anti-aliasing is a setting* to *Screen-space
@@ -1016,9 +1247,11 @@ flowchart LR
   views with different cameras.
 - **The moving objects' pass must produce the forward pass's exact depth,** or their edges
   flicker.
+- **From E2b the interpolated worlds live on the GPU** (§ *Many objects: interpolation*), so last
+  frame's worlds are last frame's buffer, and `S15-D3` matches instances to it there.
 - **The history must be rescaled when the exposure changes,** because the sky and forward passes
   apply it before the final pass and a camera path can animate it.
-- **When the depth pre-pass lands** (ADR-028 §5), the camera's motion must still read depth after
+- **Once the depth pre-pass lands** (`S15-T17`), the camera's motion must still read depth after
   the forward pass, because cut-outs skip the pre-pass (ADR-029 §4).
 
 | Source | Where motion comes from |
@@ -1062,35 +1295,9 @@ Mechanism sections land as the build cards are cut. Known build work:
   (`apps/editor/src/edit/scene/InspectorCommands.cpp`), and `SceneAsset::read` warns on two
   ([[Editor - Design]] § *Decided*, *One flagged component per scene*).
 - **GPU captures** go through Nsight, since RenderDoc cannot capture bindless GL (Miguel, v1).
-- **The light clusters follow v1's two dispatches:** one builds each cluster's bounds, one
-  assigns lights. v1 ran both every frame and read the light count from the live `Scene`
-  (`engine/client/src/renderer/passes/LightCullingPass.cpp:19-49` at `v1-reference`). Here the
-  lights come from the packet, and the bounds depend only on the projection and the viewport,
-  so they are rebuilt only when one of those changes.
 
 ## Open questions
 
-- **Whether instance interpolation moves to the GPU.** From E2 the CPU interpolates every
-  instance each frame (§ *Decided*). The GPU could do it from both packets' buffers instead.
-  Owner: E2b, measured against the stress scene. The same measurement can cover the CPU's
-  matching, which falls back to scanning the previous list when an entity's position changes,
-  so a reordered packet costs quadratic time
-  (`engine/client/src/render/PacketHistory.cpp:88-107`; unmeasured,
-  [[2026-12-16 TechEngine Code and Architecture Review#R19 Quadratic packet matching fallback|Review R19]]).
-- **How a mesh's world matrix is interpolated.** S11-T4 shipped a column-wise lerp of the
-  matrix (`engine/client/src/render/PacketHistory.cpp`), which is exact for a translation but
-  shrinks a mesh partway through a rotation. The camera no longer does: S14-T2 (#287, Dec 19)
-  decomposes its matrix, slerps the rotation, lerps its field of view and exposure, and snaps
-  instead of blending across a cut or a switch of main camera ([[Cinematics - Design]] § *Render
-  thread camera interpolation*). What is left here is the meshes. Lights
-  keep the lerp and normalize their axis ([[Lighting - Design]] § *Decided*, *Light
-  interpolation*; S13-T5, Dec 14). A slerp needs the packet to carry position, rotation and
-  scale beside the matrix, or a decompose per mesh as the camera does. A half turn in one tick is the worst case: halfway between identity and a 180° turn
-  about Y, the rotation part is diag(0, 1, 0), which
-  `engine/assets/client/shaders/forward/Forward.vert.glsl:19` inverts for the normals, and a spot light
-  turning that way is left out for that frame
-  ([[2026-12-16 TechEngine Code and Architecture Review#R17 A half-turn collapses an interpolated transform|Review R17]]).
-  Owner: E2b, with the question of moving interpolation to the GPU.
 - **The lighting's open questions** live in [[Lighting - Design]] § *Open questions*. S12-D6
   answered four that were here on Dec 8: the lit model's terms, how the sky image becomes
   lighting, whether lights are interpolated (yes, by `Entity`; the other cameras stay as
@@ -1106,10 +1313,6 @@ Mechanism sections land as the build cards are cut. Known build work:
 - **How a developer's surface declares its values,** and how a Script sets one on a single
   entity. Owner: the surface shader card, alongside E11.
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.
-- **Whether lights go only to occupied clusters,** found from the depth pre-pass, or to every
-  cluster as v1 did. With hundreds of lights, every cluster may be enough. Owner: E2b.
-  [[Renderer - Clustered Shading Report]] (S12-P1) maps the options, and found that v1's
-  assignment never culled a light, so only its grid and bounds pass carry over.
 - **An ordered pass list or a render graph.** E2 needs only the list; ADR-013 §8's GPU zones
   attach to each pass either way (amended 2026-12-08).
 

@@ -25,9 +25,25 @@ kanban-plugin: board
 
 ## Story C: Open E2b
 
-- [ ] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h
 - [ ] **S15-D2** · Design compute shaders as assets · P1 · 🟠 Moderate · 2-3h
 - [ ] **S15-T6** · Compute and buffer read-back in the device · P1 · 🟠 Moderate · 2-3h
+
+
+## Story C2: Many lights
+
+- [ ] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h
+- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h · after S15-T6 and S15-D2's build card
+- [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h · after S15-T11
+- [ ] **S15-T15** · Copy the selection over a grid · P1 · 🟠 Moderate · 2-3h
+- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h · after S15-T3, S15-T11, S15-T15 and S15-T17
+
+
+## Story C3: Many objects
+
+- [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h · after S15-T6 and S15-D2's build card
+- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h · after S15-T13 and S15-T2
+- [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h · after S15-T14
+- [ ] **S15-T16** · Build and measure the room · P1 · 🟠 Moderate · 1-2h · after S15-T14, S15-T15 and S15-T17
 
 
 ## Story D: Lane cards from the Backlog
@@ -46,6 +62,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h
 
 
 ## 👀 Review / Demo
@@ -53,6 +70,7 @@ kanban-plugin: board
 
 
 ## ✅ Done: Sprint 15
+
 
 
 

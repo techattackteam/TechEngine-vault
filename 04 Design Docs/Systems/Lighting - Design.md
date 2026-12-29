@@ -26,7 +26,7 @@ ADR-029 §2 splits lighting into a surface that fills inputs, lobes that reflect
 a light loop that the engine owns. This note fills in the lobes' formulas, the units every
 light is given in, the HDR image the loop writes into, and how the sky image lights the scene
 and draws behind it. E2's showcase needs a sun, a few local lights and the sky; hundreds of
-local lights wait for E2b's clusters, and shadows for E3.
+local lights wait for E2b's tiles and depth bins, and shadows for E3.
 
 ## Decided: the lit model
 
@@ -60,8 +60,8 @@ local lights wait for E2b's clusters, and shadows for E3.
 | Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
 | Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) landed with S13-T14, shared with `Camera` and `SkyLight` ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | Miguel, Dec 12 (S13-T4 `/card-start`) |
-| Local lights before the clusters | Point and spot lights go into one light buffer, and every pixel loops over all of them. When E2b's clusters arrive, that loop changes to read the pixel's cluster. Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
-| Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction; how a mesh's matrix is interpolated stays open ([[Renderer - Design]] § *Open questions*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
+| Local lights before E2b | Point and spot lights go into one light buffer, and every pixel loops over all of them. E2b changes that loop to read the lights set in both the pixel's tile and its depth bin ([[Renderer - Design]] § *Many lights: tiles and depth bins*). Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
+| Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction. `S15-T13` slerps the instances' rotation and leaves the lights as they are ([[Renderer - Design]] § *Many objects: interpolation*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
 | The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. The field itself is edited in the Inspector, on the `.terenderer` file, since S14-T12 (#308). | Miguel, Dec 11 (S13-T1 `/card-start`) |
 | E2's finished image | It adds no effect: one of the built curves becomes the default, chosen by eye on Sponza and Bistro. Bloom and auto-exposure stay in R2, for E3 ([[Roadmap]]). | Miguel, Dec 29 (S14-D3) |
@@ -81,7 +81,7 @@ local lights wait for E2b's clusters, and shadows for E3.
 | The background draws in Lit only | The *Sky* pass runs before the forward pass, only in the Lit view mode, scaled by the `SkyLight`'s intensity and the camera's exposure; every other mode keeps the clear colour. The sky ignores its entity's transform, and the image's centre column faces −Z. | S13-T14 (#282), Dec 17 |
 | A sun inside the sky image | Left to the user: paint it out, or use a sky without one. The image field's tooltip says so. The background, mip 0 and the SH keep it at full strength; only S13-T17's prefilter compresses it on rough surfaces (*Bright samples in the prefilter*). | S13-T14 (#282), Dec 17 |
 | GPU zones | They land with the lit pass's first card, one per render pass. The GL device opens a zone in `beginRenderPass` and closes it in `endRenderPass`, on a static source-location record that the pass's call site declares and its description carries, so every zone name is a literal (ADR-013 §6). The null device skips them by ignoring that field. The grid and the shapes draw inside the view's pass, so they share its zone. | Miguel, Dec 8; the device as the owner, Dec 11 (S13-T1 `/card-start`); ADR-013 §8, amended 2026-12-08 |
-| The order | The image and the zones, then the surface, then the lit model with the sun, then local lights, then the sky. The clusters stay E2b's. | Miguel, Dec 8 |
+| The order | The image and the zones, then the surface, then the lit model with the sun, then local lights, then the sky. Culling the local lights stays E2b's. | Miguel, Dec 8 |
 | The surface comes first | The forward pass reads every input of the standard material (ADR-029 §7) before any light uses them, and view modes show each input. Khronos's MetalRoughSpheres and normal tangent test models are the test scenes: fixed materials across the whole metallic and roughness grid, under lights that the inspector already edits live. | Miguel, Dec 8 |
 
 ## The light loop
@@ -91,7 +91,7 @@ flowchart LR
     S["Surface inputs<br/>base colour, roughness, metallic,<br/>specular, normal, occlusion"] --> L
     Sun["The sun<br/>lux, disk for specular"] --> L["Light loop<br/>per light: falloff, cone,<br/>visibility = 1 in E2"]
     B["Light buffer<br/>point and spot"] -->|"E2: every light"| L
-    B -.->|"E2b: the cluster's lights"| L
+    B -.->|"E2b: the lights in the<br/>pixel's tile and depth bin"| L
     L --> Lo["Lobes<br/>Chan diffuse, GGX specular,<br/>Turquin compensation"]
     Sky["Sky<br/>prefiltered cube, SH, DFG"] --> A["Ambient term<br/>Fdez-Agüera specular,<br/>SH × DFG blue"]
     Lo --> O["HDR colour × exposure"]
@@ -199,7 +199,7 @@ the sun*.
 ## The local lights as built
 
 Built by S13-T5 (#273, `ef5c069e`, Dec 14), by § *Light units and falloff* and the rows *Local
-lights before the clusters* and *Light interpolation*.
+lights before E2b* and *Light interpolation*.
 
 - **The buffer.** `LightList::build` (`engine/client/src/render/LightList.cpp`) runs in
   `FrameRenderer::prepare` and writes one 48-byte `GpuLight` per point light, then per spot

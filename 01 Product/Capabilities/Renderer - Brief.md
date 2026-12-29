@@ -22,8 +22,8 @@ materials and shading models, and the renderer's design note.
 2. He selects a material, changes its roughness and base color in the inspector, and the scene
    view shows the change at once.
 3. He places hundreds of local lights across Bistro at night, beside the sun and the sky image,
-   and it holds 60 fps at 1080p on the target PC. A stress scene fills the view with hundreds of
-   thousands of copies of the reference models, and it holds 60 fps too.
+   and it holds 60 fps at 1080p on the target PC. A stress scene fills a room with hundreds
+   of thousands of small cubes and spheres, and it holds 60 fps too.
 4. He exports and starts the runtime: the same image, with correct brightness and smooth edges.
 5. Alongside E11, he writes a surface shader in code for a scrolling conveyor belt, and a Script
    sets the belt's speed. The engine lights it like everything else, and it still works after E3
@@ -41,7 +41,7 @@ materials and shading models, and the renderer's design note.
 | **Must, E2b** | Hundreds of local lights. | Scenario 3; E2 split on 2026-10-31 |
 | **Must, E2** | A finished image: correct brightness for a bright sky and dark corners, and smooth edges. | Scenario 4; internal demo and later E3 showcase |
 | **Must, E2** | Cut-out surfaces (leaves, fences, curtains) draw correctly. | Sponza |
-| **Must, E2b** | Hundreds of thousands of objects on screen, many of them copies of one model. The demo shows a stress scene of copies of the reference models. | Scenario 3 |
+| **Must, E2b** | Hundreds of thousands of objects on screen, many of them copies of one model. The demo shows a stress scene of small cubes and spheres. | Scenario 3 |
 | **Must, E3** | Dynamic sun shadows, physically based sky, moving sun with day and night, and ambient occlusion. | E3 is the first public showcase (2026-12-18, `/product-review`) |
 | **Must, alongside E11** | Developers write surface shaders in code, and the engine still lights them. A Script can set a material's values. A shader keeps working when the engine adds lighting features or the frame is replaced. | Scenario 5; `/triage` |
 | **Should, E2** | Glass draws correctly. | Cut first if E2 runs long |
@@ -120,7 +120,7 @@ ambient occlusion questions were settled on 2026-12-18 (§ *Decided*).
 | Developers before the demo | Only Miguel. | 2026-10-30 |
 | Objects on screen | Hundreds of thousands. Instanced rendering with multi-draw indirect, as v1 did, is a must from the beginning; the technique goes to the ADR as Miguel's starting point. | 2026-10-30 |
 | The million cubes | "In the v1 I did a million cubes going up and down on a grid that did 20 fps. It would be nice to try and have this test at 60 fps." Recorded as a Should. Miguel added: "this would be a good end to end test of the new task graph with the ECS implementation and renderer" ([[Backlog]] → cross-cutting). | 2026-10-30 |
-| How E2b's demo shows the count | Copies of the reference models in a stress scene. | 2026-10-30 |
+| How E2b's demo shows the count | Two stress scenes. A room of small cubes and spheres with hundreds of lights, like v1's showcase, shows the object count. Bistro or Sponza with hundreds of lights tests the engine as a whole. This replaces the 2026-10-30 answer, copies of the reference models, because their meshes are too heavy to copy that often before mesh LOD ([[Renderer - Design]] § *The stress scenes*). | 2026-12-29, S15-D1 |
 | The renderer's bar | P1's one exception: stand out among indie engines (Godot 4, Flax, Bevy, Stride), without competing with Unreal or Unity. Mesh LOD joins R7; particles stay out until Phase 2 is mapped. | 2026-10-31, `/product-review` |
 | E2's scene | Reference scenes are allowed until E5; from E5 on, every showcase is shaped like TechAttack ([[Reference Game]]). | 2026-10-31, `/product-review` |
 | The three extras leave E2 | Clear coat, sheen and transmission are postponed: "I feel for now we can post pone that part." E2 ships lit and unlit. This replaces the 2026-10-30 row *E2's shading models*. Transmission also needs the scene behind the surface, which E2's frame does not draw. No goal is set for them yet; [[ADR-029 - Materials, surfaces and lobes]] §3 says how a layer is added later. | 2026-11-09, S10-D7 |

@@ -27,6 +27,19 @@
   *Test tiers*). A null device adds no Vulkan-shaped call, which is what §6 guards against, and
   Unreal's NullRHI sits at the same seam. The mechanism is [[Renderer - Design]] § *The null
   device*. Miguel, at S12-D4.
+- **Amended 2026-12-29, decision:** §5's frame. Old: "a depth pre-pass, light clusters built and
+  filled by compute shaders as in v1, one forward lit pass with CPU-written multi-draws and
+  cut-outs, the sky, then the final image". New: E2's frame is the sky, one forward lit pass, then the
+  final image. E2b puts a depth pre-pass before the forward pass and culls local lights by screen
+  tiles and depth bins, not clusters. Why: neither the pre-pass nor the clusters were built in E2, and
+  the two bit masks have no light cap, where a cluster's list drops lights. The mechanism is
+  [[Renderer - Design]] § *Many lights: tiles and depth bins* and § *The depth pre-pass*. Miguel, S15-D1.
+- **Amended 2026-12-29, decision:** §5's last sentence on the frame. Old: "Culling instances on the GPU
+  comes only when a measurement asks for it." New: instances are culled and interpolated on the GPU
+  from E2b. Why: a stand-alone timing of today's per-frame CPU steps took 16 ms for 300,000 instances
+  and 53 ms for a million, before any upload. It was not taken in the engine, so it is indicative,
+  and Miguel chose not to wait for one that is. The mechanism is [[Renderer - Design]] § *Many
+  objects: grouping and culling*. Miguel, S15-D1.
 - **Amends:** [[ADR-005 - v2 tech stack & toolchain]] § *Graphics*, "Target **4.5 core with
   DSA**" (§2 below), recorded in its header.
 - **Partially supersedes:** [[ADR-006 - v2 core architecture & module layout]] §5's Renderer
@@ -148,6 +161,10 @@ Render keeps one GPU copy per resource handle, and packets name resources only b
   one forward lit pass with CPU-written multi-draws and cut-outs, the sky, then the final image.
   So the device dispatches compute and binds storage buffers from E2. Culling instances on the
   GPU comes only when a measurement asks for it.
+
+> **Amended 2026-12-29:** the depth pre-pass comes with E2b, not E2. From E2b, local lights are culled
+> by screen tiles and depth bins, and instances are culled on the GPU. See the header.
+
 - **Geometry:** static meshes share one set of buffers, one per stream plus one 32-bit index
   buffer, so one multi-draw spans every mesh. Positions are their own stream, because the depth
   pre-pass, and E3's shadow passes, read nothing else. A new vertex layout, such as skinning,

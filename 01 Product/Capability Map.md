@@ -38,7 +38,7 @@ product owner, unless a row says otherwise.
 | | |
 |---|---|
 | **Internal demo (E2)** | No public video (first showcase moved to E3 on 2026-12-18). Imported glTF reference models (Sponza, Bistro) with physically based materials, seen through a camera, identical in the runtime and the editor's scene view. Each mesh slot has a material on the engine's standard material, with no shader code (2026-10-30, `/triage`), edited live in the inspector. Lit by a sun and a sky image, with no shadows; correct brightness, smooth edges and cut-out surfaces (2026-10-30, `/brief`). |
-| **Internal demo (E2b)** | No public video (first showcase moved to E3 on 2026-12-18). Hundreds of local lights, and a stress scene of hundreds of thousands of copies of the reference models. Split from E2 on 2026-10-31. |
+| **Internal demo (E2b)** | No public video (first showcase moved to E3 on 2026-12-18). Hundreds of local lights in Bistro or Sponza, and a stress scene of hundreds of thousands of small cubes and spheres (2026-12-29, S15-D1). Split from E2 on 2026-10-31. |
 | **Showcase (E3, first public video)** | A physically based sky, a moving sun, day and night, dynamic sun shadows, and ambient occlusion (ambient occlusion and first-video launch decided 2026-12-18, `/product-review`). |
 | **Showcase (E4)** | Volumetric fog and god rays. |
 | **Showcase (E7)** | Static water with reflections, and trees and rocks drawn out to the view distance. |

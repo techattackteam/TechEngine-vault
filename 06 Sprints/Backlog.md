@@ -1050,5 +1050,5 @@ groups are kept, because they show where future work will land.
   other directional lights too, and keep the sun special only for the sky and the shadows. A
   moon (E3's day and night) and a fill light for a shot are the first users. Raised at S13-T5's
   `/card-start` (Dec 14). It reverses a *Decided* row and is not on the [[Capability Map]], so
-  `/triage` comes first. Those lights stay out of the local light buffer, which E2b's clusters
-  cull. **Trigger:** E3's Design card.
+  `/triage` comes first. Those lights stay out of the local light buffer, which E2b's tiles
+  and depth bins cull. **Trigger:** E3's Design card.

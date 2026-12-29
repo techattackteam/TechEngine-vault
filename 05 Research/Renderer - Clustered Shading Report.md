@@ -9,8 +9,8 @@ The research report for E2b's light clusters ([[Renderer - Brief]], *Must, E2b: 
 lights*). Card S12-P1, written unattended on Dec 1, 2026. It traces clustered forward shading from
 [[Paper#Clustered Deferred and Forward Shading]] to current practice, and reads it against v1's
 implementation at `v1-reference`. **It maps; it decides nothing.** The open question it feeds is
-[[Renderer - Design]] § *Open questions*, *Whether lights go only to occupied clusters*, owned by
-E2b.
+which clusters get lights, and `S15-D1` answered it on Dec 29 with tiles and depth bins instead of
+clusters ([[Renderer - Design]] § *Many lights: tiles and depth bins*).
 
 **How to read the sources, and this report's limit.** The paper could not be opened again, as on
 Nov 3 ([[Renderer - Seam Paper Report]]): `highperformancegraphics.org` and `cse.chalmers.se`
@@ -40,7 +40,7 @@ card relies on it.**
 | Brute-force assignment | One thread per cluster tests every light's sphere against the cluster's AABB and writes up to a fixed number of indices. Cost grows with the light count: 0.95 ms at 512 lights to 5.15 ms at 4096 on an integrated GPU at 1080p. Frustum-culling lights before upload is the cheap fix. | [S5] |
 | Compact lists | A per-cluster count, a prefix sum or one atomic counter, and one shared index list, so a crowded cluster does not reserve memory for every cluster. | (memory) |
 | Z-binning | Call of Duty: Infinite Warfare sorts lights by depth on the CPU, keeps a min and max light index per depth bin, and crosses that with a 2D tile bitmask. It saves memory and reads fewer lights, but Unreal's forum notes it does not suit every case. | [S7], [S8] |
-| Engines today | Unreal builds a light grid in compute, Godot 4 groups lights into a frustum-aligned 3D grid in compute, and Bevy assigns point and spot lights to clusters. | [S9], (memory for Unreal and Bevy) |
+| Engines today | Unreal builds a light grid in compute. Godot 4 keeps a mask per screen tile and a light index range per depth slice, not the 3D grid its docs describe (corrected Dec 29 from its source). Bevy assigns point and spot lights to clusters. | [S9], (memory for Unreal and Bevy) |
 
 ## The four topics the card names
 
@@ -52,8 +52,7 @@ card relies on it.**
 | The heat map | Not in the paper | A count per cluster drawn over the image, with a colour ramp and a warning colour near the cap | Draw the count from the cluster list, and warn when a cluster hits the cap ([S5]'s fix for silent drops). |
 
 **The occupied-cluster question.** The paper's own answer is a pre-pass that flags occupied
-clusters ([S3]). E2's frame already has a depth pre-pass ([[Renderer - Design]] § *Decided*,
-*E2's frame*), so the flags would cost one more compute dispatch over the depth image and one
+clusters ([S3]). E2's frame was planned with a depth pre-pass, which was never built. With one, the flags would cost one more compute dispatch over the depth image and one
 compaction. Against that, at hundreds of lights brute force over every cluster stays in the low
 milliseconds even on an integrated GPU ([S5]). The design note's lean, "every cluster may be
 enough", matches the measured numbers; a stress scene in E2b would settle it.
@@ -148,6 +147,26 @@ The questions are § *What the paper and practice leave for E2b's card*'s.
 
 **The lean these support, for the card to accept or reject:** every cluster, brute force in compute, a
 fixed grid with its own first slice, and the depth pre-pass judged only by the pixels it saves.
+
+## What Dec 29's reading added
+
+Read for `S15-D1` by Haiku agents, whose page text came through a summarizing reader. The Unity and Godot
+rows were read directly in the source. **Check a number against its source before a card relies on it.**
+
+| Source | Read | What it added |
+|---|---|---|
+| Unity URP `Clustering.hlsl`, `ForwardLights.cs` | Source | A bit mask per tile and per logarithmic depth bin, combined per pixel. This is what `S15-D1` follows. |
+| Godot 4 `cluster_store.glsl`, `cluster_builder_rd.cpp` | Source | A mask per 32-pixel tile, and 32 depth slices with a lowest and highest index. |
+| Drobot 2017 | Slides 1 to 40 | Depth bins on the CPU, tile masks on the GPU. On PS4 at 1080p, bins cut 9.00 ms to 7.65 ms in one scene and 5.7 ms to 5.2 ms in another, against tiles alone. |
+| Olsson 2012 | In full | On a GTX 480, giving 1,024 lights to clusters took 0.73 ms against 0.51 ms for tiles, and 32,768 took 1.42 ms against 9.31 ms. The hierarchy pays only in the thousands. |
+| Ortiz 2018 | In full | v1's shape: 16 × 9 × 24 clusters and a shared index list. 100 lights per cluster, no overflow check, no timings. |
+| Pettineo, *To Early-Z* | In full | Dated April 2025. A `discard` with depth writes on loses fine early-Z, even when it never fires. No vertex cost and no MSAA. |
+| Wronski 2017 | In full | The cone test. No timings, and the gain shrinks for long, thin cells. |
+| Unreal's forward renderer and MegaLights docs | In full | The forward renderer culls lights to a frustum-space grid. MegaLights requires hardware ray tracing and does not work with that renderer. |
+
+- **Not opened:** Persson (his site returned a hosting page), Doom Eternal and idTech 6 (over the
+  reader's size limit), Olsson's SIGGRAPH talk, and HypeHype's 2025 slides, known only from a blog.
+- **Not found:** any 2024 to 2026 measurement of clustered against depth-binned forward shading.
 
 ## Sources
 
