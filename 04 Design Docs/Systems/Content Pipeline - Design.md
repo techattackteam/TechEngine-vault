@@ -111,7 +111,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | One path for every image | Every source is decoded and encoded again, a DDS included, and every mip is built at import. | S10-D11, 2026-11-10 |
 | Embedded images | PNG and JPEG stored inside a `.glb` or an FBX are imported like files beside it. Raw-pixel ones are refused. | Miguel, 2026-11-10; [[Content Pipeline - Brief]] |
 | The sky is imported on its own | A Radiance `.hdr`, through its own menu entry, not through a model. | `/triage`, 2026-11-10; § *The sky image* |
-| Mesh bounds | Stored in the mesh file and written at import, so no load walks the vertices. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Not built. | Miguel, 2026-12-29 (S14-D3) |
+| Mesh bounds | One box per material slot, stored in the mesh file and written at import, so no load walks the vertices; the mesh's box is their union. A draw is one slot, so either per-draw or per-instance culling can use them. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Not built. | Miguel, 2026-12-29 (S14-D3; one box per slot at Sprint 15's planning). Card `S15-T2` |
 | Bistro stays out of the repository | It is imported into a local project, and only its numbers are committed ([[Content Pipeline - Brief]] § *Numbers*). | Miguel, 2026-12-29 (S14-D3) |
 | New dependencies | MikkTSpace and meshoptimizer (2026-11-09); stb_image, bcdec and bc7enc_rdo, its `rgbcx` and scalar `bc7enc` with no ispc (2026-11-10). Each is pinned in `cmake/deps.cmake` and linked by the editor alone, as assimp is. No ADR. | Miguel, 2026-11-09 and 2026-11-10 |
 

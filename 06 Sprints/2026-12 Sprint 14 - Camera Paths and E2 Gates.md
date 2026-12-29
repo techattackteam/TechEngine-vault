@@ -1,7 +1,8 @@
 # 2026-12 · Sprint 14: Camera Paths and E2 Gates
 
 - **Quarter:** [[2027-Q1]] *(crosses in from [[2026-Q4]])*
-- **Dates:** Saturday Dec 19, 2026 - Friday Jan 1, 2027.
+- **Dates:** Saturday Dec 19, 2026 - Friday Jan 1, 2027. **Closed early on Tue Dec 29**, with the goal
+  met on Dec 24 ([[2026-12-29 Sprint 14 Retrospective]]).
 - **Epic:** E2 · First renderer, its fourth sprint ([[Roadmap]]). E2 closes on an internal demo
   after the `/product-review` of Dec 18 moved the first public showcase to E3 ([[Channel]]).
   Hubs: [[Cinematics - Design]], [[Renderer - Design]], [[Editor - Design]] and
@@ -434,6 +435,9 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 
 #### Sprint 15's cut
 
+> **Fitted on Dec 29:** the plan is [[2027-01 Sprint 15 - Close E2, Open E2b]]. What follows is the draft
+> as the prep left it, kept as the record that `S14-P1` checked.
+
 Drafts for `/sprint-plan`, which gives them `S15-` IDs and fits them. S14-D3 cut them on Dec 29 with
 Miguel, against engine `8c45677e`.
 
@@ -703,8 +707,62 @@ lane PR review.
 
 ## Sprint review (end)
 
-<!-- Keep this section while the sprint is active. Fill it at the end. -->
+Closed early on Tue Dec 29: the goal was met on Dec 24, and all 30 cards closed. The full Done
+entries, with their decisions and retro notes, were folded into the lines below on Dec 29; the
+design notes they link hold the decisions, and the vault's history holds the full text.
 
-- Link what shipped and the demo or artifact that proves it.
+**Story A and A2, live asset editing**
 
-Retrospective: [[07 Journal]]
+- **S14-D1** · vault `f2a64e0`, Dec 19: the asset edit path and edit transactions, with ADR-024 §9 amended.
+- **S14-T10** · #306 (`78e2fb22`), Dec 23: a replaced asset keeps its old GPU copy until the new one
+  exists; [[Known Issues]] D13 fixed.
+- **S14-T11** · #307 (`dfb2ad20`), Dec 24: edit transactions, and unsaved assets tracked apart from the scene.
+- **S14-T12** · #308 (`c4dcfeb9`), Dec 24: materials and renderer settings edited live in the Inspector.
+- **S14-T13** · #309 (`2cb061c1`), Dec 24: a sampler edit swaps the handle without uploading pixels again.
+- **S14-T24** · #310 (`7ddeb618`), Dec 24: create, destroy and reparent leave records, children first.
+
+**Story B and B2, smooth edges**
+
+- **S14-D2** · vault `e784d5f`, Dec 19: one setting for Off, MSAA and TAA ([[Renderer - Design]] § *Anti-aliasing*).
+- **S14-T14** · #297 (`8a840fbb`), Dec 21: multisampled textures and alpha-to-coverage in the device.
+- **S14-T15** · #298 (`ba7ddfe8`), Dec 21: MSAA in the frame, and the sky reflection's horizon fade.
+  Its captures and GPU times are owed (`S15-T5`).
+- **S14-T16** · #299 (`e40dd79c`), Dec 21: the *Renderer* panel previews another anti-aliasing value.
+
+**Story C, camera paths (T9)**
+
+- **S14-T1** · #284 (`e81081ba`), Dec 18: the components and the evaluator (🤖 Claude), ten decisions kept.
+- **S14-T2** · #287 (`8416bca2`), Dec 19: runtime playback. A cut travels as `Camera::cutCount`, not a flag.
+- **S14-T3** · #288 (`f9c8551f`), Dec 19: path lines in the scene view and the preview in the game view.
+- **S14-T4** · #289 (`f4d5c841`), Dec 20: the Timeline panel and the Inspector's entity picker.
+- **S14-T17** · #290 (`915b8078`), Dec 20: keys named and ordered by their time, and locked in the Hierarchy.
+- **S14-T5** · #302 (`f72604ea`), Dec 22: two speed ramps per key, by Miguel's change (🤖 Auto).
+  The scene format is version 2.
+
+**Story D, lighting, renderer and scene polish**
+
+- **S14-T9** · #294 (`f3cad895`), Dec 21: one tree-order walk in `Scene` (🤖 Claude), five decisions kept.
+- **S14-T7** · #295 (`777582f8`), Dec 21: the scene view's EV100 in the *Renderer* panel (🤖 Auto).
+- **S14-T23** · #300 (`a4f3d651`), Dec 22: the white sparkles are gone from bumpy, shiny surfaces.
+  Its captures, the *Roughness* view and GPU times are owed (`S15-T5`).
+- **S14-T6** · #301 (`2ed23aa2`), Dec 22: textures have debug names for GPU captures (🤖 Auto).
+- **S14-T8** · #305 (`0f150b25`), Dec 23: a field's range now holds every edit, and the spot cone is
+  settled. A field of view of 0 in a scene file is still open ([[Backlog]] § *core*).
+- **S14-T25** · #313 (`8c45677e`), Dec 28: the GL device reports a refused creation; D18 fixed.
+
+**Story F, more than one scene (T10)**
+
+- **S14-D4** · vault `bc7592f`, Dec 20: opening and creating scenes ([[Editor - Design]]).
+- **S14-T18** · #291 (`67d99a73`), Dec 20: a scene load reports a reference that already failed.
+- **S14-T19** · #292 (`7d48d03e`), Dec 20: a double-click opens a scene, with the unsaved-edits prompt.
+- **S14-T20** · #293 (`ec45796f`), Dec 20: *Create scene...* in the browser.
+- **S14-T21** · #303 (`3e8417d4`), Dec 23: the *Project Settings* window sets the startup scene.
+- **S14-T22** · #304 (`804d4402`), Dec 23: the editor reopens the last scene, with each scene's camera.
+
+**Story E, the next sprint**
+
+- **S14-D3** · vault `07e3203`, Dec 29: Sprint 15's cut. **S14-P1** · Dec 29: [[2026-12-29 14-09 Auto Run]].
+
+**The demo:** Miguel's windowed check and his `runtime.exe` recording of a Sponza camera path (S14-T4, Dec 20).
+
+Retrospective: [[2026-12-29 Sprint 14 Retrospective]]

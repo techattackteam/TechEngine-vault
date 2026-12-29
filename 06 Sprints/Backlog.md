@@ -306,20 +306,6 @@ groups are kept, because they show where future work will land.
   Found at S7-T7, Sep 27. **Trigger:** the first path that re-executes a Tick after a failure. **Kept 2026-12-08.**
 
 
-- #prio/low · **Component registration still takes its tag as an argument**: since S7-T8,
-  `registerEvent<T>()` reads `T::tag`, while `registerComponent<T>(T::tag)` still passes a tag
-  that every component already carries as `T::tag`, so the two registries differ. Aligning
-  components would also let a component concept reject a type with no tag. Found at S7-T8,
-  Sep 27. **Trigger:** the next change to `ComponentRegistry`'s registration call.
-  **Fired Oct 11:** S8-T3 (#127) changed `registerComponent`'s body to fill the serialization
-  adapters, and it still takes the tag as an argument
-  (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:51` at `e59d77c`). **Re-armed Oct 24:**
-  not picked for Sprint 09; the trigger is now the next change to `registerComponent`'s
-  signature. **Kept 2026-12-08.** **Fired Dec 17:** S13-T14 (#282) added a flag overload,
-  `registerComponent<T, &T::flag>(tag)`, and S14-T17 (#290, Dec 20) a third overload with an order
-  function. All three still take the tag
-  (`engine/core/include/TechEngine/core/scene/ComponentRegistry.hpp:61`, `:83`, `:93`).
-
 - #prio/low · **Intra-system chunking for heavy systems**: parallelize a system's entity
   iteration without changing whole-system graph semantics. **Trigger:** profiling after the
   parallel executor shows one system node dominates a tick. **Kept 2026-12-08.**
@@ -470,37 +456,6 @@ groups are kept, because they show where future work will land.
 
 ## client
 
-- #prio/high · **Design TAA**: the anti-aliasing setting's fifth value, after MSAA (S14-D2, Dec 19).
-  Where its motion vectors come from was decided on Dec 22 ([[Renderer - Design]] § *TAA: where
-  motion comes from*), from search excerpts this card must read in full.
-  [[Renderer - Design]] § *Open questions*, *TAA's mechanism*, lists what the design must settle,
-  against the baseline in § *Anti-aliasing: the baseline*. It cuts TAA's build cards. Its references
-  are [[Paper#High Quality Temporal Supersampling]] and, once it is read,
-  [[Paper#A Survey of Temporal Antialiasing Techniques]]. One of its test cases is the thin bright
-  line on Sponza's flower pot rims under a low light, which S14-T23 (#300) left: in an offline
-  script, averaging 16 jittered frames made it much steadier, but about two thirds of its pixels
-  still stood out.
-  **Trigger:** Sprint 15's cut (`S14-D3`), as its first Design card.
-- #prio/medium · **The depth pre-pass is decided but has no card**: ADR-028 §5 puts it in E2's frame
-  and the frame draws without one, while the [[Roadmap]] lists it in R2, for E3. E2b may want it
-  first: it rejects hidden pixels before the lighting of hundreds of lights runs, and it can show
-  which clusters are occupied ([[Renderer - Design]] § *Open questions*). E3's ambient occlusion
-  needs depth before the lighting too. It costs a second pass over the geometry's vertices, so
-  compare the *View* GPU zone with and without it. TAA does not need it. Found Dec 22.
-  **Trigger:** E2b's cluster design, which also decides whether the Roadmap's row moves.
-- #prio/medium · **Sprint 13's lighting has no before-and-after captures**: Sprint 13's first
-  *Definition of Done* line asked for captures of Sponza and MetalRoughSpheres, and S13-T3, S13-T4
-  and S13-T5 each owed one. None was taken; the scenes were only seen lit in the editor. Of the
-  Khronos scenes S13-T3 named, only MetalRoughSpheres is in `projects/dev`. S14-T15 (#298, Dec 21)
-  owes captures too: Sponza at Off and at 4× (the columns against the sky, the chains, the plants),
-  with the *View* and *Final* GPU times at both. The *Renderer* panel's preview switches the scene
-  view between them (S14-T16). Look there for overlapping leaves that turn
-  see-through, and for bright dots on triangle edges, which could come from vertex outputs that are
-  not `centroid` (not the flower pots' rims, which keep theirs with MSAA off). S14-T23 (#300, Dec 22)
-  owes the ivy and the stone pedestal from one camera, under a local light and under the sky, before
-  and after, the *Roughness* view on a distant bumpy surface, and the *View* GPU time before and
-  after. Its "before" needs a build and the Sponza import of `e40dd79c`. **Trigger:** E2's internal
-  demo.
 - #prio/low · **The editor's window is multisampled for nothing**: with views declared, the window's
   own target is only cleared and then covered by ImGui, but `ViewTargets::updateWindowTarget` builds
   it at the setting's count, about 100 MB at 1080p and 4×, and the final pass resolves it every
@@ -536,10 +491,11 @@ groups are kept, because they show where future work will land.
   `tests/support`, and the device has no `readBuffer` yet. S11-T9's frame is the first proof
   until then. **Trigger:** a wrong-looking mesh in S11-T9's frame, or the next card that needs a
   GL context in a client test. **Fired Dec 16:** S13-T13 (#278) added `[gpu]` cube cases to
-  `engine/client/tests/render/device/RenderDeviceTests.cpp:1189` and `:1275`, and S13-T1 (#267)
+  `engine/client/tests/render/device/RenderDeviceTests.cpp:1190` and `:1276`, and S13-T1 (#267)
   added GL cases too; `runOnContext` is now copied `static` into five client test files
   (listed in *Code sweep leftovers: client* below), and the device still has no
   `readBuffer`. Declined at Sprint 13's fit (Dec 11) for the second sprint.
+  Not picked for Sprint 15 (Dec 29): `S15-T6` builds the buffer read-back first. **Trigger:** `S15-T6` merges.
 - #prio/medium · **Blended draws are not sorted**: S11-T9 draws the three blended buckets last,
   in the order of its grouping key ([[Renderer - Design]] § *Decided*, *How blended materials
   draw*). Overlapping transparent surfaces blend in the wrong order, and a re-import that moves a
@@ -553,7 +509,7 @@ groups are kept, because they show where future work will land.
   a mesh and the renderer settings list their dependencies in field order and skip the empty
   ones (`engine/core/src/material/Material.cpp:110`, `mesh/Mesh.cpp:175`,
   `renderer/RendererSettings.cpp:103`). `GpuCopies` works out which slot is which by walking the
-  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:311`, `:362`, `:381`).
+  same fields in the same order (`engine/client/src/render/GpuCopies.cpp:313`, `:364`, `:383`).
   Reordering one side alone would swap bindings with the count unchanged, and nothing would
   fail. No swap exists today. A caller of `ResourceCache::replace` passes the same order too, and
   since S14-T12 (#308) the editor takes it from the asset's own `collectDependencies`, which the
@@ -562,6 +518,7 @@ groups are kept, because they show where future work will land.
   (Dec 16). **Trigger:** the next change to a loader's dependency list, or a new uploaded type
   with optional dependencies. **Fired Dec 24:** #308 moved the material's and the settings' lists into
   their `collectDependencies`, and render's half did not change.
+  Not picked for Sprint 15 (Dec 29).
 - #prio/medium · **Code sweep leftovers: client**: Found by the code sweep on Dec 28, 2026
   ([[2026-12-28 14-09 Auto Run]]), and carried from Dec 11 ([[2026-12-11 14-09 Auto Run]]) and Dec 3
   ([[2026-12-03 14-09 Auto Run]]). The sweeps' PRs (#250, #264, #312) fixed most of what needed no decision.
@@ -638,26 +595,6 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
-- #prio/high · **Investigate: generated tangents may flip a normal map's green channel**: a model
-  with no tangents of its own gets them from MikkTSpace, and the geometry upload then negates `w`
-  (`engine/client/src/render/GeometryBuffers.cpp`, `interleaveAttributes`), so its bitangent points
-  down the picture and bumps would light as dents. Sponza has its own tangents and comes out right,
-  but its stored `w` is against the stored V, the opposite of what [[Content Pipeline - Design]] §
-  *The import's streams* says. The test that a generated and a file tangent agree uses a quad whose
-  `w` has the opposite sign to Sponza's, so it would not catch this. Read from the code and
-  Sponza's mesh on Dec 21, not seen in the engine. To check: import Khronos's `NormalTangentTest`
-  (no tangents) and `NormalTangentMirrorTest` (its own) and compare how they light. If it is real,
-  it becomes a bug card. **Trigger:** Bistro's import, or any model without tangents that lights
-  wrongly. **Fired Dec 15:** Bistro was created in S13-T8's windowed check (#275), before this entry
-  was filed; how its bumps light was not recorded.
-- #prio/low · **No test proves a field's value names reach its Inspector row**: `FieldCollector`
-  copies `FieldLabels::options` into `FieldRow::options` and clears `labels.options`
-  (`apps/editor/src/edit/fields/FieldCollector.cpp`), the rule `displayName` and `tooltip` follow.
-  The case beside them in `apps/editor/tests/edit/session/EditSessionTests.cpp` ("a field row
-  carries its field's labels, but never a pointer into the visit") does not cover options, so a
-  dropped line would quietly turn the dropdown back into a number field. Found at S14-T17's
-  `/card-review`, Dec 20; not fixed before merge.
-
 - #prio/medium · **A camera path preview rebuilds the whole editor snapshot on every frame**: every
   applied command runs `publishEdits` before `publishFrame` (`engine/app/src/SimulationThread.cpp:214-224`),
   and S14-T3 (#288) made the preview a command. S14-T4's 60 fps Timeline playback will therefore rebuild
@@ -665,12 +602,7 @@ groups are kept, because they show where future work will land.
   S14-T3's `/card-start`; not measured. **Trigger:** fired with S14-T4 (#289, Dec 20), whose Timeline
   sends a preview every frame while it plays; still unmeasured, so the next step is a profiler capture
   of Timeline playback.
-- #prio/medium · **No `EditorApp` case shows that closing the editor cancels a running create**:
-  S13-T9 (#285) owed one "run under TSan once S13-T6 has merged", and its close recorded it as
-  waiting for the null device. S13-T6 (#286, Dec 18) put every editor case on the null device and
-  TSan, but no such case is in `EditorAppTests.cpp`; only `BackgroundTasksTests.cpp` covers
-  `cancelAll` on the board. Found at S13-T6's close. **Trigger:** the next card that touches the
-  editor's shutdown or the task board.
+  Not picked for Sprint 15 (Dec 29).
 - #prio/low · **The editor loads a real typeface**: S12-T11 scales ImGui's built-in vector font,
   which is still Proggy. A proper UI typeface, such as Inter or Roboto, would be a `.ttf` in
   `engine/editor/`, read as `engine://editor/...` ([[Project - Design]] § *Engine assets*).
@@ -700,18 +632,6 @@ groups are kept, because they show where future work will land.
   reader's half for a bad bake; a mixed folder is a second way to reach it. Found by
   [[2026-12-16 TechEngine Code and Architecture Review#R04 Mixed export generations|Review R04]]
   (Dec 16). **Trigger:** T5's distributable, or the first export that fails partway.
-- #prio/low · **The delete warning can miss a file that uses the selection**:
-  `PreviewDeleteCommand` reads references from scenes, models, meshes and materials only
-  (`apps/editor/src/edit/assets/PreviewDeleteCommand.cpp:100`), so a project's own `.terenderer`
-  that names a project shader is not counted, while export follows it
-  (`Project::collectReachedAssets`). When the open scene's file does not read, the loop also skips
-  it before adding the live scene's unsaved references (`:65-73`), and the dialog can say *No
-  other file uses it*. The dev project reaches neither, because it has no shader of its own.
-  Found by
-  [[2026-12-16 TechEngine Code and Architecture Review#R13 Delete preview and export disagree|Review R13]]
-  (Dec 16). **Trigger:** the first project-owned shader or renderer settings, or the next change
-  to the delete preview. **Fired Dec 24:** since S14-T12 (#308) the dev project owns its
-  `Renderer.terenderer`. That file names engine shaders only, so the gap is still not reached.
 - #prio/low · **The editor finds some fields by their position in `visit`**: the inspector and
   its commands name `Transform`'s rotation as field 3 and its scale as field 7, and
   `MeshRenderer`'s mesh as field 0 with its slots after it
@@ -735,26 +655,13 @@ groups are kept, because they show where future work will land.
   (#239) touched only the tile menu and a dialog, so it did not fix this. **Fired Dec 24:** S14-T12
   (#308) made a selection wait for the mouse release and go to the Inspector, and left the outline's
   check as it was.
+  Not picked for Sprint 15 (Dec 29).
 - #prio/low · **The asset browser redoes its layout work every frame**: since S11-T20 (#227, Nov
   21), each visible tile wraps its name by measuring the text again and again
   (`AssetBrowserPanel::wrapLabel`), and each drawn tree node scans the whole listing for its
   children (`EditorSnapshot::collectFolderContents`). Both only change on a new listing revision,
   so they could be kept with `m_contents`. Unmeasured. **Trigger:** a frame-time profile with the
   browser open on a large folder, or a project with thousands of files.
-- #prio/low · **The scene view's focus frames by scale, not by size**: meshes carry no bounds, so
-  F flies to 2.5 times the selected entity's largest world-scale axis, and never closer than
-  1.5 m (`apps/editor/src/edit/camera/FlyCamera.hpp`, S11-T11, #222, Nov 20). A large model at scale 1,
-  such as Sponza's root, frames from inside it. Framing the subtree's world bounds fixes it.
-  **Trigger:** the first card that gives meshes bounds, such as culling or picking.
-- #prio/low · **The hierarchy panel cannot reorder roots**: a drop between two roots draws no
-  highlight, and a drop to the root always lands last. Since S10-B2 (#197, Nov 10) `Scene` can do
-  both: `reorderChild` accepts a root, and `unparent(child, position, mode)` puts a child at a
-  position among the roots. What is missing is `EditorSnapshot::resolveDrop` giving a root
-  position, and `ReparentEntityCommand` passing it through for a reorder and a move to the root
-  ([[Editor - Design]] § *The hierarchy panel*). Miguel kept it out of S10-B2 on Nov 10.
-  **Trigger:** Miguel wants to order roots in the editor, or the next card on the hierarchy panel.
-  **Fired Dec 20:** S14-T17 (#290) changed the panel's drag, and a drop at the root still gets
-  position 0.
 - #prio/high · **Design the editor operation lifecycle**: four editor operations hold state
   across threads with no one owner of it. A close can stop while an accepted edit is still queued
   or unpublished (R02). A task's entry outlives its job, and its toast's timer ties the two
@@ -778,12 +685,6 @@ groups are kept, because they show where future work will land.
   needs only the 20-byte header and the JSON chunk. `FileAccess::readRange` can read just those.
   Nothing is measured. Found while filling S10-T19's stubs. **Trigger:** an import of a large
   `.glb` that is measured to be slow.
-- #prio/low · **A `.terenderer` version bump resets a project's own tonemap and anti-aliasing**:
-  `ShaderImporter::refreshRendererSettings` keeps the two values only when the file is at the current
-  version, so the next bump silently sets a project's file back to the defaults.
-  [[Renderer - Design]] § *Decided*, *The dev project owns its settings file*, says this is not agreed
-  yet. Found by the freshness check on Dec 25, 2026 ([[2026-12-25 09-10 Auto Run]]). **Trigger:** the
-  next card that raises `RENDERER_SETTINGS_KIND`'s version, such as one that adds an engine shader.
 - #prio/low · **Clear a component's `AssetRef` in the inspector**: a material's textures have a
   None entry since S14-T12 (#308), but a component's asset field does not, because
   `SetAssetFieldCommand` refuses an id the index does not hold, and an empty id never is.
@@ -814,11 +715,13 @@ groups are kept, because they show where future work will land.
   the order. Found by S10-T3 (#179) on Nov 2, 2026; [[2026-11-02 14-37 Auto Run]]. #179 merged
   without deciding it. **Trigger:** the next change to `.clang-format`. **Fired Nov 9:** S10-T15
   (#194) added `assimp` to its third-party include roots, and did not decide this.
+  Not picked for Sprint 15 (Dec 29).
 - #prio/low · **Import's untested paths**: no FBX fixture exists, so only glTF and OBJ are imported
   in tests, and the cleanup that removes a half-written import folder has no case, because
   nothing in `FileAccess` lets a test fail one write. Found at S10-T15 (#194) on Nov 9, 2026.
   **Trigger:** S10-T19, which rewrites the import's mesh write. **Fired Nov 11, still true after
   #203 (Nov 14):** Story H added glTF, `.glb` and OBJ/MTL fixtures, and still no FBX one.
+  Not picked for Sprint 15 (Dec 29).
 - #prio/medium · **A showcase that shows Sponza must credit it**: S10-T16 (#196) added
   `Sponza.gltf`, `Sponza.bin` and its import to `projects/dev/assets/client`, about 14.5 MB, by
   Miguel's choice. Since S11-T1 (#220) the sample's `LICENSE.md` and `README.md` sit beside it in
@@ -1040,6 +943,7 @@ groups are kept, because they show where future work will land.
   next card that adds or edits a log line about an entity. **Fired by S9-T16 (#171)**: its
   hierarchy commands warn about entities through the new `std::formatter<Entity>`, which prints
   `index:generation` only (`apps/editor/src/edit/scene/HierarchyCommands.cpp`).
+  Not picked for Sprint 15 (Dec 29).
 
 - #prio/low · **A workflow file that does not parse can still merge**: #95 broke
   `ci-docs.yml`'s YAML (fixed by S7-P9, #104). A run that fails to parse reports under the
@@ -1071,10 +975,7 @@ groups are kept, because they show where future work will land.
   citation pointed at when it was written (from the vault's `git blame` date) with the text there now,
   with a throwaway script that took seconds. The lasting fix is to build that comparison into
   `tools/check-vault-citations.py`, or for notes to cite a symbol instead of a line.
-  **Moved again by #313 (found Dec 29),** six lines at `8c45677e`: [[Renderer - Design]]'s
-  `GlRenderDevice.cpp:602` is now 616; in this file, *Loaders and render agree on dependency order*
-  cites `GpuCopies.cpp` 311, 362 and 381, now 313, 364 and 383, and *No test reads back what
-  `GeometryBuffers::place` writes* cites `RenderDeviceTests.cpp` 1189 and 1275, now 1190 and 1276.
+  #313 moved six more, corrected by hand on Dec 29.
   **Trigger:** the next change to the checker, or a light slot.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
@@ -1127,6 +1028,7 @@ groups are kept, because they show where future work will land.
   `:1035`, `:1292` (lines at `9cf35784`). **Fired again Dec 24 (S14-T24, #310):**
   CLion's *Rerun Failed Tests* ran two of the six failing editor tests, and the four it left out
   are the ones with a comma. That card added more such names.
+  Not picked for Sprint 15 (Dec 29).
 ## Ideas (unsorted)
 
 - _drop raw ideas here; untagged until triage gives them a `#prio/…` and, when useful, a `Trigger:`_

@@ -119,7 +119,7 @@ the render thread that draws packets through a small device.
 | Every feature shows itself | Each renderer feature card's `done:` says how its work and its cost can be seen: a stats row, a GPU zone, a view mode, or "none, because" with the reason. A view mode or a new panel gets its own card; a row or a zone stays inside the feature's card. Unreal's Nanite and Lumen views and Godot's per-element cluster views are the precedent. | Miguel, 2026-11-27 (S12-D1) |
 | The shared debug tooling | Built once, so each feature only adds to it: a renderer stats record that render fills each frame, shown in an editor panel; GPU zones per pass, which land with the lit pass ([[Lighting - Design]], ADR-013 §8 amended 2026-12-08); GL debug groups and object labels on passes and buffers, which Nsight shows in a capture; and the view mode switch (S12-T8). The stats panel and the debug groups are S13-T10 ([[2026-12 Sprint 13 - Lit Frame]]). | Miguel, 2026-11-27 (S12-D1) |
 | How a view mode reaches the shader | A view's record names a `ViewMode`, which render writes into the frame uniforms as a number, and the forward fragment stage branches on it. The three forward programs stay three, and a new mode is one value and one branch, as v1's heat map was one `uniform bool` (`geometryFragment.glsl` at `v1-reference`). Wireframe is also pipeline state: a second set of the forward pipelines, twelve since S13-T3, with a Line fill mode, which the device applies on every bind. It draws only the edges, depth-tested, over the clear colour, as Unity's *Wireframe* does. The grid and the visualizers draw in every mode. Only the scene view picks a mode, in the *Debug* section of the editor's *Renderer* panel, which is also the home of the stats panel in the row above; the scene view's toolbar has none, and the renderer's settings asset holds none, because it ships to the runtime and applies to every view. A define per mode was turned down because it multiplies the programs by the modes and *Reload shaders* rebuilds them all. | Miguel, 2026-12-07 (S12-T8 `/card-start`) |
-| Anti-aliasing is a setting | One value with five choices: Off, MSAA 2×, 4× and 8×, and TAA, which follows in Sprint 15. MSAA and TAA never run together; Unity does not allow combining them either. The value lives in `.terenderer`, so an export ships it. The default is MSAA 4× until TAA exists, then TAA, because the engine's showcase scenes are photorealistic and all three baseline engines recommend a temporal method for them (§ *Anti-aliasing: the baseline*). FXAA and SMAA are not offered: they work on single frames of pixels, so thin geometry still crawls in a camera fly-through and specular shimmer stays. A menu where players change the value in a shipped game is not designed, and `/triage` is owed for it ([[Backlog]] § *Ideas*). | Miguel, Dec 19 (S14-D2); § *Anti-aliasing* |
+| Anti-aliasing is a setting | One value with five choices: Off, MSAA 2×, 4× and 8×, and TAA, designed in Sprint 15 (`S15-D3`) and built after it. MSAA and TAA never run together; Unity does not allow combining them either. The value lives in `.terenderer`, so an export ships it. The default is MSAA 4× until TAA exists, then TAA, because the engine's showcase scenes are photorealistic and all three baseline engines recommend a temporal method for them (§ *Anti-aliasing: the baseline*). FXAA and SMAA are not offered: they work on single frames of pixels, so thin geometry still crawls in a camera fly-through and specular shimmer stays. A menu where players change the value in a shipped game is not designed, and `/triage` is owed for it ([[Backlog]] § *Ideas*). | Miguel, Dec 19 (S14-D2); § *Anti-aliasing* |
 | E2 closes with MSAA | MSAA meets E2's smooth edges, so E2's internal demo does not wait for TAA. | Miguel, Dec 29 (S14-D3) |
 | How MSAA is drawn | Each view's `Rgba16F` image and its `Depth32F` depth are multisampled at the setting's count, or the nearest count the GPU supports. The sky, forward, grid and shape passes draw into them unchanged. The final pass resolves: it reads every sample, applies the curve to each one in a Lit view, averages them, then encodes sRGB. A hardware resolve was turned down, because it averages before the curve, so one bright sky sample keeps an edge against dark stone jagged. This is Pettineo's "Tone Map Subsamples" ([[Paper#Experimenting with Reconstruction Filters for MSAA Resolve]]); he found a box filter the weakest choice, so a 2 to 3 pixel B-spline is the upgrade if edges still look harsh. | Miguel, Dec 19 (S14-D2) |
 | Cut-outs under MSAA | The cut-out pipelines turn on alpha-to-coverage, as Unreal's forward renderer and Godot's alpha antialiasing do. In a multisampled view the cut-out stage writes a sharpened alpha, `(a - cutoff) / fwidth(a) + 0.5`, instead of discarding at the cutoff; in a single-sample view it discards as today. GL applies alpha-to-coverage only to a framebuffer with sample buffers, so one set of pipelines serves both. The sharpened alpha is Golus's ([[Paper#Anti-aliased Alpha Test: The Esoteric Alpha To Coverage]]), not yet read in full. | Miguel, Dec 19 (S14-D2) |
@@ -407,7 +407,7 @@ flowchart LR
 
 | Part | How it works |
 |---|---|
-| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:602`); so does a retire at frame 0, which stamps 0. |
+| Frames | Render numbers its frames from 1. The device inserts one `glFenceSync` after a frame's last draw and before the swap, which flushes it. It reports the last frame whose fence has signalled, polling the oldest fence first with a zero timeout and stopping at the first that has not. 0 means no frame has finished. A frame that is not above the newest fence fires a check and inserts no fence (`engine/client/src/render/device/GlRenderDevice.cpp:616`); so does a retire at frame 0, which stamps 0. |
 | Reachable | Each frame, after `prepareFrame`, a copy is reachable when either packet in the history names its slot (an instance's mesh or a slot material), when it is not released, or when it is a dependency slot of a reachable copy. A released copy that is not reachable is retired. |
 | A reload, or an editor's replacement | `apply` swaps the new copy in after its handler succeeded, and retires the old one at once. If the handler failed, the old copy stays and the upload is still reported as finished (S14-T10, #306). A material reload keeps its record, so the old copy is retired without it. |
 | The stamp | The frame before the one being drawn: the last frame that could have drawn the copy. |
@@ -750,7 +750,7 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
 - **Focus.** F works from any panel unless a text field takes input. The camera turns to face
   the target from where it is and eases there over 0.4 s, the short way round in yaw, dropping any
   pan or zoom under way. It stops at 2.5 times the entity's largest world-scale axis, and never
-  closer than 1.5 m ([[Backlog]] § *editor & tooling* has the bounds gap). Rotating, panning or
+  closer than 1.5 m (`S15-T2` gives meshes bounds and fixes this). Rotating, panning or
   zooming cancels it.
 - **Tests.** `FlyCameraTests` cover the camera headless. `SceneViewPanelTests` drive the real
   panel through an ImGui context with no backend, fed events the way the GLFW backend feeds them,
@@ -965,7 +965,7 @@ flowchart LR
 - **Overlapping cut-outs may look see-through.** Hardware alpha-to-coverage dithers every layer
   with the same pattern, so two leaves at the same alpha cover the same samples
   ([[Paper#Hashed Alpha Testing]] § 6). Their per-sample hashed thresholds fix it, if Sponza's
-  plants show it in the captures that S14-T15 still owes ([[Backlog]] § *client*).
+  plants show it in the captures that S14-T15 still owes (`S15-T5`).
 - **Most `[gpu]` cases in `FrameRendererTests` read `displayColor`, but four read `hdrColor`,**
   and `readTexture` refuses a multisampled texture. So the harness draws with anti-aliasing Off
   unless a case asks for a count, and the MSAA cases read the resolved `displayColor`.
@@ -996,7 +996,7 @@ alpha-to-coverage. It keeps screen-space effects under MSAA, which Unreal gives 
 
 ### TAA: where motion comes from
 
-Decided on Dec 22, ahead of Sprint 15's TAA Design card, which settles the rest. Nothing is built.
+Decided on Dec 22, ahead of the TAA Design card (`S15-D3`), which settles the rest. Nothing is built.
 
 ```mermaid
 flowchart LR
@@ -1102,8 +1102,7 @@ Mechanism sections land as the build cards are cut. Known build work:
   the resolve, because they would smear in it; and when the history resets: on a resize, a change
   of the setting, or a camera cut, which is a `Camera::cutCount` or a main camera entity that
   differs from the last drawn frame's.
-  Blended materials write no depth and no motion vector, so they will ghost. Owner: Sprint 15's first Design card
-  ([[Backlog]] § *client*).
+  Blended materials write no depth and no motion vector, so they will ghost. Owner: `S15-D3`.
 - **How a developer's surface declares its values,** and how a Script sets one on a single
   entity. Owner: the surface shader card, alongside E11.
 - **Whether developers may write lobes.** The seam is internal. Owner: a `/triage`.

@@ -10,8 +10,9 @@ panels, and [[2026-10 Sprint 10 - Close E1]] closed it on Nov 14 (S10-T7). E2 is
 [[2026-11 Sprint 11 - First Frame]] drew the first frame and built the asset browser,
 [[2026-11 Sprint 12 - Renderer Groundwork]] gave the renderer its shader files and debug tools,
 [[2026-12 Sprint 13 - Lit Frame]] lit the scene with the sun, local lights and sky IBL and
-designed T9's camera paths, and [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] builds T9's
-camera paths and settles E2's two remaining design gates (the asset edit path and anti-aliasing).
+designed T9's camera paths, and [[2026-12 Sprint 14 - Camera Paths and E2 Gates]] built T9's
+camera paths, T10's scenes, live asset editing and MSAA. [[2027-01 Sprint 15 - Close E2, Open E2b]]
+closes E2 on its demo, then designs E2b and starts its build.
 On Dec 18, `/product-review` moved the first public showcase from E2 to **E3** and added ambient
 occlusion to E3, so E2 and E2b end in internal demos. Phase 1's goals run from E1 to E13, with E2
 split in two, about a month each, each ending in a demo and (from E3 on) a showcase video
