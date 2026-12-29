@@ -100,6 +100,53 @@ assignment, which E2b writes fresh.
 6. The heat map's cap colour, so a dropped light can be seen ([[Renderer - Design]] § *Decided*,
    *Every feature shows itself*).
 
+## Reading list for the E2b design card
+
+Added on Dec 29, 2026, for Sprint 15's E2b Design card. **How far each source was checked:** only [S5]
+was read in full. The other hosts are blocked from the cloud session, so what is said about them
+comes from search extracts of their text, and a claim needs the source opened before a card relies on
+it. Read them in this order; the first three are enough to start the design.
+
+| # | Source | Read it for |
+|---|---|---|
+| 1 | [A Primer on Efficient Rendering Algorithms & Clustered Shading](http://www.aortiz.me/2018/12/21/CG.html), Ángel Ortiz, 2018 | The whole method in one article: the grid, finding the active clusters, light culling and what to optimize. |
+| 2 | [Practical Clustered Shading](https://www.humus.name/Articles/PracticalClusteredShading.pdf), Emil Persson, Avalanche Studios, 2013 | A shipped engine's choices, with the reasons: grid, slices, near plane, list layout. |
+| 3 | [clustered-shading](https://github.com/DaveH355/clustered-shading), DaveH355 | OpenGL compute code for our likely baseline, with timings. |
+| 4 | [Tiled and Clustered Forward Shading](https://www.researchgate.net/publication/254463291_Tiled_and_Clustered_Forward_Shading_Supporting_Transparency_and_MSAA), Olsson, Billeter and Assarsson, SIGGRAPH 2012 talk | The forward variant, with transparency and MSAA. |
+| 5 | [Clustered Deferred and Forward Shading](https://www.cse.chalmers.se/~uffe/clustered_shading_preprint.pdf), the same authors, HPG 2012 | The original paper. This preprint link is an alternative to the one in [[Paper]]. |
+| 6 | [To Early-Z, or Not To Early-Z](https://therealmjp.github.io/posts/to-earlyz-or-not-to-earlyz), Matt Pettineo's blog | When a depth pre-pass pays, and what `discard` does to early depth tests. |
+| 7 | [Cull that cone!](https://bartwronski.com/2017/04/13/cull-that-cone/), Bart Wronski, 2017 | A cheap spot light test: the cone against the cluster's bounding sphere. |
+| 8 | [The Devil is in the Details: idTech 666](https://www.advances.realtimerendering.com/s2016/Siggraph2016_idTech6.pdf), Sousa and Geffroy, SIGGRAPH 2016 | DOOM 2016's clustered forward frame. |
+| 9 | [Improved Culling for Tiled and Clustered Rendering](https://www.advances.realtimerendering.com/s2017/2017_Sig_Improved_Culling_final.pdf), Michal Drobot, SIGGRAPH 2017 | Z-binning, the main alternative to a 3D grid. |
+| 10 | [Rendering the Hellscape of Doom Eternal](https://advances.realtimerendering.com/s2020/RenderingDoomEternal.pdf), SIGGRAPH 2020 | Where a plain cluster grid stops being enough. |
+| 11 | [Filament's documentation](https://google.github.io/filament/main/filament.html), the froxel sections | A documented engine that assigns lights on the CPU. |
+
+### What the sources say on each open question
+
+The questions are § *What the paper and practice leave for E2b's card*'s.
+
+| Question | What was found |
+|---|---|
+| 1. Every cluster or only occupied ones | For occupied: a student WebGPU project reports a pass 4 times faster, another 294 active clusters out of 3,456. Against: idTech 666 is described as independent of the depth buffer, Persson's bounds are implicit only, and [S5] gives every cluster its lights in 0.95 ms at 512 lights, on an integrated GPU at 1080p. |
+| 2. The grid | Persson: 64 × 64 pixel tiles and 16 exponential slices. [S5]: 12 × 12 × 24, and it reports DOOM 2016 at 16 × 9 × 24. Bevy: 24 slices and at most 4,096 clusters by default. |
+| The near plane | Persson, Filament and Bevy each give the first slice its own depth, so the exponential slices are not spent close to the camera. Our near plane can go down to 1 cm. |
+| 3. List layout and cap | [S5]: fixed 100 slots per cluster. Filament: 16 lights per froxel. Ortiz covers a compact shared list. |
+| 4. Spot lights | Wronski tests the cone against the cluster's bounding sphere. A forum thread warns that a sphere fits long, thin clusters badly. |
+| 5. The sun | Already answered: it stays outside the light buffer ([[Lighting - Design]] § *The light loop*). |
+| 6. When the grid is not enough | Doom Eternal: in large scenes, many small distant lights fall into one big cluster, so it bins into clusters and tiles and reads the shorter list. Drobot gives memory at high depth as the reason for z-binning. |
+
+### Two points specific to TechEngine
+
+- **Occupied clusters cannot come from our depth pre-pass alone.** Cut-outs skip it (ADR-029 §4) and
+  blended surfaces write no depth, so a cluster that holds only leaves or glass would get no lights.
+  Olsson's forward variant flags clusters from a pre-pass over all the geometry, transparent included.
+  Giving every cluster its lights avoids the problem.
+- **The pre-pass would be multisampled.** MSAA 4× is the default, so its cost has to be measured at 4×,
+  and a compute pass that reads its depth needs a multisampled read or a resolved copy.
+
+**The lean these support, for the card to accept or reject:** every cluster, brute force in compute, a
+fixed grid with its own first slice, and the depth pre-pass judged only by the pixels it saves.
+
 ## Sources
 
 - **[S1]** Chalmers research record for the paper, abstract: research.chalmers.se/publication/161725

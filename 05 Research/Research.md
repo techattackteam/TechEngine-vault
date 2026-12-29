@@ -10,6 +10,27 @@ kanban-plugin: board
 
 ## TO VALIDATE - MIGUEL REVIEW🔍
 
+- [ ] http://www.aortiz.me/2018/12/21/CG.html - **A Primer On Efficient Rendering Algorithms & Clustered Shading** | Ángel Ortiz's blog 2018 (Rendering)
+	Explains forward, deferred, tiled and clustered shading, then how to build the grid, find active clusters and cull lights; the best first read for E2b's clusters. A blog post, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://www.humus.name/Articles/PracticalClusteredShading.pdf - **Practical Clustered Shading** | Avalanche Studios talk 2013 (Rendering)
+	Persson's shipped clustered renderer: 64 × 64 pixel tiles, 16 exponential slices, light assignment on the CPU; the practical reference for E2b's grid and near plane. A talk, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://www.researchgate.net/publication/254463291_Tiled_and_Clustered_Forward_Shading_Supporting_Transparency_and_MSAA - **Tiled and Clustered Forward Shading: Supporting Transparency and MSAA** | SIGGRAPH 2012 talk (Rendering)
+	Olsson, Billeter and Assarsson's forward variant, which flags clusters in a pre-pass over all geometry; it bears on E2b's depth pre-pass, cut-outs and MSAA. A talk, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://therealmjp.github.io/posts/to-earlyz-or-not-to-earlyz - **To Early-Z, or Not To Early-Z** | Matt Pettineo's blog (Rendering)
+	How early depth tests work and what turns them off; background for whether E2b takes the depth pre-pass. A blog post, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://bartwronski.com/2017/04/13/cull-that-cone/ - **Cull that cone! Improved cone/spotlight visibility tests for tiled and clustered lighting** | Bart Wronski's blog 2017 (Rendering)
+	A cheap test of a spot light's cone against a cluster's bounding sphere, for E2b's light assignment. A blog post, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://www.advances.realtimerendering.com/s2016/Siggraph2016_idTech6.pdf - **The Devil is in the Details: idTech 666** | SIGGRAPH 2016 Advances in Real-Time Rendering in Games (Rendering)
+	Sousa and Geffroy on DOOM 2016's clustered forward frame, built on Olsson's and Persson's work; the closest shipped example to E2b's frame. A talk, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
+- [ ] https://www.advances.realtimerendering.com/s2017/2017_Sig_Improved_Culling_final.pdf - **Improved Culling for Tiled and Clustered Rendering** | SIGGRAPH 2017 Advances in Real-Time Rendering in Games (Rendering)
+	Drobot's z-binning replaces the 3D grid with 2D tiles and depth bins to save memory; the alternative that E2b's card should weigh. A talk, not a paper; not opened, its host is blocked from the cloud session.
+	Queued Dec 29 for Sprint 15's E2b Design card ([[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*).
 
 
 ## Rendering 👽

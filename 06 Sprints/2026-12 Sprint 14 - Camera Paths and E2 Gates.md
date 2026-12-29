@@ -518,6 +518,7 @@ The inputs check against E2's row in the [[Roadmap]].
    shader becomes an asset: a `.teshader` holds a vertex and a fragment stage only
    (`engine/core/include/TechEngine/core/shader/Shader.hpp:20`). Its build cards are cut as
    **Story C2**, and the first of them start in this sprint.
+   Read first: [[Renderer - Clustered Shading Report]] § *Reading list for the E2b design card*.
 7. **T** · Compute and buffer read-back in the device · P2 · 🟠 Moderate · 2-3h · done: by ADR-028 §5 and
    §6, `IRenderDevice` builds a compute program from GLSL source, dispatches it, issues the coarse
    memory barrier, and reads a buffer back. Both devices enforce the same misuse checks. A `[gpu]` case
