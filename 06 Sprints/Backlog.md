@@ -1115,6 +1115,10 @@ groups are kept, because they show where future work will land.
   citation pointed at when it was written (from the vault's `git blame` date) with the text there now,
   with a throwaway script that took seconds. The lasting fix is to build that comparison into
   `tools/check-vault-citations.py`, or for notes to cite a symbol instead of a line.
+  **Moved again by #313 (found Dec 29),** six lines at `8c45677e`: [[Renderer - Design]]'s
+  `GlRenderDevice.cpp:602` is now 616; in this file, *Loaders and render agree on dependency order*
+  cites `GpuCopies.cpp` 311, 362 and 381, now 313, 364 and 383, and *No test reads back what
+  `GeometryBuffers::place` writes* cites `RenderDeviceTests.cpp` 1189 and 1275, now 1190 and 1276.
   **Trigger:** the next change to the checker, or a light slot.
 - #prio/low · **A `TE_ENSURE` case passes under `ctest` and fails when the test exe is run
   directly**: report-once is per call site through a function-local static (ADR-011 §5), and
