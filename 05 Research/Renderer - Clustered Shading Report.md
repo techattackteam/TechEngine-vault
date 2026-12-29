@@ -105,7 +105,9 @@ assignment, which E2b writes fresh.
 Added on Dec 29, 2026, for Sprint 15's E2b Design card. **How far each source was checked:** only [S5]
 was read in full. The other hosts are blocked from the cloud session, so what is said about them
 comes from search extracts of their text, and a claim needs the source opened before a card relies on
-it. Read them in this order; the first three are enough to start the design.
+it. Two are weaker still: for Ortiz the search showed only the contents list and the introduction, and
+for *To Early-Z* only the opening line, so its row below says what we expect to find there, and its
+author was not confirmed. Read them in this order; the first three are enough to start the design.
 
 | # | Source | Read it for |
 |---|---|---|
