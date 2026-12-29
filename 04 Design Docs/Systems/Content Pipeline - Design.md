@@ -82,7 +82,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | The root is copied as stored | Placement adds no offset: the root keeps the transform the model stores for it. | Miguel, 2026-11-10 (S10-T16) |
 | Placement waits for its meshes | It runs the cache's loading phase on the simulation thread, as an asset field set does. Loading over several frames waits for a measured stall ([[Backlog]] § *editor & tooling*). | S10-T16 (#196), 2026-11-10 |
 | Each create writes its own materials | A create never shares or overwrites another copy's materials or textures, so an edit to one copy's material reaches no other copy. This replaces "materials are created once", which only re-import needed. | Miguel, 2026-11-21 (S11-D3); § *Creating from a source* |
-| UV0 is stored as assimp gives it | V grows the same way for every format, and a tangent's `w` follows the stored UV0. assimp flips glTF's V but keeps glTF's bitangent, so a glTF file's own `w` is negated. Texture rows are stored top row first with no flip, and the renderer's geometry upload stores `1 - v`: see § *Texture rows and V*. | Miguel, 2026-11-11 (S10-T19); § *The import's streams*; S10-T24 (#203) |
+| UV0 is stored as assimp gives it | V grows the same way for every format, and a tangent's `w` follows the stored UV0. A glTF bitangent runs against glTF's V, and assimp flips that V, so a glTF file's own `w` is kept as it is (S15-T1, #315; until then it was negated by mistake). Texture rows are stored top row first with no flip, and the renderer's geometry upload stores `1 - v`: see § *Texture rows and V*. | Miguel, 2026-11-11 (S10-T19); § *The import's streams*; S10-T24 (#203) |
 | The import's stream calls | Flat normals when a file has none, no tangents without UV0, the `extensionsUsed` scanner, the scale refusal and the two importer classes. | Miguel, 2026-11-11 (S10-T19, #201); § *The import's streams* |
 | TEMesh v2's own calls | Stream counts, unknown stream bits, empty slots and the loader's duplicates. | S10-T17 (#198), 2026-11-10; § *The mesh file* |
 | TEMesh v2 is one mesh with slots | One vertex set, one index list, and one slot per source material: a name, a range of whole triangles and a default material. A model's mesh has one slot; a merged mesh has one per source material. | S10-D10, 2026-11-09; § *The mesh file* |
@@ -204,10 +204,12 @@ Built by S10-T19 (#201). Miguel took these calls at the card's start, on Nov 11:
   `aiProcess_GenNormals`, as glTF requires. They are turned by the up axis, never scaled, and
   normalized.
 - **UV0 and `w`.** UV0 is stored as assimp gives it, and `cross(n, t.xyz) * w` points the way V
-  grows in it. A file tangent's `w` is the sign of `dot(cross(n, t), b)` with assimp's bitangent,
-  negated for a glTF source, because assimp flips glTF's V (`glTF2Importer.cpp:644`) but builds the
-  bitangent from glTF's own `w` (`:597`). The test that a generated and a file tangent agree on one
-  quad holds this.
+  grows in it, toward the top of the picture, where a normal map's green points. A file tangent's
+  `w` is the sign of `dot(cross(n, t), b)` with assimp's bitangent, for every format. In glTF that
+  bitangent runs against glTF's V, and assimp flips the V (`glTF2Importer.cpp:644`), so nothing is
+  negated. S15-T1 measured it on `Sponza.gltf`: 261,850 triangles against glTF's V and 84 along it.
+  The test that a generated and a file tangent agree, on a quad and on one with mirrored UVs, holds
+  this.
 - **No UV0, no tangents.** MikkTSpace needs UVs, and a normal map cannot be sampled without them,
   so the stream is left out and the upload fills its default.
 - **MikkTSpace runs after the bake**, then `meshopt_generateVertexRemapMulti` welds the corners
@@ -268,6 +270,10 @@ Built by S10-T17 (#198), in `engine/core/src/mesh/Mesh.cpp`. These calls came fr
   `Startup.tescene` names all 103 Sponza meshes. Their keys come from the raw mesh names that
   `Sponza.temodel` stores. S10-T19 (#201) then imported Sponza again from scratch, with new ids
   and a new `Startup.tescene`.
+- **S15-T1 (#315) rewrote the tangents' `w` in the 102 Sponza meshes that have file tangents**, in
+  place, with their ids kept. The version stayed at 2, so a mesh with file tangents that another
+  project imported before #315 still loads and draws its bumps upside down until it is created
+  again. Version 3 will refuse it.
 
 ## Materials per slot
 
@@ -380,8 +386,10 @@ The renderer depends on this, so it is written down once, here.
   builder and the encoders keep the row order they are given. A sky image is stored the same way.
 - **UV0 is stored as assimp gives it** (§ *The import's streams*), and assimp flips glTF's V.
   So V is 0 at the bottom of the picture for every format, while row 0 of the texture is the top.
-- **Import flips neither; the renderer's geometry upload stores `1 - v`** and negates the
-  tangent's `w` (S11-T8, #219), so a shader samples UV0 as it is. A texture that draws upside
+- **Import flips neither; the renderer's geometry upload stores `1 - v`** (S11-T8, #219), so a
+  shader samples UV0 as it is. The upload keeps the tangent's `w`, because green points to the top
+  of the picture whichever way V runs. It negated `w` until S15-T1 (#315), which turned the bumps of every
+  generated tangent upside down. A texture that draws upside
   down means a path skipped that upload.
 - **The sky has the same rule.** Its first row is the top of the picture.
 

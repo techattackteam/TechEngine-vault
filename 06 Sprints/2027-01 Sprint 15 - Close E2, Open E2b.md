@@ -45,7 +45,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 
 ### Story A: Close E2
 
-- [ ] **S15-T1** · Check generated tangents · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-T1** · Check generated tangents · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-29**, #315 (`3766f6bc`) ·
   done: Khronos's `NormalTangentTest` (no tangents) and `NormalTangentMirrorTest` (its own) are imported
   and light the same way, bumps as bumps. If they do not, the wrong sign is fixed, a test holds the case
   that today's quad misses, and the meshes already imported with generated tangents are imported again
@@ -57,7 +58,7 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   (`engine/client/src/render/GeometryBuffers.cpp`). *From the Backlog.*
 - [ ] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h ·
   done: `.temesh` version 3 stores one box per material slot, which import writes; the mesh's box is their
-  union; version 2 is refused; and the 109 committed meshes are rewritten with their ids kept. The scene
+  union; version 2 is refused; and the 111 committed meshes (109 before #315) are rewritten with their ids kept. The scene
   view's focus frames the world bounds of the selected entity's subtree, carried by the editor's
   snapshot, instead of its scale. Tests (headless): the bounds round-trip, a slot with no indices, version
   2 refused, and the focus target and distance for an off-centre mesh and for a parent with no mesh.

@@ -145,8 +145,8 @@ formats are [[Content Pipeline - Design]] § *Texture import*'s.
 - **The normal**: glTF maps red, green and blue to tangent X, Y and Z in [−1, 1], multiplies X
   and Y by the scale, then normalizes. Our normal maps are BC5, two channels, so Z is rebuilt as
   sqrt(1 − x² − y²) from the unscaled X and Y before the scale applies; that order is S12-D6's.
-- **The tangent frame**: B = (N × T) × T.w, with T.w ±1. The upload already stores 1 − v and
-  negates T.w ([[Renderer - Design]] § *Decided*, *Which way V runs*), so the shader uses this
+- **The tangent frame**: B = (N × T) × T.w, with T.w ±1. The upload stores 1 − v and keeps
+  T.w ([[Renderer - Design]] § *Decided*, *Which way V runs*), so the shader uses this
   formula unchanged.
 - **Emissive** = factor × texture, decoded from sRGB like the base colour.
 - **glTF's own reference BRDF** (Appendix B) is GGX with the height-correlated Smith term, our
@@ -171,7 +171,13 @@ structs, not one*, *Emissive's unit* and *A data view's byte*.
   ([[Renderer - Design]] § *Decided*, *A mirrored instance*).
 - **No view mode shows emissive** on its own; Lit adds it (§ *The lit model as built*).
 - **Tests** are `[gpu][viewmodes]` cases in `FrameRendererTests` on solid BC5 and BC7 blocks built
-  by hand. The Khronos test scenes are not in the project yet, so no capture has been seen.
+  by hand.
+- **The Khronos test models are in the dev project** since S15-T1 (#315), in `NormalTangents.tescene`.
+  Seen on Dec 29: the normal-mapped spheres face the same way as the real ones, mirrored UVs
+  included. Two differences from Khronos's own picture are expected. The bright ring at the edge of
+  each normal-mapped sphere matches a ring in the *Roughness* view, the roughness that S14-T23 adds
+  where a normal map changes sharply. The dark band inside the metal ones is most likely the horizon
+  fade (§ *Decided*, *The sky's reflection and the horizon*), because the real surface is a flat quad.
 
 ## The lit model as built
 
@@ -502,9 +508,12 @@ Read on Dec 8 for S12-D6, in full or at the cited section, unless the row says o
 ## Open questions
 
 - **A normalized or a raw tangent frame.** The surface normalizes the interpolated normal and
-  tangent before it builds the frame. MikkTSpace's own notes, read from memory and not checked,
-  ask for the raw interpolated vectors so the result matches the tools that bake the maps. The
-  two differ slightly on smooth meshes. Owner: whoever first sees NormalTangentTest in a window.
+  tangent before it builds the frame. MikkTSpace's header (`mikktspace.h:117-124`) asks for the raw
+  interpolated vectors, so the result matches the tools that bake the maps. The two differ slightly
+  on smooth meshes. NormalTangentTest and NormalTangentMirrorTest cannot show it (S15-T1): wherever
+  their surface curves, the normal map is flat, and both frames then give the same normal. Going raw
+  also needs the vertex stage to normalize both vectors, or an instance's scale would skew the bumps.
+  Owner: whoever first sees shading seams on a smooth model with a baked normal map.
 
 ## References
 

@@ -721,6 +721,9 @@ groups are kept, because they show where future work will land.
   nothing in `FileAccess` lets a test fail one write. Found at S10-T15 (#194) on Nov 9, 2026.
   **Trigger:** S10-T19, which rewrites the import's mesh write. **Fired Nov 11, still true after
   #203 (Nov 14):** Story H added glTF, `.glb` and OBJ/MTL fixtures, and still no FBX one.
+  **More to cover since #315 (Dec 29):** the upload no longer negates `w`, so an FBX's own tangents
+  draw the other way than before. That should be right for a normal map whose green points up, but
+  nothing has shown it. If `S15-T3` imports Bistro from an FBX, its *Normals* view is the first check.
   Not picked for Sprint 15 (Dec 29).
 - #prio/medium · **A showcase that shows Sponza must credit it**: S10-T16 (#196) added
   `Sponza.gltf`, `Sponza.bin` and its import to `projects/dev/assets/client`, about 14.5 MB, by
