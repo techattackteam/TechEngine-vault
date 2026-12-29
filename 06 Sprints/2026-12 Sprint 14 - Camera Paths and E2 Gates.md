@@ -423,7 +423,8 @@ Miguel's `S14-T2` through `S14-T4` while he works `S14-D1` and `S14-D2`.
 - [x] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h ·
   done: `/sprint-prep` wrote Sprint 15's goal and draft cut into this sprint note. Runs in week
   2, Tuesday to Thursday: planned for **Tue Dec 29**, because Dec 31 is New Year's Eve. Closed Dec 29 (vault `07e3203`).
-- [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only ·
+- [x] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only ·
+  **done 2026-12-29**, [[2026-12-29 14-09 Auto Run]] ·
   done: a run report reads Sprint 15's cut in this note against the design notes, the code, the
   [[Backlog]] and [[Known Issues]], and lists what the cut missed: *Decided* rows the goal
   consumes with no card, open questions that block a card, fired Backlog entries the cut neither
@@ -671,7 +672,8 @@ wait on nothing.
       🤖 Claude PR's *Decisions I took* list is accepted or reversed. 2026-12-23, the last one #305
       (`0f150b25`), after #301, #295 and #294. The two 🤖 Claude PRs, #284 and #294, kept every
       decision.
-- [ ] Sprint 15's draft cut is in this note (`S14-D3`), and `S14-P1`'s check has run on it.
+- [x] Sprint 15's draft cut is in this note (`S14-D3`), and `S14-P1`'s check has run on it.
+      2026-12-29: vault `07e3203`, and [[2026-12-29 14-09 Auto Run]].
 
 ## Capacity note
 
