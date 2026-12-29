@@ -27,7 +27,6 @@ kanban-plugin: board
 
 ## Story E: Prepare Sprint 15
 
-- [ ] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h · Tue Dec 29
 - [ ] **S14-P1** · Check Sprint 15's cut · P2 · 🤖 Auto · report-only · not before S14-D3 is in Done
 
 
@@ -37,6 +36,7 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
+- [ ] **S14-D3** · Prepare Sprint 15 · P1 · 🟠 Moderate · 2-3h · Tue Dec 29
 
 
 ## 👀 Review / Demo
