@@ -37,7 +37,7 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   (`S15-T9`), root order (`S15-T10`), the depth pre-pass (`S15-D1`), the `.terenderer` reset (`S15-D2`) and
   TAA (`S15-D3`).
 - **Fired entries not picked (8):** each one says so in the [[Backlog]]. The `GeometryBuffers::place`
-  read-back now waits for `S15-T6`.
+  read-back waited for `S15-T6`, which merged on Dec 29.
 - **Fired by this sprint's cards, not taken:** *The gizmo sits on the pivot* (by `S15-T2`) and *No view
   mode shows the sky's terms* (by `S15-T4`).
 
@@ -127,7 +127,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   (`engine/core/include/TechEngine/core/shader/Shader.hpp:20`). It also decides whether a `.terenderer`
   version bump may reset a project's own tonemap and anti-aliasing, which the next engine shader will
   probably trigger. Its build work joins **Story C2**. Waits on nothing. *From the Backlog (the reset).*
-- [ ] **S15-T6** · Compute and buffer read-back in the device · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-T6** · Compute and buffer read-back in the device · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-29**, #317 (`51b09351`) ·
   done: by ADR-028 §5 and §6, `IRenderDevice` builds a compute program from GLSL source, dispatches it,
   issues the coarse memory barrier, and reads a buffer back. Both devices enforce the same misuse checks.
   A `[gpu]` case writes a storage buffer in compute and reads it back; the null device covers the checks
@@ -283,8 +284,8 @@ carries to Sprint 16.
 - [x] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
       C2's and C3's cards are cut (`S15-D1`, `S15-D2`). Dec 29, vault `1bbe324` and
       `d8eee0c`.
-- [ ] A compute shader writes a buffer that the CPU reads back, on the GL device (`S15-T6`), and at least
-      one Story C2 or C3 card is merged.
+- [x] A compute shader writes a buffer that the CPU reads back, on the GL device (`S15-T6`), and at least
+      one Story C2 or C3 card is merged. Dec 29: #317 (`51b09351`), and `S15-T20` in #316 (`d1bc1d93`).
 - [ ] TAA's mechanism is decided and Story B2's cards are cut (`S15-D3`).
 - [ ] Sprint 16's draft cut is in this note, and `S15-P1` has checked it.
 

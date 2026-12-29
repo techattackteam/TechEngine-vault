@@ -488,14 +488,13 @@ groups are kept, because they show where future work will land.
   headless, so none checks the three `updateBuffer` writes, their offsets or the interleaved
   record on the GPU (#217). A `[gpu]` case would need `runOnContext`, which is `static` in
   `engine/client/tests/render/device/RenderDeviceTests.cpp`, so it first moves to
-  `tests/support`, and the device has no `readBuffer` yet. S11-T9's frame is the first proof
-  until then. **Trigger:** a wrong-looking mesh in S11-T9's frame, or the next card that needs a
+  `tests/support`. S11-T9's frame is the first proof until then. **Trigger:** a wrong-looking mesh in S11-T9's frame, or the next card that needs a
   GL context in a client test. **Fired Dec 16:** S13-T13 (#278) added `[gpu]` cube cases to
   `engine/client/tests/render/device/RenderDeviceTests.cpp:1190` and `:1276`, and S13-T1 (#267)
   added GL cases too; `runOnContext` is now copied `static` into five client test files
-  (listed in *Code sweep leftovers: client* below), and the device still has no
-  `readBuffer`. Declined at Sprint 13's fit (Dec 11) for the second sprint.
-  Not picked for Sprint 15 (Dec 29): `S15-T6` builds the buffer read-back first. **Trigger:** `S15-T6` merges.
+  (listed in *Code sweep leftovers: client* below). Declined at Sprint 13's fit (Dec 11) for the second sprint.
+  Not picked for Sprint 15 (Dec 29), because `S15-T6` had to build the buffer read-back first.
+  **Fired Dec 29:** `S15-T6` (#317) merged with `readBuffer`, so only moving `runOnContext` is left before the case.
 - #prio/medium · **Blended draws are not sorted**: S11-T9 draws the three blended buckets last,
   in the order of its grouping key ([[Renderer - Design]] § *Decided*, *How blended materials
   draw*). Overlapping transparent surfaces blend in the wrong order, and a re-import that moves a
