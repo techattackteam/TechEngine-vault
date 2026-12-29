@@ -882,6 +882,11 @@ groups are kept, because they show where future work will land.
   changes little. **Trigger:** the first card that gives a mesh its bounds, such as picking or
   frustum culling.
 
+- #prio/medium · **Built-in primitive meshes have no card**: a cube, a sphere and a plane, added from
+  the inspector's Add Component menu with no file to import, in every project and its export. The
+  [[Roadmap]] puts them alongside E2b, and no sprint has carded them. `S15-T16`'s room uses imported
+  files until they exist. Found at `S15-D1` (Dec 29). **Trigger:** Sprint 16's prep (`S15-D4`).
+
 ## etc: cross-cutting
 
 - #prio/medium · **No CI leg runs an `[lfs]` test**: checkout does not fetch Git LFS files, so

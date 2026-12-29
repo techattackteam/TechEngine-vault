@@ -20,7 +20,7 @@ kanban-plugin: board
 
 ## Story B: TAA
 
-- [ ] **S15-D3** · Design TAA · P2 · 🟢 Deep · 4-6h · after S15-D1
+- [ ] **S15-D3** · Design TAA · P2 · 🟢 Deep · 4-6h
 
 
 ## Story C: Open E2b
@@ -62,7 +62,6 @@ kanban-plugin: board
 
 ## 🔨 In Progress
 
-- [ ] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h
 
 
 ## 👀 Review / Demo
@@ -71,6 +70,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 15
 
+- [x] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · vault `1bbe324` · 2026-12-29 · The clusters in the title were not designed: Miguel took a bit mask per screen tile and per depth bin, which drops no lights and is what Unity URP and Godot ship. That left two of the report's six questions, occupied clusters and the cap, with no referent. He kept to raster techniques with no temporal cleanup, and reversed one proposal: the depth pre-pass comes in E2b, not E3 ([[Renderer - Design]] § *Many lights: tiles and depth bins*, § *The depth pre-pass*). The card's "copies of the reference models" could not hold 60 fps before mesh LOD, so the brief now asks for a room of small meshes, and Bistro or Sponza as the second scene. Written and then dropped: a bug card for turning meshes that shrink, because `S15-T13` fixes it, and a freeze switch, replaced by Miguel's idea of culling the scene view with the game camera. ADR-028 §5 was amended before the measurement it asked for: the only timing is a stand-alone copy of the CPU steps, so `S15-T16` gives the first real one. Retro: two research agents disagreed on what Unity and Godot ship, and our own report had Godot wrong; reading the engines' source settled it. Persson, Doom Eternal and idTech 6 stay unread. Nothing to see: a design card. Unblocks `S15-D3`, and Stories C2 and C3 with `S15-T6` and `S15-D2`; Story C stays open with those two.
 
 
 

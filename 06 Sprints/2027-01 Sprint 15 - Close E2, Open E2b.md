@@ -67,7 +67,7 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   done: Bistro is imported into a local project that is not committed, and [[Content Pipeline - Brief]]
   § *Numbers* holds its import time and its runtime load time, from an optimized build. The frame rate at
   1080p on the target PC, with MSAA 4×, is recorded with the *View* and *Final* GPU zones, for Bistro and
-  for Sponza. A result under 60 fps is recorded and goes to `S15-D1`; this card does not optimize. It also
+  for Sponza. A result under 60 fps is recorded and goes to `S15-T19`; this card does not optimize. It also
   notes the GPU memory the textures take, whether D17 is reached and whether glass draws in the wrong
   order. `/card-start` settles two things the engine lacks: a window of exactly 1080p (it opens at
   1280 × 720, `apps/clientapp/src/ClientApp.cpp:23-24`) and a time from launch to first frame. After `S15-T2`.
@@ -106,7 +106,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 
 ### Story C: Open E2b
 
-- [ ] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h ·
+- [x] **S15-D1** · Design E2b's clusters, depth pre-pass and culling · P1 · 🟢 Deep · 4-6h ·
+  **done 2026-12-29**, vault `1bbe324` ·
   done: [[Renderer - Design]] decides:
   - the six points of [[Renderer - Clustered Shading Report]] § *What the paper and practice leave for
     E2b's card*;
@@ -248,8 +249,7 @@ carries to Sprint 16.
   this story first.
 - **`S15-T2` is a lane card on E2's path.** If its PR is not merged by **Mon Jan 4**, `S15-T3` starts
   without it, and Bistro is imported again later.
-- **Suggested days:** `S15-T1` by Wed Dec 30, so a fire can take `S15-T2` before the weekend. `S15-D1` on
-  Thu Dec 31. `S15-T3` on the deep day of Jan 2-3, and the other day stays light. `S15-T4` and `S15-T5` close
+- **Suggested days:** `S15-T1` by Wed Dec 30, so a fire can take `S15-T2` before the weekend. `S15-T3` on the deep day of Jan 2-3, and the other day stays light. `S15-T4` and `S15-T5` close
   E2 in week 1.
 
 ## 🤖 Lanes
@@ -267,9 +267,10 @@ carries to Sprint 16.
 - [ ] [[Content Pipeline - Brief]] § *Numbers* has Bistro's import and load times, and its frame rate at
       1080p is recorded (`S15-T3`).
 - [ ] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
-      C2's and C3's cards are cut (`S15-D1`, `S15-D2`).
+      C2's and C3's cards are cut (`S15-D1`, `S15-D2`). `S15-D1`'s half: Dec 29, vault `1bbe324`. The compute
+      shader assets are left.
 - [ ] A compute shader writes a buffer that the CPU reads back, on the GL device (`S15-T6`), and at least
-      one Story C2 card is merged.
+      one Story C2 or C3 card is merged.
 - [ ] TAA's mechanism is decided and Story B2's cards are cut (`S15-D3`).
 - [ ] Sprint 16's draft cut is in this note, and `S15-P1` has checked it.
 
