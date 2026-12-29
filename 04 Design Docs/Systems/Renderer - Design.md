@@ -96,14 +96,14 @@ the render thread that draws packets through a small device.
 | Postponed out of E2 | Clear coat, sheen and transmission. | Miguel, 2026-11-09; ADR-029 §3 |
 | Draw buckets | Alpha mode (opaque, cut-out, blended) and double-sided are material state, and each combination has its own multi-draw. Cut-outs skip the depth pre-pass. | ADR-029 §4 |
 | Shaders are GLSL source | The engine assembles one program per surface and lobe set from its own sources and the surface. No offline compiler, no SPIR-V. | ADR-029 §5 |
-| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. A shader is a pair of stage sources, `<Name>.vert.glsl` and `<Name>.frag.glsl`, beside one runtime-form `<Name>.teshader`. A `.glsl` with no stage in its name is only ever an include. After the index is built, the editor creates the asset of each engine pair that has none, with no click, as Unreal and Unity prepare their own shaders at launch; a lone stage is logged and skipped, and a changed source is *Reload shaders*' job. The forward pass is `engine/assets/client/shaders/forward/Forward`. The shaders sit in subfolders by what they draw: `forward`, `surface`, `lighting`, `sky`, `image`, `editor` and `common`. An include in the same folder names the file alone, and any other names its path from `assets/client/`, as `shaders/lighting/Lobes.glsl`. Each `.terenderer` field names its shader by its path under `shaders/`, as `sky/SkyCube`. | Miguel, 2026-11-30 (S12-D2); the pairs and the startup import, Miguel, 2026-12-01 (S12-T1); the subfolders, Miguel, Dec 17 (S13-T17); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
-| The shader asset | A `.teshader` is `SHADER_KIND` version 2: the id, the import block (its source is the vertex stage's), then one record per stage in stage order, each with the stage, its source path, the include paths it read and its flattened text. Read refuses no stage, an unknown or repeated stage, and stages out of order; version 1, which held one source and no stage, is refused. It has no dependencies. Only client sources are imported. A create takes the first free name; a re-import reads each stage from its own source, rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14); one asset for both stages, Miguel, 2026-12-01 (S12-T1), replacing "it stores no stage" |
+| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. A shader is a pair of stage sources, `<Name>.vert.glsl` and `<Name>.frag.glsl`, or one `<Name>.comp.glsl` (S15-D2, not built), beside one runtime-form `<Name>.teshader`. A `.glsl` with no stage in its name is only ever an include. After the index is built, the editor creates the asset of each engine pair that has none, with no click, as Unreal and Unity prepare their own shaders at launch; a lone vertex or fragment stage is logged and skipped. It also re-imports each engine shader whose sources changed (#267), as *Reload shaders* does in a running editor. The forward pass is `engine/assets/client/shaders/forward/Forward`. The shaders sit in subfolders by what they draw: `forward`, `surface`, `lighting`, `sky`, `image`, `editor` and `common`. An include in the same folder names the file alone, and any other names its path from `assets/client/`, as `shaders/lighting/Lobes.glsl`. Each `.terenderer` field names its shader by its path under `shaders/`, as `sky/SkyCube`. | Miguel, 2026-11-30 (S12-D2); the pairs and the startup import, Miguel, 2026-12-01 (S12-T1); the subfolders, Miguel, Dec 17 (S13-T17); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
+| The shader asset | A `.teshader` is `SHADER_KIND` version 2: the id, the import block (its source is the vertex stage's), then one record per stage in stage order, each with the stage, its source path, the include paths it read and its flattened text. Read refuses no stage, an unknown or repeated stage, and stages out of order; a compute shader is the same asset with one stage (S15-D2, § *Compute shaders as assets*); version 1, which held one source and no stage, is refused. It has no dependencies. Only client sources are imported. A create takes the first free name; a re-import reads each stage from its own source, rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14); one asset for both stages, Miguel, 2026-12-01 (S12-T1), replacing "it stores no stage" |
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
 | How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | When render builds the forward programs | On upload, not at startup. Every shader upload, and every settings upload that names other shaders than the copy it replaces (S14-T12), raises a shader generation in `GpuCopies`, and `FrameRenderer::prepare` rebuilds the programs and pipelines once the settings and their shader copy have both arrived, in either order. Until then, and after a first build that fails, the pass only clears, so an editor with no settings draws nothing. A rebuild that fails keeps the previous programs (S12-T2). | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
 | The renderer's settings asset | An asset that names the engine shaders by id, named in `project.toml`'s `[settings]` under `renderer`. The engine ships its own, `engine/assets/client/Renderer.terenderer`, which a project names unless it commits one of its own. At startup, after it creates the missing engine shaders, the editor rewrites the engine's settings asset so each shader field names the engine shader of the same name, keeping the file's id across a format version, so a new engine shader needs no hand-edited id. Unity's Graphics settings fill in its built-in shaders the same way. Render receives it through the upload path, as it receives a material: the settings and the shaders are uploaded types, and the settings' dependency slots name the shaders. `ClientApp` loads it in both apps' startup loads and holds its handle. | Miguel, 2026-11-30 (S12-D2); how render receives it, Miguel, 2026-12-01 (S12-T15); the engine's own and the startup rewrite, Miguel, 2026-12-03 (S12-T6 `/card-start`); [[Project - Design]] § *Settings in the manifest*; § *The renderer's settings asset as built* |
 | A settings edit rebuilds no shader | An upload of the settings raises the shader generation only when one of its shader slots changed, and `FrameRenderer` reads the tonemap and the anti-aliasing outside that check. | Miguel, 2026-12-24 (S14-T12 `/card-start`), built by #308 |
-| The dev project owns its settings file | `projects/dev/assets/client/Renderer.terenderer`, which `project.toml` names, because the engine's own file belongs to every project. The startup refresh also runs on a project's own `.terenderer` files, so a new engine shader reaches them. It leaves a broken file and a file of a newer version as they are. A format version bump resets the tonemap and the anti-aliasing to the defaults, as it already did for the engine's file; **for a project's own values, that reset is not agreed yet.** | The file, Miguel, 2026-12-24; the refresh, accepted with #308, which does not name the reset |
+| The dev project owns its settings file | `projects/dev/assets/client/Renderer.terenderer`, which `project.toml` names, because the engine's own file belongs to every project. The startup refresh also runs on a project's own `.terenderer` files, so a new engine shader reaches them. It leaves a broken file and a file of a newer version as they are. A format version bump resets the tonemap and the anti-aliasing to the defaults, in a project's file too. From version 9 a new engine shader does not bump the version, so only a new kind of setting does. | The file, Miguel, 2026-12-24; the refresh, accepted with #308; the reset, Miguel, Dec 29 (S15-D2), § *Compute shaders as assets* |
 | Units | Photometric light values, and a fixed exposure on the camera until R2. Each light's conversion and falloff are [[Lighting - Design]] § *Decided: lights, the image and the sky*. | ADR-029 §6 |
 | What the standard material samples | Base color, a packed occlusion, roughness and metallic map, a normal and emissive. Wrap and filter live on the texture asset. | ADR-029 §7 |
 | Editing a material | Each edit is an undo step, and the file is written on Save. Built by S14-T12 (#308) on the asset edit path that S14-D1 designed. | Miguel, 2026-11-09; [[Editor - Design]] § *Asset editing as built* |
@@ -880,9 +880,9 @@ builds the forward programs*.
   `ForwardPrograms` set beside the live one and swaps it in only once every program and pipeline
   exists, and `buildPassProgram` does the same for the shape and grid passes. One shader's upload
   raises the shader generation, so it rebuilds every pass, not only its own.
-- **Only a reload fixes a stale engine asset.** The startup import creates missing engine shaders but
-  never compares an existing one with its sources, so a `.glsl` edited without a reload leaves the
-  committed `.teshader` behind ([[Backlog]] § *editor & tooling*).
+- **Startup re-imports the engine's shaders too** (S13-T1, #267). `EditorApp::importEngineAssets` runs
+  the same re-import on each one, so a `.glsl` edited while the editor was closed reaches its
+  `.teshader` at the next start. A project's shaders wait for *Reload shaders*.
 
 ### The view modes as built
 
@@ -938,6 +938,34 @@ took the calls below, and Miguel's review accepted them.
   creates. An asset texture is named `Texture 0x<resource id>`, the id the log lines print, because
   an upload record carries no file name. The same three passes carry GPU zones ([[Lighting - Design]] § *The image as built*).
 
+### Compute shaders as assets
+
+Designed by S15-D2 on Dec 29. Nothing is built; `S15-T20` builds it.
+
+| Part | As designed |
+|---|---|
+| The asset | A `.teshader` whose only stage is `Compute`, the third `ShaderStage`. A shader holds a vertex and a fragment stage, or compute alone, because GL links no program that mixes them. Read refuses compute beside another stage. |
+| The source | `<Name>.comp.glsl`, with the same includes, folders and startup import as a pair. The importer asks for the stages of the source's own set, where today it asks for every stage. |
+| One name, one shader | A compute source that shares its folder and name with a vertex or fragment source is refused and logged, because both would write `<Name>.teshader`. |
+| Format version | `SHADER_KIND` stays at 2, because no file already written changes. A bump would make the index skip the nine committed shaders, and the startup import would then create a `Forward_1.teshader` with a new id. |
+| Reload | No new code. The re-import, at startup and by *Reload shaders*, already walks the stages the file holds. |
+| The settings | Each compute shader is a named field of `RendererSettings` and a row in `RENDERER_SHADER_FIELDS`, like every other. |
+| Render | `GpuCopy` keeps the compute text beside the other two, and the program is built with the same preamble. A rebuild that fails keeps the previous program. Until a first one exists, the pass that needs it draws nothing. |
+| The Inspector | A selected `.teshader` lists its stages, *Vertex*, *Fragment* or *Compute*, each with its source path, read-only. Today it says that the asset has no fields to edit. |
+
+- **`.terenderer` version 9 writes the number of shaders before them.** A file with fewer shaders than
+  the engine knows still reads, and the rest stay unset until the startup refresh fills them. A file with
+  more is `Malformed`, and the refresh leaves it alone. So a new shader goes at the end of the list and
+  no longer bumps the version, and a project keeps its tonemap and anti-aliasing.
+- **It is a format, not a migration,** so [[ADR-016 - Serialization (binary primitives & describe-once seam)]]
+  §4 stands. A new kind of setting still bumps the version and resets the values, and the card that bumps
+  it rewrites the dev project's file.
+- **Turned down:** keeping the bump for each shader. E2b adds up to three (light tiles, interpolation
+  and culling), and each would reset every project's values.
+- **Baseline (Dec 29, from their docs):** Unity has a separate `.compute` asset, which may hold several
+  kernels. Godot's compute shader is a `.glsl` file marked with `#[compute]`. TechEngine keeps one asset
+  type, because the import, the reload and the settings then need no second path (Miguel, Dec 29).
+
 ### Many lights: tiles and depth bins
 
 Designed by S15-D1 on Dec 29. Nothing is built.
@@ -968,7 +996,7 @@ flowchart LR
 - **The weakness:** a light can touch a pixel's tile at one depth and its bin somewhere else, and is
   then tested for nothing. Large, overlapping ranges make this worse. The *Shaded lights* view shows it.
 - **Compute runs before the view's first pass,** because a dispatch is not allowed inside one. Its
-  shader is an engine asset (`S15-D2`).
+  shader is an engine asset (§ *Compute shaders as assets*).
 - **No subgroup operations,** which are not in core GL 4.6. Drobot's scalarized loop needs them.
 
 ### Many lights: the light views

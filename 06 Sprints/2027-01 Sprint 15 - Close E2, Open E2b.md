@@ -136,9 +136,18 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
 ### Story C2: Many lights
 
 Cut by `S15-D1` on Dec 29, from [[Renderer - Design]]'s *Many lights*, *The depth pre-pass* and *The
-stress scenes* sections, and split from the objects the same day (Miguel). `S15-D2` adds the card that
-builds its shader asset, which `S15-T11` and `S15-T13` wait for.
+stress scenes* sections, and split from the objects the same day (Miguel). `S15-D2` added
+`S15-T20`, which builds the shader asset that `S15-T11` and `S15-T13` wait for.
 
+- [ ] **S15-T20** · Compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
+  done: by [[Renderer - Design]] § *Compute shaders as assets*, a `<Name>.comp.glsl` imports, at startup too,
+  into a `.teshader` with one compute stage, and both re-imports keep its id. `.terenderer` version 9 counts its
+  shaders, and the two committed files are rewritten with their values kept. Render's copy holds the
+  compute text. Tests (headless): the round-trip, compute refused beside another stage, a compute source
+  that shares a pair's name refused, and a settings file with fewer shaders that keeps its tonemap and
+  anti-aliasing through the refresh. Shows itself: the Inspector lists a selected shader's stages with
+  their source paths, read-only (Miguel, Dec 29). No engine shader uses compute yet; `S15-T13` brings the
+  first. Waits on nothing.
 - [ ] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
   done: by § *The depth pre-pass*, the opaque draws write depth first in their own pass, and the forward
   pass lights only the nearest opaque surface. The pipeline can turn colour writes off, on both devices.
@@ -152,7 +161,7 @@ builds its shader asset, which `S15-T11` and `S15-T13` wait for.
   (headless): a light's first and last bin, a light behind the camera or past the far plane, and the
   spot light's sphere on both sides of 45°. A `[gpu]` case proves that culling changes no pixel. Shows
   itself: a GPU zone, and the *View* zone before and after with hundreds of lights. After `S15-T6` and
-  `S15-D2`'s build card.
+  `S15-T20`.
 - [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
   done: by § *Many lights: the light views*, *Tile lights*, *Depth bin lights* and *Shaded lights* are
   scene view modes in the *Renderer* panel's *Debug* section, with the tiles' edges, the bins' bands and
@@ -181,7 +190,8 @@ carries to Sprint 16.
   ticks. The packet's instances carry their world rotation.
   Tests (headless): the matching, for reordered, new, vanished and reused entities. A `[gpu]` case covers
   a half turn (R17), a sheared mesh and both ends of the blend. Shows itself: a GPU zone and the render
-  thread's frame time. After `S15-T6` and `S15-D2`'s build card.
+  thread's frame time. It adds the first compute shader to the settings and builds its program. After
+  `S15-T6` and `S15-T20`.
 - [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h ·
   done: by § *Many objects: grouping and culling*, `GpuMeshSlot` carries its box, each view's compute pass
   writes its visible instances and counts, and blended draws keep the CPU's. `[gpu]` cases: an instance
@@ -244,8 +254,8 @@ carries to Sprint 16.
 - **E2:** `S15-T1` → `S15-T2` → `S15-T3` → `S15-T4` → `S15-T5`.
 - **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Stories C2 and C3. `S15-D1` → `S15-D3`.
 - **`S15-T13` is the first compute card** (Miguel wants the shrinking fixed soon, Dec 29), so `S15-T6` and
-  `S15-D2` come early too.
-- **Story C2:** `S15-T17` and `S15-T15` are free now. `S15-T11` → `S15-T12`, then `S15-T19`.
+  `S15-T20` come early too.
+- **Story C2:** `S15-T20`, `S15-T17` and `S15-T15` are free now. `S15-T11` → `S15-T12`, then `S15-T19`.
 - **Story C3:** `S15-T13` → `S15-T14` → `S15-T18` and `S15-T16`. What carries to Sprint 16 comes from the end of
   this story first.
 - **`S15-T2` is a lane card on E2's path.** If its PR is not merged by **Mon Jan 4**, `S15-T3` starts
@@ -283,7 +293,7 @@ carries to Sprint 16.
   (`S15-T4`, `S15-T5`), plus about 2 hours of lane reviews. Two 🟠 fit the Fridays and three take a 🟢 slot, so
   about 5 of the 8-10 🟢 are used.
 - **Left for Stories C2 and C3:** 3-5 🟢, plus the extra one. What does not fit carries to Sprint 16.
-- **Card mix:** 10 Dev, 4 Design, 0 Bug and 1 Process at the fit. `S15-D1` added 9 Dev.
+- **Card mix:** 10 Dev, 4 Design, 0 Bug and 1 Process at the fit. `S15-D1` added 9 Dev, and `S15-D2` one.
 - **Drop order:** `S15-T10`, `S15-T9`, `S15-T8` and `S15-T7`, then `S15-D3` with Story B2, then Story C3's and C2's later
   cards. E2's demo is not cut.
 
