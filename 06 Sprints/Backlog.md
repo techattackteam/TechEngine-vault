@@ -662,6 +662,10 @@ groups are kept, because they show where future work will land.
   children (`EditorSnapshot::collectFolderContents`). Both only change on a new listing revision,
   so they could be kept with `m_contents`. Unmeasured. **Trigger:** a frame-time profile with the
   browser open on a large folder, or a project with thousands of files.
+- #prio/low · **No shader can be selected in the editor**: the Inspector lists a shader's stages with
+  their source paths since S15-T20 (#316, Dec 29), but the asset browser does not list engine assets,
+  and nothing creates a shader in a project. Miguel kept the list for later. **Trigger:** the browser
+  shows engine assets, or a project gets its own shaders.
 - #prio/high · **Design the editor operation lifecycle**: four editor operations hold state
   across threads with no one owner of it. A close can stop while an accepted edit is still queued
   or unpublished (R02). A task's entry outlives its job, and its toast's timer ties the two

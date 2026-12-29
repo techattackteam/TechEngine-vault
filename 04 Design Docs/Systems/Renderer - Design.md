@@ -96,7 +96,7 @@ the render thread that draws packets through a small device.
 | Postponed out of E2 | Clear coat, sheen and transmission. | Miguel, 2026-11-09; ADR-029 §3 |
 | Draw buckets | Alpha mode (opaque, cut-out, blended) and double-sided are material state, and each combination has its own multi-draw. Cut-outs skip the depth pre-pass. | ADR-029 §4 |
 | Shaders are GLSL source | The engine assembles one program per surface and lobe set from its own sources and the surface. No offline compiler, no SPIR-V. | ADR-029 §5 |
-| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. A shader is a pair of stage sources, `<Name>.vert.glsl` and `<Name>.frag.glsl`, or one `<Name>.comp.glsl` (S15-D2, not built), beside one runtime-form `<Name>.teshader`. A `.glsl` with no stage in its name is only ever an include. After the index is built, the editor creates the asset of each engine pair that has none, with no click, as Unreal and Unity prepare their own shaders at launch; a lone vertex or fragment stage is logged and skipped. It also re-imports each engine shader whose sources changed (#267), as *Reload shaders* does in a running editor. The forward pass is `engine/assets/client/shaders/forward/Forward`. The shaders sit in subfolders by what they draw: `forward`, `surface`, `lighting`, `sky`, `image`, `editor` and `common`. An include in the same folder names the file alone, and any other names its path from `assets/client/`, as `shaders/lighting/Lobes.glsl`. Each `.terenderer` field names its shader by its path under `shaders/`, as `sky/SkyCube`. | Miguel, 2026-11-30 (S12-D2); the pairs and the startup import, Miguel, 2026-12-01 (S12-T1); the subfolders, Miguel, Dec 17 (S13-T17); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
+| Where the engine's shaders live | Engine assets in the repository's `engine/assets/client/`, read in place by the editor. A shader is a pair of stage sources, `<Name>.vert.glsl` and `<Name>.frag.glsl`, or one `<Name>.comp.glsl` (S15-T20), beside one runtime-form `<Name>.teshader`. A `.glsl` with no stage in its name is only ever an include. After the index is built, the editor creates the asset of each engine pair that has none, with no click, as Unreal and Unity prepare their own shaders at launch; a lone vertex or fragment stage is logged and skipped. It also re-imports each engine shader whose sources changed (#267), as *Reload shaders* does in a running editor. The forward pass is `engine/assets/client/shaders/forward/Forward`. The shaders sit in subfolders by what they draw: `forward`, `surface`, `lighting`, `sky`, `image`, `editor` and `common`. An include in the same folder names the file alone, and any other names its path from `assets/client/`, as `shaders/lighting/Lobes.glsl`. Each `.terenderer` field names its shader by its path under `shaders/`, as `sky/SkyCube`. | Miguel, 2026-11-30 (S12-D2); the pairs and the startup import, Miguel, 2026-12-01 (S12-T1); the subfolders, Miguel, Dec 17 (S13-T17); [[Project - Design]] § *Engine assets*, [[Resources - Design]] § *Engine assets in the index* |
 | The shader asset | A `.teshader` is `SHADER_KIND` version 2: the id, the import block (its source is the vertex stage's), then one record per stage in stage order, each with the stage, its source path, the include paths it read and its flattened text. Read refuses no stage, an unknown or repeated stage, and stages out of order; a compute shader is the same asset with one stage (S15-D2, § *Compute shaders as assets*); version 1, which held one source and no stage, is refused. It has no dependencies. Only client sources are imported. A create takes the first free name; a re-import reads each stage from its own source, rewrites the asset in place and keeps its id, which is the one exception to [[Content Pipeline - Design]]'s "No re-import". | Miguel, 2026-12-01 (S12-T14); one asset for both stages, Miguel, 2026-12-01 (S12-T1), replacing "it stores no stage" |
 | Shader includes | GLSL stays, over HLSL and Slang, because Vulkan also takes GLSL through glslang. The importer resolves `#include "x"` itself: beside the including file first, then from the client folder of the same root (`assets/client/`), as C's quoted includes search, so a shader reaches a helper in any folder without `..`. It stores the flattened text with LF line endings, as Unity and Unreal resolve includes at compile time. Each file is pasted once, at its first `#include`, so a later one, or one that closes a cycle, is dropped. An included file has no runtime identity. | Miguel, 2026-12-01 (S12-T14); ADR-029 §5 |
 | How a stage's source becomes a program | The source files hold no `#version`. Render puts a fixed preamble in front of each stage: the version, the bindless extension, and the variant's define (`TE_ALPHA_CUTOUT` or `TE_ALPHA_BLENDED`), so one fragment stage gives the three forward programs. Shared declarations reach both stages through an include (`ForwardCommon.glsl`). Assembling a surface, lobes and a light loop (ADR-029 §5) waits for the lit pass, the first card with a light loop. | Miguel, 2026-12-01 (S12-T1 `/card-start`) |
@@ -795,13 +795,13 @@ Miguel took the upload path over handing render the source text at the card's `/
 *Reload shaders* (S12-T2) reuses the reload's new upload. The other calls were taken with it.
 
 - **The file** is `.terenderer`, `RendererSettings` in `engine/core/include/TechEngine/core/renderer/`:
-  the header (`TERS`, version 8 since S14-T15), the id, then nine shaders as `AssetRef<Shader>`s
+  the header (`TERS`, version 9 since S15-T20), the id, the number of shaders, then the nine as `AssetRef<Shader>`s
   (forward, shape, grid, final, DFG, sky, sky cube, sky prefilter and sky SH), in that order, then
   the `tonemap` and the anti-aliasing as one byte each; a value past the last one is `Malformed`.
   Older versions are refused. The startup refresh keeps a current file's two values and writes an
   older one at the defaults. It has no import block,
-  because nothing imports it, and a null id is `Malformed`. A new engine shader adds a field and
-  bumps the version.
+  because nothing imports it, and a null id is `Malformed`. A new engine shader adds a
+  field and no longer bumps the version (§ *Compute shaders as assets*).
 - **A shader may be unset.** The loader lists each set shader in field order, and
   `GpuCopies::uploadRendererSettings` reads the upload's dependency slots back in that order,
   skipping the unset ones.
@@ -809,7 +809,8 @@ Miguel took the upload path over handing render the source text at the card's `/
   `EditorApp::importEngineAssets` creates the missing engine shaders, then
   `ShaderImporter::refreshRendererSettings` reads the file's id from its header whatever the
   version, sets each field from the shader its row in `RENDERER_SHADER_FIELDS` names, and writes
-  only when the bytes change. A new shader is a `.glsl` pair, a field and a row; the editor's run
+  only when the bytes change. A new shader is its `.glsl` source or pair, a field, a row there, a row at
+  the end of `SHADER_FIELDS` in `RendererSettings.cpp`, and its slot in `GpuCopies`; the editor's run
   regenerates the files, and they are committed. Since S14-T12 the same refresh runs on each
   `.terenderer` the project's listing holds. The listing, because a file of an older version has no
   record until its refresh; the index is then rebuilt, so the file gets one.
@@ -940,18 +941,19 @@ took the calls below, and Miguel's review accepted them.
 
 ### Compute shaders as assets
 
-Designed by S15-D2 on Dec 29. Nothing is built; `S15-T20` builds it.
+Designed by S15-D2 and built by S15-T20 (#316, `d1bc1d93`), both on Dec 29. No engine shader uses
+compute yet: `S15-T13` adds the first, and builds its program.
 
-| Part | As designed |
+| Part | What holds |
 |---|---|
 | The asset | A `.teshader` whose only stage is `Compute`, the third `ShaderStage`. A shader holds a vertex and a fragment stage, or compute alone, because GL links no program that mixes them. Read refuses compute beside another stage. |
-| The source | `<Name>.comp.glsl`, with the same includes, folders and startup import as a pair. The importer asks for the stages of the source's own set, where today it asks for every stage. |
-| One name, one shader | A compute source that shares its folder and name with a vertex or fragment source is refused and logged, because both would write `<Name>.teshader`. |
+| The source | `<Name>.comp.glsl`, with the same includes, folders and startup import as a pair. The importer asks for the stages of the source's own set. |
+| One name, one shader | A compute source that shares its folder and name with a vertex or fragment source is refused and logged, because both would write `<Name>.teshader` (`ProjectError::ShaderNameTaken`). The pair still imports: the startup import marks a name as handled only for a pair's sources, because a refused compute source would otherwise hide the pair. |
 | Format version | `SHADER_KIND` stays at 2, because no file already written changes. A bump would make the index skip the nine committed shaders, and the startup import would then create a `Forward_1.teshader` with a new id. |
 | Reload | No new code. The re-import, at startup and by *Reload shaders*, already walks the stages the file holds. |
-| The settings | Each compute shader is a named field of `RendererSettings` and a row in `RENDERER_SHADER_FIELDS`, like every other. |
-| Render | `GpuCopy` keeps the compute text beside the other two, and the program is built with the same preamble. A rebuild that fails keeps the previous program. Until a first one exists, the pass that needs it draws nothing. |
-| The Inspector | A selected `.teshader` lists its stages, *Vertex*, *Fragment* or *Compute*, each with its source path, read-only. Today it says that the asset has no fields to edit. |
+| The settings | Each compute shader is a named field of `RendererSettings` and a row in `RENDERER_SHADER_FIELDS`, like every other. `SHADER_FIELDS` in `RendererSettings.cpp` holds the file's order. |
+| Render | `GpuCopy` keeps the compute text beside the other two. The program is `S15-T13`'s to build, with the same preamble: a rebuild that fails keeps the previous program, and until a first one exists, the pass that needs it draws nothing. |
+| The Inspector | A selected `.teshader` lists its stages, *Vertex*, *Fragment* or *Compute*, each with its source path, read-only. No shader can be selected yet, because the browser does not list engine assets ([[Resources - Design]] § *Engine assets in the index, as built*) and nothing creates a shader in a project; Miguel kept the list for later (Dec 29). `AssetEditor` holds the selected shader, so selecting one that nothing has loaded uploads it, and render rebuilds its programs once. |
 
 - **`.terenderer` version 9 writes the number of shaders before them.** A file with fewer shaders than
   the engine knows still reads, and the rest stay unset until the startup refresh fills them. A file with

@@ -140,14 +140,16 @@ Cut by `S15-D1` on Dec 29, from [[Renderer - Design]]'s *Many lights*, *The dept
 stress scenes* sections, and split from the objects the same day (Miguel). `S15-D2` added
 `S15-T20`, which builds the shader asset that `S15-T11` and `S15-T13` wait for.
 
-- [ ] **S15-T20** · Compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-T20** · Compute shaders as assets · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-29**, #316 (`d1bc1d93`) ·
   done: by [[Renderer - Design]] § *Compute shaders as assets*, a `<Name>.comp.glsl` imports, at startup too,
   into a `.teshader` with one compute stage, and both re-imports keep its id. `.terenderer` version 9 counts its
   shaders, and the two committed files are rewritten with their values kept. Render's copy holds the
   compute text. Tests (headless): the round-trip, compute refused beside another stage, a compute source
   that shares a pair's name refused, and a settings file with fewer shaders that keeps its tonemap and
   anti-aliasing through the refresh. Shows itself: the Inspector lists a selected shader's stages with
-  their source paths, read-only (Miguel, Dec 29). No engine shader uses compute yet; `S15-T13` brings the
+  their source paths, read-only (Miguel, Dec 29); built, but no shader can be selected yet, because the browser
+  does not list engine assets. No engine shader uses compute yet; `S15-T13` brings the
   first. Waits on nothing.
 - [ ] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
   done: by § *The depth pre-pass*, the opaque draws write depth first in their own pass, and the forward
