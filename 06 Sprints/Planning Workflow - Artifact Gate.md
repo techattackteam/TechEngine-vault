@@ -279,6 +279,28 @@ in place.
 There is no separate task and no pipeline stage. Update in place, and prune what has gone
 stale, per vault hygiene.
 
+## Seen before merge
+
+**Decided by Miguel on 2026-12-29.** A card's visible result is looked at before its PR merges, not
+after. Sprint 14 closed at least eight cards with no record that anyone saw the feature in a window, and
+two render cards merged owing captures ([[2026-12-29 Sprint 14 Retrospective]]).
+
+| Moment | What happens |
+|---|---|
+| `/card-start` | A card that changes an existing picture names its scene and camera, and Miguel takes the "before" image before the first edit. He can drop the captures here, with a one-line reason. |
+| `/card-review` | It asks what Miguel saw in the window. The answer goes in the PR's *Verification*, with both images if the card owes them. |
+| `/card-close` | It copies that line into the Done entry: seen, not seen, or nothing to see. It does not ask again. |
+
+- **Captures are only for a card that changes an existing picture,** such as lighting, anti-aliasing or
+  the default curve. A new panel or command needs a look, not a capture. A card with nothing visible says
+  "nothing to see".
+- **Dropped means dropped.** A dropped capture does not go to the [[Backlog]].
+- **A lane card's PR says what to open and what should be seen,** in one line. Miguel checks it in review.
+- **Images live in the PR description,** so neither repo grows.
+
+The rule adds the *when* to [[Renderer - Design]] § *Decided*, *Every feature shows itself*, which says
+what a renderer card must make visible.
+
 ## Task attributes: kind, priority and weight
 
 ### Kind, carried in the card ID rather than a tag

@@ -51,7 +51,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   that today's quad misses, and the meshes already imported with generated tangents are imported again
   (five of MetalRoughSpheres and one of Sponza). [[Content Pipeline - Design]] § *The import's streams*
   says what is true, and the card answers or re-homes [[Lighting - Design]] § *Open questions*, *A
-  normalized or a raw tangent frame*. `/card-start` settles whether the two models are committed. Shows
+  normalized or a raw tangent frame*. The two models join the dev project, each with
+  its licence beside it, as S13-T3's card said. Shows
   itself: the *Normals* view mode. Where to look: `interleaveAttributes` negates `w`
   (`engine/client/src/render/GeometryBuffers.cpp`). *From the Backlog.*
 - [ ] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h ·

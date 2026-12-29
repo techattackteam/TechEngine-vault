@@ -33,7 +33,7 @@ had closed (Miguel, Dec 28). [[2026-12-28 Weekly Review]] ran the evening before
 ## What wasted time
 
 - **Captures are still owed.** S14-T15 and S14-T23 merged without theirs, although Sprint 13's retro had
-  proposed the rule that would have stopped them. That rule was never accepted or refused.
+  proposed the rule that would have stopped them. That rule was not accepted or refused until this retro.
 - **"Shows itself" is mostly unrecorded.** At least eight cards (S14-T6, T7, T17, T19 to T22 and T24)
   closed with no record that the feature was seen in a window.
 - **CI found what a local run or a review had missed** on S14-T12, T15, T17 and T20, and twice more
@@ -43,11 +43,9 @@ had closed (Miguel, Dec 28). [[2026-12-28 Weekly Review]] ran the evening before
 
 ## Process improvements
 
-*Proposed; Miguel decides.*
-
-- **Accept or refuse Sprint 13's capture rule:** a render card's capture is taken before its PR merges,
-  or `/card-start` drops the clause out loud. S15-T5 pays the debt this time.
-- **`/card-close` asks one question:** was the feature seen in a window? The answer goes in the Done entry.
+- **Seen before merge** (accepted by Miguel, Dec 29). It joins Sprint 13's capture rule with a new one: each
+  card records whether its result was seen in a window. The rule is in [[Planning Workflow - Artifact
+  Gate]] § *Seen before merge*. S15-T5 pays the old debt.
 
 ## How AI helped
 
