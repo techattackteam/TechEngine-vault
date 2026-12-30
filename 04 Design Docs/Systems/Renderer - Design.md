@@ -758,9 +758,12 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
   ([[Editor - Design]] § *Decided*).
 - **Focus.** F works from any panel unless a text field takes input. The camera turns to face
   the target from where it is and eases there over 0.4 s, the short way round in yaw, dropping any
-  pan or zoom under way. It stops at 2.5 times the entity's largest world-scale axis, and never
-  closer than 1.5 m (`S15-T2` gives meshes bounds and fixes this). Rotating, panning or
-  zooming cancels it.
+  pan or zoom under way. It frames the world bounds of every loaded mesh in the
+  active entity's subtree, which the editor's snapshot carries (`EditorSnapshot::subtreeBounds`): it looks
+  at their center and stops at 2.5 times the radius of the sphere around them, never closer than 1.5 m.
+  An entity with no mesh under it is framed at its position, from that minimum. Zoom and pan measure
+  their distance to the same point. Rotating, panning or zooming cancels it. The bounds are built by
+  S15-T2, in review in #318; until it merges, `master` frames by the entity's world scale.
 - **Tests.** `FlyCameraTests` cover the camera headless. `SceneViewPanelTests` drive the real
   panel through an ImGui context with no backend, fed events the way the GLFW backend feeds them,
   which is what would have caught the teleport.

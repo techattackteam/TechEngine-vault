@@ -11,7 +11,6 @@ kanban-plugin: board
 
 ## Story A: Close E2
 
-- [ ] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h · not before S15-T1 is in Done
 - [ ] **S15-T3** · Measure Bistro · P1 · 🟠 Moderate · 2-3h · after S15-T2
 - [ ] **S15-T4** · Choose the default curve · P1 · 🟡 Light · 1h · after S15-T3
 - [ ] **S15-T5** · Record E2's internal demo · P1 · 🟡 Light · 1-2h · after S15-T1 to S15-T4
@@ -63,6 +62,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h: PR [#318](https://github.com/techattackteam/TechEngine/pull/318), branch `S15-T2/mesh-bounds`, opened Dec 30 by the lane. Linux build and `ctest` green locally. Miguel reviews it, accepts or reverses its six *Decisions I took*, and checks `F` on Sponza's root and on one vase in the editor. `S15-T3` and `S15-T10` wait for the merge
 
 
 ## ✅ Done: Sprint 15

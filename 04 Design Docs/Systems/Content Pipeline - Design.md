@@ -111,7 +111,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | One path for every image | Every source is decoded and encoded again, a DDS included, and every mip is built at import. | S10-D11, 2026-11-10 |
 | Embedded images | PNG and JPEG stored inside a `.glb` or an FBX are imported like files beside it. Raw-pixel ones are refused. | Miguel, 2026-11-10; [[Content Pipeline - Brief]] |
 | The sky is imported on its own | A Radiance `.hdr`, through its own menu entry, not through a model. | `/triage`, 2026-11-10; § *The sky image* |
-| Mesh bounds | One box per material slot, stored in the mesh file and written at import, so no load walks the vertices; the mesh's box is their union. A draw is one slot, so either per-draw or per-instance culling can use them. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Not built. | Miguel, 2026-12-29 (S14-D3; one box per slot at Sprint 15's planning). Card `S15-T2` |
+| Mesh bounds | One box per material slot, stored in the mesh file and written at import, so no load walks the vertices; the mesh's box is their union. A draw is one slot, so either per-draw or per-instance culling can use them. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Built, in review in #318: § *Mesh bounds as built*. | Miguel, 2026-12-29 (S14-D3; one box per slot at Sprint 15's planning). Card `S15-T2` |
 | Bistro stays out of the repository | It is imported into a local project, and only its numbers are committed ([[Content Pipeline - Brief]] § *Numbers*). | Miguel, 2026-12-29 (S14-D3) |
 | New dependencies | MikkTSpace and meshoptimizer (2026-11-09); stb_image, bcdec and bc7enc_rdo, its `rgbcx` and scalar `bc7enc` with no ispc (2026-11-10). Each is pinned in `cmake/deps.cmake` and linked by the editor alone, as assimp is. No ADR. | Miguel, 2026-11-09 and 2026-11-10 |
 
@@ -274,6 +274,22 @@ Built by S10-T17 (#198), in `engine/core/src/mesh/Mesh.cpp`. These calls came fr
   place, with their ids kept. The version stayed at 2, so a mesh with file tangents that another
   project imported before #315 still loads and draws its bumps upside down until it is created
   again. Version 3 will refuse it.
+
+### Mesh bounds as built
+
+Built by S15-T2 (#318, in review since Dec 30). The calls below are the lane's, listed in the PR for
+Miguel to accept or reverse:
+
+- **The box is `Bounds`**, a minimum and a maximum corner, in `engine/core/include/TechEngine/core/mesh/Bounds.hpp`.
+  Each slot's record ends with its box, after the default material. `Mesh::getBounds` gives their union.
+- **Import calls `Mesh::updateSlotBounds`** once the slots are final. It reads only the vertices that the
+  slot's own indices name, so a vertex no triangle uses is in no box.
+- **A slot with no indices has an empty box**, stored inside out (+infinity to -infinity), so a union needs
+  no special case.
+- **Read refuses a box its slot cannot have:** one that is empty, inside out, infinite or NaN on a slot with
+  indices, or any other than the empty one on a slot without. A mesh built without the update fails to
+  load, instead of being culled by mistake later.
+- **The 111 committed meshes** changed only in their version number and their new box.
 
 ## Materials per slot
 
