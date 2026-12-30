@@ -190,8 +190,8 @@ the middle still walks. `setParent` and `unparent` check and update the link wit
 `m_roots`), and each root links to its neighbours as children do. The order no longer follows
 archetype storage, so a component change or a destroyed root moves no other root, and a save
 writes the roots in this order. A new entity is the last root, and `unparent` appends at the end
-unless it is given a position. `reorderChild` accepts a root. The editor's hierarchy panel does
-not reorder roots yet ([[Editor - Design]] § *The hierarchy panel*).
+unless it is given a position. `reorderChild` accepts a root. The editor's hierarchy panel uses
+both from S15-T10, in review in #319 ([[Editor - Design]] § *The hierarchy panel*).
 
 **One tree-order walk, added at S14-T9 (#294, `f3cad895`, 2026-12-21).** `Scene::getFirstRoot`
 and `getNextInTreeOrder(entity[, depth])` walk the whole scene depth-first: a parent, then each

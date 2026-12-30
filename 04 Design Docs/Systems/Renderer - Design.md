@@ -762,8 +762,8 @@ pose through the view slot. The numbers are the lane's calls; the controls are M
   active entity's subtree, which the editor's snapshot carries (`EditorSnapshot::subtreeBounds`): it looks
   at their center and stops at 2.5 times the radius of the sphere around them, never closer than 1.5 m.
   An entity with no mesh under it is framed at its position, from that minimum. Zoom and pan measure
-  their distance to the same point. Rotating, panning or zooming cancels it. The bounds are built by
-  S15-T2, in review in #318; until it merges, `master` frames by the entity's world scale.
+  their distance to the same point. Rotating, panning or zooming cancels it. The bounds were built by
+  S15-T2 (#318, `709ce1d1`, Dec 30).
 - **Tests.** `FlyCameraTests` cover the camera headless. `SceneViewPanelTests` drive the real
   panel through an ImGui context with no backend, fed events the way the GLFW backend feeds them,
   which is what would have caught the teleport.

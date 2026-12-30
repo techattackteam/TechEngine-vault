@@ -886,7 +886,8 @@ groups are kept, because they show where future work will land.
   for the selection. `GizmoEditCommand` already moves the other selected entities by the change
   made to the active one; Center would move the active one the same way, so the command side
   changes little. **Trigger:** the first card that gives a mesh its bounds, such as picking or
-  frustum culling.
+  frustum culling. **Fired Dec 30:** S15-T2 (#318) stores mesh bounds, and the snapshot carries the
+  world bounds of the active entity's subtree (`EditorSnapshot::subtreeBounds`). Sprint 15 did not take it.
 
 - #prio/medium · **Built-in primitive meshes have no card**: a cube, a sphere and a plane, added from
   the inspector's Add Component menu with no file to import, in every project and its export. The

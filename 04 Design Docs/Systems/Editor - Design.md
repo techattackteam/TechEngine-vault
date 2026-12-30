@@ -99,7 +99,7 @@ message. This note says how those messages are shaped.
 | The inspector edits every selected entity | It lists the components they all have and shows a dash where their values differ. A field edit writes the same value to each, with one record per entity. Add offers every type that one of them lacks and adds it only where it is missing; Remove removes from all. | [[Editor - Brief]], 2026-10-31; § *Multi-select* |
 | A rotation axis edit keeps each entity's other axes | The inspector sends the edited Euler axis with the panel's cached rotation. The active entity takes that rotation as it is; the simulation thread decomposes every other entity's own rotation, replaces that axis and recomposes it. A single selection uses the same command. | 2026-10-31 (S9-D6); the active entity 2026-11-03 (S10-T2), § *Multi-select in the inspector, as built* |
 | A rename of several gives them one name | The name field shows a dash when the names differ, and an edit renames every selected entity. | 2026-10-31 (S9-D6), § *Multi-select* |
-| A move of several counts among the children not moved | The position of a move of several counts among the parent's children that are not moved, and the moved ones land together in hierarchy order. A drop of several at the root is allowed while one of them is a child. | 2026-11-01 (S10-T1), § *Multi-select as built* |
+| A move of several counts among the children not moved | The position of a move of several counts among the parent's children that are not moved, and the moved ones land together in hierarchy order. The root works the same way: roots and children dropped there land together among the roots (S15-T10, in review in #319; until it merges, a drop of several at the root is allowed only while one of them is a child). | 2026-11-01 (S10-T1), § *Multi-select as built*; the root since S15-T10's card, 2026-12-29 |
 | A refused entity is skipped, not the whole command | A move or a delete of several skips each entity the `Scene` refuses, and raises the edit revision if anything changed. A move into any moved subtree is still refused whole. | 2026-11-01 (S10-T1), § *Multi-select as built* |
 | One flagged component per scene | `Camera::main`, `DirectionalLight::sun` and `SkyLight::active` each allow one per scene. The flag is named at registration (`registerComponent<T, &T::flag>`) and kept on the component's registry record, whose field index is found from the member's address, so no edit names a field by position. Ticking it clears it on every other component of the type in the same edit, a component added while another has it starts cleared, and a load with several warns; the first in hierarchy order wins. `ComponentFlag` in `core` finds, counts and sets it. | S13-T14 (#282), Dec 17 |
 | An entity its parent orders | A component can register an order function (`registerComponent<T>(tag, &orderFunction)`), kept on its registry record as `orderUnderParent`; `CameraPathKey` registers `CameraPath::orderKeys`. An entity carrying such a component is named and placed by its parent: Rename skips it, Reparent refuses a move that holds it, the Hierarchy greys Rename and refuses its drag, and the Inspector's name field is disabled while any selected entity is one. Delete is allowed. `SetFieldCommand`, Add Component, Remove Component and Delete call the function on the parent after a change, so no generic command names the component. `ComponentRegistry::findOrderedByParent` finds the record from an entity, and the snapshot carries it as `HierarchyRow::orderedByParent`. | S14-T17 (#290), Dec 20; [[Cinematics - Design]] § *Decided*, *Key order and names* |
@@ -314,7 +314,7 @@ the first edit, so without it the panels would start empty. The snapshot holds:
 - the edit revision, raised by each command that changes the scene, and the saved revision.
 
 Roots come in the order `Scene` keeps for them since S10-B2 (#197, Nov 10; [[Scene - Design]]
-§ *Built-in hierarchy*): a new entity and a move to the root land last. Collapsed branches and scroll positions are main's own UI state, not part
+§ *Built-in hierarchy*): a new entity lands last, and so does a move to the root until #319 merges (§ *The hierarchy panel*). Collapsed branches and scroll positions are main's own UI state, not part
 of the snapshot. The whole snapshot is rebuilt on each change. At 1,000 entities that is a few
 kilobytes per edit; ADR-027 § *What would move this* names the measurement that would change it.
 
@@ -331,12 +331,15 @@ panel (§ *Commands and the idle simulation*).
   The rows touch, so a drag never hovers a gap that belongs to no drop target.
 - **Drop zones, as in Unity.** The top quarter of a row inserts before it, the bottom quarter
   after it (or as the first child when it is open), and the middle makes the dragged entity the
-  first child. The empty space below makes it a root. `EditorSnapshot::resolveDrop` turns the
+  first child. The empty space below makes it the last root. `EditorSnapshot::resolveDrop` turns the
   hovered gap into a position: `Scene` counts a position among the other children, so a move
   down inside the same parent lands one gap earlier.
-- **Drops the panel refuses.** A drop into the dragged entity's own subtree, a drop that changes
-  nothing, and any reorder between roots draw no highlight. `Scene` can reorder roots since
-  S10-B2, but the panel does not use it yet ([[Backlog]] § *editor & tooling*). A command the `Scene` still rejects,
+- **Roots reorder like children** (S15-T10, in review in #319; until it merges, `master` draws no
+  highlight between two roots). With no parent, the gap and the position count the roots, and the
+  empty space passes the number of roots as its gap. The lane decided that, and that an entity a move
+  leaves in place gets no undo record, under a parent too.
+- **Drops the panel refuses.** A drop into the dragged entity's own subtree and a drop that changes
+  nothing draw no highlight. A command the `Scene` still rejects,
   such as one for an entity that died in the meantime, logs a warning and changes nothing. No
   caller needs to tell the reasons apart, so the [[Backlog]]'s `bool` mutator entry stays armed.
 - **Commands.** Create, delete, reparent, rename and select. A reparent and a move to the root
@@ -491,7 +494,8 @@ Built by S10-T1 (#178 `9afda8d`, 2026-11-01). The calls it made where the design
   position, and each next child after the one before it, because `Scene` counts a position among
   the current other children (`apps/editor/src/edit/scene/HierarchyCommands.cpp`).
 - **Refused entities.** A child the `Scene` refuses is skipped and the rest still move, and so
-  is a dead entity in a delete. A drop of several at the root skips the dragged roots.
+  is a dead entity in a delete. A drop of several at the root skips the dragged roots until #319 merges
+  (§ *The hierarchy panel*).
 - **A select with a dead entity** drops it and still stores the sequence number. Otherwise main
   would wait for that number forever and never take the snapshot's set again.
 - **The active entity** is the clicked end of the last range request, which `RangeDirection`

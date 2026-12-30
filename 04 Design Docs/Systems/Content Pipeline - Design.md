@@ -111,7 +111,7 @@ placed in a scene is a copy of the model's entities, with no link back to the mo
 | One path for every image | Every source is decoded and encoded again, a DDS included, and every mip is built at import. | S10-D11, 2026-11-10 |
 | Embedded images | PNG and JPEG stored inside a `.glb` or an FBX are imported like files beside it. Raw-pixel ones are refused. | Miguel, 2026-11-10; [[Content Pipeline - Brief]] |
 | The sky is imported on its own | A Radiance `.hdr`, through its own menu entry, not through a model. | `/triage`, 2026-11-10; § *The sky image* |
-| Mesh bounds | One box per material slot, stored in the mesh file and written at import, so no load walks the vertices; the mesh's box is their union. A draw is one slot, so either per-draw or per-instance culling can use them. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Built, in review in #318: § *Mesh bounds as built*. | Miguel, 2026-12-29 (S14-D3; one box per slot at Sprint 15's planning). Card `S15-T2` |
+| Mesh bounds | One box per material slot, stored in the mesh file and written at import, so no load walks the vertices; the mesh's box is their union. A draw is one slot, so either per-draw or per-instance culling can use them. TEMesh goes to version 3; the committed meshes are rewritten in place with their ids kept, as at version 2 (§ *The mesh file as built*). Built in #318 (`709ce1d1`): § *Mesh bounds as built*. | Miguel, 2026-12-29 (S14-D3; one box per slot at Sprint 15's planning). Card `S15-T2` |
 | Bistro stays out of the repository | It is imported into a local project, and only its numbers are committed ([[Content Pipeline - Brief]] § *Numbers*). | Miguel, 2026-12-29 (S14-D3) |
 | New dependencies | MikkTSpace and meshoptimizer (2026-11-09); stb_image, bcdec and bc7enc_rdo, its `rgbcx` and scalar `bc7enc` with no ispc (2026-11-10). Each is pinned in `cmake/deps.cmake` and linked by the editor alone, as assimp is. No ADR. | Miguel, 2026-11-09 and 2026-11-10 |
 
@@ -224,8 +224,8 @@ Built by S10-T19 (#201). Miguel took these calls at the card's start, on Nov 11:
 
 ## The mesh file
 
-TEMesh v2 is `MESH_KIND` at version 2. The reader refuses version 1, so
-`projects/dev/assets/client/Triangle.temesh` is written again in the same change. In order:
+TEMesh is `MESH_KIND` at version 3 since S15-T2 (#318), and the reader refuses every older version.
+Version 3 added only the box at the end of each slot's record (§ *Mesh bounds as built*). In order:
 
 - **Its id, straight after the header**, as in the model, for the asset index's 16-byte read.
 - **The import block.** A model's mesh keys on its index in assimp's mesh array and its name,
@@ -273,12 +273,12 @@ Built by S10-T17 (#198), in `engine/core/src/mesh/Mesh.cpp`. These calls came fr
 - **S15-T1 (#315) rewrote the tangents' `w` in the 102 Sponza meshes that have file tangents**, in
   place, with their ids kept. The version stayed at 2, so a mesh with file tangents that another
   project imported before #315 still loads and draws its bumps upside down until it is created
-  again. Version 3 will refuse it.
+  again. Version 3 refuses it.
 
 ### Mesh bounds as built
 
-Built by S15-T2 (#318, in review since Dec 30). The calls below are the lane's, listed in the PR for
-Miguel to accept or reverse:
+Built by S15-T2 (#318, `709ce1d1`, Dec 30). The calls below are the lane's, listed in the PR and
+merged unchanged:
 
 - **The box is `Bounds`**, a minimum and a maximum corner, in `engine/core/include/TechEngine/core/mesh/Bounds.hpp`.
   Each slot's record ends with its box, after the default material. `Mesh::getBounds` gives their union.

@@ -56,7 +56,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   its licence beside it, as S13-T3's card said. Shows
   itself: the *Normals* view mode. Where to look: `interleaveAttributes` negates `w`
   (`engine/client/src/render/GeometryBuffers.cpp`). *From the Backlog.*
-- [ ] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h ·
+- [x] **S15-T2** · Mesh bounds, and `F` frames the real size · P1 · 🤖 Claude · 3-4h ·
+  **done 2026-12-30**, #318 (`709ce1d1`) ·
   done: `.temesh` version 3 stores one box per material slot, which import writes; the mesh's box is their
   union; version 2 is refused; and the 111 committed meshes (109 before #315) are rewritten with their ids kept. The scene
   view's focus frames the world bounds of the selected entity's subtree, carried by the editor's
