@@ -134,7 +134,7 @@ the render thread that draws packets through a small device.
 | Cut-outs under MSAA | The cut-out pipelines turn on alpha-to-coverage, as Unreal's forward renderer and Godot's alpha antialiasing do. In a multisampled view the cut-out stage writes a sharpened alpha, `(a - cutoff) / fwidth(a) + 0.5`, instead of discarding at the cutoff; in a single-sample view it discards as today. GL applies alpha-to-coverage only to a framebuffer with sample buffers, so one set of pipelines serves both. The sharpened alpha is Golus's ([[Paper#Anti-aliased Alpha Test: The Esoteric Alpha To Coverage]]), not yet read in full. | Miguel, Dec 19 (S14-D2) |
 | A multisampled texture | `TextureDescription` gains a sample count, 1 by default. A count other than 1, 2, 4 or 8, or one the device does not support for that format, is refused as `InvalidRenderDescription`, and so are more than one sample on a cube, with mips or in an asset format, and a target whose colour and depth counts differ. Uploading to one, reading it back or building its mips is misuse. The checks live in `RenderObjects`, so both devices enforce them. | Miguel, Dec 19 (S14-D2) |
 | Screen-space effects under MSAA | Every later pass that reads depth or colour after the forward pass must work in both modes, and under MSAA it reads a resolved single-sample copy. E3's ambient occlusion therefore pays for a depth resolve. Unreal's forward renderer turns SSAO off under MSAA instead. | Miguel, Dec 19 (S14-D2) |
-| Where TAA's motion comes from | Unity URP's split. A full-screen pass computes the camera's motion for every pixel from the view's depth, and only the objects that moved are drawn again to write their own motion. Two others were turned down for now: a second colour output in the forward pass, because a render target holds one colour texture, and a pre-pass that writes motion for everything, because the depth pre-pass is not built. TAA is not the default until the moving objects' pass exists, because camera motion alone leaves moving objects ghosting. | Miguel, Dec 22; § *TAA: where motion comes from* |
+| Where TAA's motion comes from | Unity URP's split. A full-screen pass computes the camera's motion for every pixel from the view's depth, and only the objects that moved are drawn again to write their own motion. Two others were turned down for now: a second colour output in the forward pass, because a render target holds one colour texture, and a pre-pass that writes motion for everything, because the depth pre-pass was not built then. TAA is not the default until the moving objects' pass exists, because camera motion alone leaves moving objects ghosting. | Miguel, Dec 22; § *TAA: where motion comes from* |
 
 ## Design
 
@@ -173,7 +173,7 @@ Its surface was settled at the card's `/card-start` (Miguel, 2026-11-15).
 | Context | `start` makes the window's context current, loads glad and checks the GL floor, then turns on seamless cube filtering, which is context state. Below the floor it releases the context and returns `RendererStartFailed`. `setVSync` and `present` go through the window, and each fires a check before `start`. `shutdown` destroys every object, then releases the context only if `start` claimed it, so a device that never started leaves its caller's context alone. `RenderThread` includes no glad. |
 | Buffers | Immutable storage. A Static buffer takes all its data at creation; only a Dynamic one accepts `updateBuffer`. |
 | Textures | `Rgba8`, `Rgba16F` and `Depth32F` for targets. The asset formats `Bc7Srgb`, `Bc7Unorm`, `Bc5Unorm` and `Rgb9E5` take their pixels level by level through `updateTexture` and cannot be a target's colour. Wrap and filter come from the description's `sampler`, through a shared sampler object: trilinear, or nearest-mipmap-nearest when the filter is `Nearest`. `makeTextureResident` makes the first bindless handle, and only once; `setTextureSampler` then switches the sampler, with one handle per sampler used (S14-T13, #309; [[Editor - Design]] § *Sampler editing as built*). A texture is a `Texture2D` or a `Cube` (`GpuTextureType` on the description, S13-T13, #278). A cube must be square and takes any format; an asset-format cube takes all six faces of a level in one `updateTexture`, in GL's order +X, -X, +Y, -Y, +Z, -Z (Miguel, Dec 16, at the card's `/card-start`). `readTexture` reads one level and one face of a target format, and `Rgba16F` comes back as 32-bit floats. A `Texture2D` in a target format may hold 2, 4 or 8 samples (`samples` on the description, S14-T14, #297). It takes no wrap or filter, because GL refuses both on a multisampled texture. |
-| Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth, blend, fill and alpha-to-coverage (S14-T14). `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
+| Pipelines | The program, the vertex layout with its strides, topology, cull, front face, depth, blend, fill, alpha-to-coverage (S14-T14) and whether it writes colour (`writesColor`, S15-T17). `bindPipeline` applies all of it every time, and forgets the bound index buffer, because that lives in the pipeline's vertex array. |
 | Render targets | One colour texture and an optional depth texture, which the target does not own. The target names one colour level and, on a cube, one face (`colorLevel`, `colorFace`, S13-T13), and its extent is that level's. The depth texture must be a `Texture2D` of that extent, with the colour's sample count. |
 | Passes | An empty target is the window. The extent sets the viewport and the scissor, so a clear covers the extent only, and the scissor test is off again when the pass ends. Each pass starts with nothing bound and ends with the window's framebuffer bound, because ImGui's backend draws into whatever is bound (S11-T10). |
 | Compute | Built by `S15-T6` (#317, Dec 29). A compute pass, `beginComputePass` to `endComputePass`, takes a debug name and a GPU zone and holds any number of dispatches. `dispatch` names its program and three group counts, each 1 to 65,535, the least that GL guarantees. The pass calls `memoryBarrier` itself, between two dispatches when the second reads what the first wrote, and before it ends when anything later reads its results. `endComputePass` issues none. The barrier uses every GL bit, so it also covers indirect commands and `readBuffer`; v1 issued only the storage bit before it mapped a buffer, which GL does not allow. A compute pass and a render pass never overlap, and `dispatch` and `memoryBarrier` are misuse outside a compute pass. A program is a vertex and a fragment stage, or compute alone, and a pipeline refuses a compute program. `readBuffer` reads a range and blocks, so a caller that must not stall waits for `getCompletedFrame` first. The null device fills zeros. One `dispatch` call that carried its own zone was turned down, because `S15-T14` resets its counts and then culls under one zone (Miguel, Dec 29, at the card's `/card-start`). |
@@ -691,6 +691,7 @@ flowchart LR
 - **Three programs from one fragment stage.** Forward, cut-out (`TE_ALPHA_CUTOUT`, which discards
   under the cutoff) and blended (`TE_ALPHA_BLENDED`). Only the blended one writes the material's alpha;
   the others write 1, as glTF's opaque and mask modes require. The twelve pipelines pick from them.
+  A fourth program writes depth alone (§ *The depth pre-pass*).
 - **Per-frame buffers** are `Dynamic`, and grow to the larger of the data and twice their size. A
   frame with no batch only clears, and a failed write skips that frame's draws with one error.
 - **The material buffer is bound with `getBufferSize()`**, the GPU buffer's size, because
@@ -891,10 +892,11 @@ builds the forward programs*.
 ### The view modes as built
 
 Built by S12-T8 (#258, merged Dec 7 at `eda496d0`), by the rows *View modes* and *How a view mode
-reaches the shader*. S13-T3 (#269, Dec 12) added the data modes.
+reaches the shader*. S13-T3 (#269, Dec 12) added the data modes, and S15-T17 (#320, Dec 30) the
+*Depth* mode.
 
-- **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`, then `Roughness`, `Metallic`
-  and `Occlusion`) is in `RenderView.hpp`, on `ViewRequest` and `ViewDraw`. Its values are
+- **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`, then `Roughness`, `Metallic`,
+  `Occlusion` and `Depth`) is in `RenderView.hpp`, on `ViewRequest` and `ViewDraw`. Its values are
   repeated as constants in `ForwardCommon.glsl`, and nothing checks that the two match.
 - **The uniforms.** `viewMode` follows `farPlane` in `FrameUniforms`, and the C++ struct pads it to
   96 bytes, the std140 block's size.
@@ -906,6 +908,10 @@ reaches the shader*. S13-T3 (#269, Dec 12) added the data modes.
   ([[Lighting - Design]] § *Decided*, *A data view's byte*). Normals shows the mapped normal as
   `n * 0.5 + 0.5`. A blended material draws opaque in them. The vertex stage takes the inverse
   transpose of the world's 3x3 for every vertex in every mode, a cost the lit pass needs anyway.
+- **Depth** is a data mode too. It shows the distance along the view as
+  `log2(1 + distance) / log2(1 + farPlane)`: black at the camera, white at the far plane. It shows the
+  forward pass's surfaces, cut-outs included, and not the depth pre-pass's own depth, which only a GPU
+  capture shows. It joined S15-T17 at its review instead of getting its own card (Miguel, Dec 30).
 - **Lit and Unlit** both draw the base colour until the lit pass.
 - **The editor.** `PanelsManager` owns the scene view's mode, as it owns `TransformSpace`.
   `RendererPanel` edits it in its *Debug* section, and `SceneViewPanel::describeView` copies it into
@@ -940,7 +946,7 @@ took the calls below, and Miguel's review accepted them.
   device ignores all three fields. Named today: the `Window`, `View` and `Final` passes (S13-T1), the
   frame streams, the geometry block buffers, the material buffer and every texture the renderer
   creates. An asset texture is named `Texture 0x<resource id>`, the id the log lines print, because
-  an upload record carries no file name. The same three passes carry GPU zones ([[Lighting - Design]] § *The image as built*).
+  an upload record carries no file name. The same three passes carry GPU zones, and so does the *Depth pre-pass* (S15-T17) ([[Lighting - Design]] § *The image as built*).
 
 ### Compute shaders as assets
 
@@ -1048,7 +1054,8 @@ against tiles with no depth bins ([[Renderer - Clustered Shading Report]] § *Wh
 
 ### The depth pre-pass
 
-Designed by S15-D1 on Dec 29. Nothing is built.
+Designed by S15-D1 on Dec 29, and built by S15-T17 (#320 `78613815`, Dec 30) in
+`FrameRenderer::drawDepthPrePass`.
 
 ```mermaid
 flowchart LR
@@ -1057,23 +1064,33 @@ flowchart LR
     O --> C["Forward: cut-outs,<br/>then blended"]
 ```
 
-| Part | As designed |
+| Part | As built |
 |---|---|
 | Why it pays | The draws are sorted by bucket, mesh and material, never front to back, so a hidden surface is often lit first. E2b makes each lit pixel dearer, with many lights. |
-| The program | `Forward.vert.glsl` built with a depth-only define, as the cut-out and blended programs are defines of the fragment stage. So it needs no new engine shader and no `.terenderer` version. It reads the position buffer alone, which is why positions have their own stream. |
+| The program | `Forward.vert.glsl` built with `TE_DEPTH_ONLY`, as the cut-out and blended programs are defines of the fragment stage. So it needs no new engine shader and no `.terenderer` version. Its fragment stage is an empty `main`, because the device refuses a program without one. Miguel weighed a shader pair of its own, as v1's first geometry pass had, and kept the define (Dec 30). It reads the position buffer alone, which is why positions have their own stream. |
 | The same depth | Both programs compute `gl_Position` with one expression and declare it `invariant`. Without that, two programs may round differently, and surfaces would flicker or vanish. |
 | The pass | Its own render pass on the view's target, with its own GPU zone. It clears depth and keeps the colour, and the forward pass then loads that depth. |
-| The device | A pipeline gains a switch for writing colour, which it lacks. `beginRenderPass` must turn colour writes back on before it clears, as it does for depth writes today. |
-| The forward pipelines | The four opaque buckets test *less or equal* and stop writing depth. Cut-outs keep *less* and write depth. Blended draws do not change. |
-| Wireframe | It skips the pre-pass and keeps today's pipelines, because filled depth would hide the lines behind each surface. |
+| The device | A pipeline says whether it writes colour (`writesColor`), and `beginRenderPass` turns colour writes back on before it clears, as it does for depth writes. |
+| The forward pipelines | After a pre-pass, a third set draws (`ForwardPrograms::afterDepthPipelines`): its four opaque buckets test *less or equal* and write no depth, its cut-outs keep *less* and write depth, and its blended draws do not change. Without a pre-pass the first set draws as before, because opaque draws must then write their own depth. |
+| The draw loop | Both passes draw through `FrameRenderer::drawBatches`. The pre-pass gives it four pipelines, so every bucket past the opaque ones is skipped. |
+| Wireframe | It skips the pre-pass and keeps its own pipelines, because filled depth would hide the lines behind each surface. |
+
+### The depth pre-pass: cost and limits
 
 - **It draws the opaque triangles twice.** That may cost more than it saves in the room of small meshes,
-  where vertices are the load. So the *Renderer* panel's *Debug* section gets a *Depth pre-pass*
+  where vertices are the load. So the *Renderer* panel's *Debug* section has a *Depth pre-pass*
   switch for the scene view, on by default, and both stress scenes are measured both ways.
+- **The runtime has no switch.** Its pre-pass is always on, and the stress scenes are measured there
+  (§ *The stress scenes*), so `S15-T16` and `S15-T19` still need a way to turn it off.
+- **On Sponza it does not pay yet.** Read from single Tracy frames on Dec 30, so rough: *View* took
+  about 193 µs without it, and with it the pre-pass took 83 µs and *View* about 159 µs. The scene has
+  few lights; `S15-T19` measures it with hundreds.
+- **At exactly equal depth the surface drawn last wins** after a pre-pass, and the one drawn first
+  without it. It can only show where two opaque surfaces coincide.
 - **Cut-outs gain only from the opaque depth in front of them.** Under MSAA their coverage comes from
   alpha, so a pre-pass would have to repeat it exactly.
 - **MSAA:** the pre-pass writes depth for every sample, at 4× by default, so it is measured at 4×.
-- **It uses the forward pass's draws,** so once `S15-T14` lands both passes draw only visible instances.
+- **It uses the forward pass's draw list,** so once `S15-T14` lands both passes draw only visible instances.
 - **What else will read it:** occlusion culling, and E3's ambient occlusion. Neither may take it as
   the whole depth, because cut-outs are missing from it.
 
@@ -1284,8 +1301,8 @@ flowchart LR
   frame's worlds are last frame's buffer, and `S15-D3` matches instances to it there.
 - **The history must be rescaled when the exposure changes,** because the sky and forward passes
   apply it before the final pass and a camera path can animate it.
-- **Once the depth pre-pass lands** (`S15-T17`), the camera's motion must still read depth after
-  the forward pass, because cut-outs skip the pre-pass (ADR-029 §4).
+- **The camera's motion must read depth after the forward pass,** and not after the depth pre-pass
+  (S15-T17), because cut-outs skip the pre-pass (ADR-029 §4).
 
 | Source | Where motion comes from |
 |---|---|

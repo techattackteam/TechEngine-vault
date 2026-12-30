@@ -153,13 +153,15 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
   their source paths, read-only (Miguel, Dec 29); built, but no shader can be selected yet, because the browser
   does not list engine assets. No engine shader uses compute yet; `S15-T13` brings the
   first. Waits on nothing.
-- [ ] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-30**, #320 (`78613815`) ·
   done: by § *The depth pre-pass*, the opaque draws write depth first in their own pass, and the forward
   pass lights only the nearest opaque surface. The pipeline can turn colour writes off, on both devices.
   *Wireframe* skips the pre-pass. Tests: a headless case that a clear after such a pipeline is still
   allowed, and `[gpu]` cases that the image is the same with and without the pre-pass, at 1× and 4×, for
   opaque, mirrored, double-sided and cut-out draws. Shows itself: its GPU zone, and the *Depth pre-pass*
-  switch in the *Renderer* panel's *Debug* section, for the scene view only. Waits on nothing.
+  switch in the *Renderer* panel's *Debug* section, for the scene view only. Waits on nothing. Added at
+  review (Miguel, Dec 30): the *Depth* scene view mode.
 - [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many lights: tiles and depth bins*, each view fills a mask per 32-pixel tile in compute and
   a mask per depth bin on the CPU, and the forward pass shades only the lights set in both. Tests
@@ -232,7 +234,8 @@ carries to Sprint 16.
   open scene's file cannot be read it still counts the live scene's references. Tests (headless): deleting
   a shader that a project's `.terenderer` names lists that file; and with an unreadable open scene file,
   an asset that the live scene uses still lists the scene.
-- [ ] **S15-T10** · Reorder root entities in the hierarchy · P3 · 🤖 Claude · 2-3h ·
+- [x] **S15-T10** · Reorder root entities in the hierarchy · P3 · 🤖 Claude · 2-3h ·
+  **done 2026-12-30**, #319 (`6df1d936`) ·
   done: a drop between two roots places the dragged entities there, for one entity or several, and for
   children that become roots; a drop on empty space still puts them last. `EditorSnapshot::resolveDrop`
   gives a root position and `ReparentEntityCommand` passes it to `Scene::reorderChild` and `unparent`,
