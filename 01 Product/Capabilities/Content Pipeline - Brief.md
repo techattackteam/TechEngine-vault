@@ -56,7 +56,8 @@ Measured by `S15-T3` on Dec 30, 2026, on Miguel's PC, with a glTF Bistro (448 te
 
 - **Import.** The time is read from the output files' timestamps, so it leaves out reading the source. Encoding
   the textures took nearly all of it, and writing the materials and meshes took about 3 s.
-- **Load.** Two runs of a Release export gave 2.77 s and 2.85 s, for a 2.8 GB client pack. The first load after
+- **Load.** Two runs of a Release export gave 2.77 s and 2.85 s, for a 2.8 GB client pack. With the PC's memory at
+  2133 MT/s (XMP off), two runs on Dec 31 gave 3.31 s and 3.34 s. The first load after
   a restart is not measured.
 - **Textures** take about 2.6 GB of GPU memory, by the size of their files. [[Known Issues]]' D17 is not reached,
   because this copy has no occlusion, roughness or metallic images.

@@ -59,13 +59,16 @@ materials and shading models, and the renderer's design note.
 | Objects | Hundreds of thousands on screen at once, inside that frame rate. A million moving cubes at 60 fps is the Should. |
 | Material edits | Shown in the scene view at once, with no recompile or reload. |
 
-Measured by `S15-T3` on Dec 30, 2026, at 1080p with MSAA 4×, in a `windows-profile` export with no vsync, on an
-RTX 3080 held to 70% of its power (224 of 320 W). GPU times are the mean of 28,283 frames, 47 s of one camera on the
-street:
+Measured by `S15-T3`, at 1080p with MSAA 4×, in one `windows-profile` export with no vsync, on an RTX 3080 and a
+Ryzen 7 3800X. The scene is Bistro: 2,908 meshes, 4.2 million triangles, one sun and no sky, from one camera on the
+street. Each time is the mean over the whole run, 47 s and 34 s long:
 
-| Scene | Frame rate | *Depth pre-pass* | *Window* | *Final* | Render thread, before present |
+| Hardware state | Frame rate | *Depth pre-pass* | *Window* | *Final* | Render thread, before present |
 |---|---|---|---|---|---|
-| Bistro: 2,908 meshes, 4.2 million triangles, one sun, no sky | 596 fps | 0.42 ms | 1.11 ms | 0.06 ms | 0.52 ms |
+| Dec 30: GPU at 70% power (224 W), memory profile (XMP) on | 596 fps | 0.42 ms | 1.11 ms | 0.06 ms | 0.52 ms |
+| Dec 31: GPU at full power (320 W), XMP off (2133 MT/s) | 613 fps | 0.39 ms | 1.06 ms | 0.07 ms | 0.61 ms |
+
+Two settings changed between the runs, so compare a later run only with one in the same state.
 
 In the runtime the forward pass's zone is *Window*; *View* is the editor's views. The RTX 3080 is faster than
 the target PC, so this does not prove the budget there. Sponza was
