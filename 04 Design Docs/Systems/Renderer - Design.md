@@ -1203,11 +1203,12 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
   has 12 triangles, and the sphere should stay under about 100.
 - **The copies are real entities,** so the scene also measures the ECS, the extraction and the packet.
 - **One card each:** `S15-T16` builds the field, and `S15-T19` Bistro or Sponza.
-- **How they are made:** throwaway code in the runtime spawns the objects and the lights in a loop, right
-  after the startup scene loads. An editor command that copies a selection over a grid was dropped, because
-  it is too much work for two scenes (Miguel, Dec 30).
-- **The spawn is not merged, but it is kept until E2b is measured,** on a local branch with fixed counts and
-  positions, because every later run repeats the first (§ *The stress scenes: measuring*).
+- **How they are made:** throwaway code in the runtime. For Bistro, a System spawns the lights on its first
+  tick, and adds or removes them when the count changes (`S15-T19`). An editor command that copies a
+  selection over a grid was dropped, because it is too much work for two scenes (Miguel, Dec 30).
+- **The spawn is not merged, but it is kept until E2b is measured,** on the engine's local branch
+  `S15-T19/Build-measure-bistro-at-night`. Its positions are fixed, because every later run repeats the first
+  (§ *The stress scenes: measuring*).
 - **The field's scene holds one cube and one sphere,** and the spawn copies their `MeshRenderer`. The export
   then packs both meshes, and the copies share their handles.
 - **The cube and the sphere are imported files** until the built-in primitive meshes exist ([[Capability Map]]
@@ -1271,8 +1272,8 @@ depth pre-pass on, on an RTX 3080 at full power (320 W) and a Ryzen 7 3800X with
 - **The lights were moving,** against the plan for a still scene (§ *The stress scenes: measuring*). It should
   change little here, because every pixel loops over every light wherever it is. Once tiles pick the lights,
   their places do matter.
-- **The setup is kept** on the engine's local branch `S15-T19/Build-measure-bistro-at-night`, which is never
-  merged. The scene's `SkyLight` is in the scenes project.
+- **The scene's `SkyLight`** is saved in the scenes project, with its sun at 0.5 lux. The local build
+  sets both brightness values again when it starts, and lowers the sun.
 - **In the local build,** M doubles the lights, N halves them, L moves them, and the title shows the count.
 - **Do not compare it with `S15-T3`'s day numbers** ([[Renderer - Brief]] § *Numbers*), which had no sky.
 

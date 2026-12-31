@@ -166,7 +166,8 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
 - **`S15-T15`, *Copy the selection over a grid*, was dropped on Dec 30** (Miguel, at its `/card-start`): an
   editor command is too much work for two stress scenes. `S15-T16` and `S15-T19` each spawn their own
   objects with code that is not merged ([[Renderer - Design]] § *The stress scenes*).
-- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
+- [x] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
+  **done 2026-12-31**, vault `730263e`, no PR; measured with the lights moving ·
   done: by § *The stress scenes*, Bistro (or Sponza, if its import is late) with hundreds of local lights,
   spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before", by § *The stress scenes:
   measuring*: its frame rate, GPU zones and render thread time, with the depth pre-pass on. It is
