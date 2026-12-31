@@ -316,8 +316,9 @@ and cached metadata have been destroyed. No plugin loader is implied by this con
 
 S6-T1 shipped stable tag hashing, registration-order dense IDs, stable/dense lookup and
 the startup freeze mechanism. S6-T2 added a type-erased storage factory to each registered
-record. Duplicate tags, conflicting tags for one C++ type and dense-ID exhaustion fail
-before publishing a record. S8-T3 (#127) added the disk adapters: a record carries
+record. Duplicate tags and dense-ID exhaustion fail before publishing a record. Since S15-T7
+(#322) registration reads `T::tag`, so one C++ type cannot have two tags, and a type with no
+tag does not compile (the `ComponentType` concept). S8-T3 (#127) added the disk adapters: a record carries
 `writePayload` and `readPayload`, filled automatically when the type has a `visit` for both
 `Writer` and `Reader` ([[Resources - Design]] § *Scene assets*). Replication traits remain open.
 
