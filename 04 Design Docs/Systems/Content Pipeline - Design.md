@@ -922,9 +922,11 @@ Claude took the rest while building it.
 - **The warning is a request, then an answer in the snapshot.** `PreviewDeleteCommand` builds
   it on the simulation thread and publishes it under the dialog's sequence number, as the
   selection does, and the *Delete* button waits for it.
-- **Meshes are holders too**, because a slot's default material names one.
+- **Meshes are holders too**, because a slot's default material names one. So is a `.terenderer`, which
+  names its shaders (S15-T9, #323).
 - **The open scene is read live as well as from its file**, so a reference added since the last
-  save is listed. `/card-review` caught that the first version read only the file.
+  save is listed. `/card-review` caught that the first version read only the file. Since S15-T9 (#323)
+  the live scene is checked first and on its own, so it is listed even when its file is broken or gone.
 - **A path that is already gone counts as deleted.** A path that fails to delete is logged, and
   the other paths still go. The scene is marked unsaved only when a reference was emptied.
 

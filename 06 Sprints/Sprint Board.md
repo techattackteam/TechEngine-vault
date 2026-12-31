@@ -42,7 +42,6 @@ kanban-plugin: board
 ## Story D: Lane cards from the Backlog
 
 - [ ] **S15-T8** · Two missing editor tests · P3 · 🤖 Auto · 1h · not before S15-T7 is in Done
-- [ ] **S15-T9** · The delete warning counts every user of a file · P3 · 🤖 Auto · 1h
 
 
 ## Story E: Prepare Sprint 16
@@ -58,6 +57,7 @@ kanban-plugin: board
 ## 👀 Review / Demo
 
 - [ ] **S15-T7** · Component registration reads its own tag · P3 · 🤖 Auto · 1-2h · PR #322, branch `S15-T7/component-own-tag` · to review and merge
+- [ ] **S15-T9** · The delete warning counts every user of a file · P3 · 🤖 Auto · 1h · PR #323, branch `S15-T9/delete-warning-users` · to review and merge
 
 
 ## ✅ Done: Sprint 15
