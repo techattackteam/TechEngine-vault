@@ -226,7 +226,8 @@ carries to Sprint 16.
 
 ### Story D: Lane cards from the Backlog
 
-- [ ] **S15-T7** · Component registration reads its own tag · P3 · 🤖 Auto · 1-2h ·
+- [x] **S15-T7** · Component registration reads its own tag · P3 · 🤖 Auto · 1-2h ·
+  **done 2026-12-31**, #322 (`994b9c21`) ·
   done: `registerComponent`'s three overloads read `T::tag` and take no tag argument, as `registerEvent`
   does; a component with no tag does not compile; and every caller and test component follows. The case
   *a component type cannot be registered under conflicting tags* (`ComponentRegistryTests.cpp:220`) and the
@@ -237,7 +238,8 @@ carries to Sprint 16.
   and that `labels.options` is cleared. A case in `EditorAppTests.cpp`, on the null device, proves that
   closing the editor cancels a create that is still running. No engine code changes; if a case finds a
   bug, the lane reports it and stops. **Not before `S15-T7` is in Done**, because both edit the same test files.
-- [ ] **S15-T9** · The delete warning counts every user of a file · P3 · 🤖 Auto · 1h ·
+- [x] **S15-T9** · The delete warning counts every user of a file · P3 · 🤖 Auto · 1h ·
+  **done 2026-12-31**, #323 (`e117e382`) ·
   done: `PreviewDeleteCommand` also reads the references of a project's `.terenderer` files, and when the
   open scene's file cannot be read it still counts the live scene's references. Tests (headless): deleting
   a shader that a project's `.terenderer` names lists that file; and with an unreadable open scene file,
@@ -283,7 +285,7 @@ carries to Sprint 16.
 ## 🤖 Lanes
 
 - 🤖 Claude features: `S15-T2` (P1, waits for `S15-T1`) and `S15-T10` (P3, waits for `S15-T2`).
-- 🤖 Auto cards: `S15-T7` (free now), `S15-T8` (waits for `S15-T7`), `S15-T9` (free now) and `S15-P1` (report-only).
+- 🤖 Auto cards: `S15-T7` and `S15-T9` (done Dec 31), `S15-T8` (free now) and `S15-P1` (report-only).
 - Standing prep: `S15-D4` (Tue Jan 12), then `S15-P1` on the next weekday fire.
 - PR load: 5 PRs over two weeks, under the limit of about 5 a week. Review cost: about 2 hours.
 - **Lane status:** enabled, with no paste owed ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*).

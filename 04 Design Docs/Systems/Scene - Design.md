@@ -325,7 +325,7 @@ tag does not compile (the `ComponentType` concept). S8-T3 (#127) added the disk 
 Each registered component supplies its stable tag, stable ID, local dense ID, storage
 factory, disk eligibility and replication eligibility. Serializable types bind adapters
 to the existing archives/visit mechanism; no separate list of built-in serializers is added.
-Reject conflicting tags/type bindings and dense-ID exhaustion before publishing a record.
+Reject duplicate tags and dense-ID exhaustion before publishing a record.
 
 Dense IDs may differ with registration order; stable IDs must not. Archetype signatures
 contain sorted, unique dense IDs. Lookup checks full signature equality even when hashes
