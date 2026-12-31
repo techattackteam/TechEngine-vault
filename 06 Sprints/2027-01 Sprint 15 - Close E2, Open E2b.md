@@ -65,7 +65,8 @@ Drafted by `S14-D3` and checked by `S14-P1`, both on Dec 29 ([[2026-12 Sprint 14
   2 refused, and the focus target and distance for an off-centre mesh and for a parent with no mesh.
   Shows itself: the focus on Sponza's root. **Not before `S15-T1` is in Done**, because both may change
   `MeshImporter.cpp`. *From the Backlog.*
-- [ ] **S15-T3** · Measure Bistro · P1 · 🟠 Moderate · 2-3h ·
+- [x] **S15-T3** · Measure Bistro · P1 · 🟠 Moderate · 2-3h ·
+  **done 2026-12-31**, vault, no PR; closed on Bistro alone, without Sponza or the glass check (Miguel) ·
   done: Bistro is imported into a local project that is not committed, and [[Content Pipeline - Brief]]
   § *Numbers* holds its import time and its runtime load time, from an optimized build. The frame rate at
   1080p on the target PC, with MSAA 4×, is recorded with the *View* and *Final* GPU zones, for Bistro and
@@ -162,34 +163,43 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
   opaque, mirrored, double-sided and cut-out draws. Shows itself: its GPU zone, and the *Depth pre-pass*
   switch in the *Renderer* panel's *Debug* section, for the scene view only. Waits on nothing. Added at
   review (Miguel, Dec 30): the *Depth* scene view mode.
+- **`S15-T15`, *Copy the selection over a grid*, was dropped on Dec 30** (Miguel, at its `/card-start`): an
+  editor command is too much work for two stress scenes. `S15-T16` and `S15-T19` each spawn their own
+  objects with code that is not merged ([[Renderer - Design]] § *The stress scenes*).
+- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
+  done: by § *The stress scenes*, Bistro (or Sponza, if its import is late) with hundreds of local lights,
+  spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before", by § *The stress scenes:
+  measuring*: its frame rate, GPU zones and render thread time, with and without the depth pre-pass. It is
+  measured with the lights still. A local System that is not merged moves them up and down, to look at the
+  frame and later to check `S15-T11`. `S15-T11` measures the "after". After `S15-T3` and
+  `S15-T17`, and after `S15-T16` for the runtime's pre-pass switch.
 - [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many lights: tiles and depth bins*, each view fills a mask per 32-pixel tile in compute and
   a mask per depth bin on the CPU, and the forward pass shades only the lights set in both. Tests
   (headless): a light's first and last bin, a light behind the camera or past the far plane, and the
   spot light's sphere on both sides of 45°. A `[gpu]` case proves that culling changes no pixel. Shows
-  itself: a GPU zone, and the *View* zone before and after with hundreds of lights. After `S15-T6` and
-  `S15-T20`.
+  itself: a GPU zone, and the runtime's *Window* zone before and after in `S15-T19`'s scene, which
+  is measured again and compared with `S15-T14`'s run; [[Renderer - Design]] records the "after". A result under
+  60 fps is recorded with its largest cost, and decides whether occlusion culling comes forward. With
+  `S15-T19`'s local System moving the lights, none pops or flickers. After `S15-T6`, `S15-T20`,
+  `S15-T14` and `S15-T19`.
 - [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
   done: by § *Many lights: the light views*, *Tile lights*, *Depth bin lights* and *Shaded lights* are
   scene view modes in the *Renderer* panel's *Debug* section, with the tiles' edges, the bins' bands and
   the ramp's numbers. A `[gpu]` case checks each mode's colour for a known light count. Shows itself: the
   modes. After `S15-T11`.
-- [ ] **S15-T15** · Copy the selection over a grid · P1 · 🟠 Moderate · 2-3h ·
-  done: an editor command copies the selected entities and their children over a grid, with a count and a
-  spacing per axis, as one undo step. Tests (headless): the count, the positions, a child kept under its
-  copy, and undo. Shows itself: the copies. Waits on nothing.
-- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
-  done: by § *The stress scenes*, Bistro (or Sponza, if its import is late) with hundreds of local lights
-  runs in an exported runtime, and [[Renderer - Design]] records its frame rate, GPU zones and render thread
-  time at 1080p with MSAA 4×, with and without the depth pre-pass. A result under 60 fps is recorded with
-  its largest cost, and decides whether occlusion culling comes forward. After `S15-T3`, `S15-T11`,
-  `S15-T15` and `S15-T17`.
 
 ### Story C3: Many objects
 
 From [[Renderer - Design]]'s *Many objects* and *The stress scenes* sections. What does not fit
 carries to Sprint 16.
 
+- [ ] **S15-T16** · Build and measure the object field · P1 · 🟠 Moderate · 1-2h ·
+  done: by § *The stress scenes*, a grid of hundreds of thousands of cubes and spheres, lit only by the sun
+  and spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before" for both of its cameras, by
+  § *The stress scenes: measuring*: its frame rate, GPU zones and render thread time, with and without the
+  depth pre-pass. The runtime gets a way to turn the pre-pass off, which `/card-start` settles. `S15-T14`
+  measures the "after". After `S15-T3` (its 1080p window, a local edit) and `S15-T17`.
 - [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many objects: interpolation* and the grouping rows of § *Many objects: grouping and
   culling*, draws are grouped only when a packet arrives or a mesh or material copy changes, and one
@@ -198,23 +208,21 @@ carries to Sprint 16.
   Tests (headless): the matching, for reordered, new, vanished and reused entities. A `[gpu]` case covers
   a half turn (R17), a sheared mesh and both ends of the blend. Shows itself: a GPU zone and the render
   thread's frame time. It adds the first compute shader to the settings and builds its program. After
-  `S15-T6` and `S15-T20`.
+  `S15-T6`, `S15-T20` and `S15-T16`.
 - [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h ·
   done: by § *Many objects: grouping and culling*, `GpuMeshSlot` carries its box, each view's compute pass
   writes its visible instances and counts, and blended draws keep the CPU's. `[gpu]` cases: an instance
   outside the view is not drawn, one across its edge is, and two views in one frame each draw their own.
-  Shows itself: a GPU zone, and the submitted and visible counts in the stats. After `S15-T13` and `S15-T2`.
+  Shows itself: a GPU zone, and the submitted and visible counts in the stats. Both
+  stress scenes are measured again, by § *The stress scenes: measuring*, and [[Renderer - Design]] records
+  them: the field's "after", and Bistro's "before" for `S15-T11`. A result under 60 fps is recorded with its
+  largest cost. After `S15-T13`, `S15-T2`, `S15-T16` and `S15-T19`.
 - [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h ·
   done: by § *Many objects: seeing the culling*, *Scene view culling* in the *Renderer* panel's *Debug*
   section picks *Scene camera* (the default), *Game camera* or *Off*, and *Game camera* also draws the
   frustum it culls with. `[gpu]` cases: with *Game camera*, an object in the scene view but outside the
   main camera is not drawn, and with *Off* it is; with no main camera, the scene camera culls. Shows itself:
   the choice. After `S15-T14`.
-- [ ] **S15-T16** · Build and measure the room · P1 · 🟠 Moderate · 1-2h ·
-  done: by § *The stress scenes*, the room of cubes and spheres runs in an exported runtime, and
-  [[Renderer - Design]] records its frame rate, GPU zones and render thread time at 1080p with MSAA 4×,
-  with and without the depth pre-pass. A result under 60 fps is recorded with its largest cost. After
-  `S15-T14`, `S15-T15` and `S15-T17`.
 
 ### Story D: Lane cards from the Backlog
 
@@ -261,10 +269,11 @@ carries to Sprint 16.
 
 - **E2:** `S15-T1` → `S15-T2` → `S15-T3` → `S15-T4` → `S15-T5`.
 - **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Stories C2 and C3. `S15-D1` → `S15-D3`.
-- **`S15-T13` is the first compute card** (Miguel wants the shrinking fixed soon, Dec 29), so `S15-T6` and
-  `S15-T20` come early too.
-- **Story C2:** `S15-T20`, `S15-T17` and `S15-T15` are free now. `S15-T11` → `S15-T12`, then `S15-T19`.
-- **Story C3:** `S15-T13` → `S15-T14` → `S15-T18` and `S15-T16`. What carries to Sprint 16 comes from the end of
+- **The "before" is measured first** (Miguel, Dec 30): `S15-T3` → `S15-T16` → `S15-T19`, and only then the
+  culling and the light tiles. `S15-T14` measures both scenes again, and `S15-T11` measures Bistro.
+- **`S15-T13` is still the first compute card** (Miguel wants the shrinking fixed soon, Dec 29).
+- **Story C2:** `S15-T19` → `S15-T11` → `S15-T12`, after Story C3's `S15-T14`.
+- **Story C3:** `S15-T16` → `S15-T13` → `S15-T14` → `S15-T18`. What carries to Sprint 16 comes from the end of
   this story first.
 - **`S15-T2` is a lane card on E2's path.** If its PR is not merged by **Mon Jan 4**, `S15-T3` starts
   without it, and Bistro is imported again later.
@@ -283,8 +292,8 @@ carries to Sprint 16.
 
 - [ ] E2's demo is recorded: an exported runtime plays a camera path through Sponza and one through Bistro,
       and the [[Roadmap]] marks E2 done (`S15-T1` to `S15-T5`).
-- [ ] [[Content Pipeline - Brief]] § *Numbers* has Bistro's import and load times, and its frame rate at
-      1080p is recorded (`S15-T3`).
+- [x] [[Content Pipeline - Brief]] § *Numbers* has Bistro's import and load times, and its frame rate at
+      1080p is recorded (`S15-T3`). Measured on Dec 30: 596 fps, in [[Renderer - Brief]] § *Numbers*.
 - [x] [[Renderer - Design]] decides E2b's light culling, instance culling, pre-pass and compute shader assets, and Story
       C2's and C3's cards are cut (`S15-D1`, `S15-D2`). Dec 29, vault `1bbe324` and
       `d8eee0c`.

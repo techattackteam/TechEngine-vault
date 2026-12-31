@@ -11,7 +11,6 @@ kanban-plugin: board
 
 ## Story A: Close E2
 
-- [ ] **S15-T3** · Measure Bistro · P1 · 🟠 Moderate · 2-3h · after S15-T2
 - [ ] **S15-T4** · Choose the default curve · P1 · 🟡 Light · 1h · after S15-T3
 - [ ] **S15-T5** · Record E2's internal demo · P1 · 🟡 Light · 1-2h · after S15-T1 to S15-T4
 
@@ -27,18 +26,17 @@ kanban-plugin: board
 
 ## Story C2: Many lights
 
-- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h · after S15-T6 and S15-T20
+- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h · after S15-T3, S15-T16 and S15-T17
+- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h · after S15-T6, S15-T20, S15-T14 and S15-T19
 - [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h · after S15-T11
-- [ ] **S15-T15** · Copy the selection over a grid · P1 · 🟠 Moderate · 2-3h
-- [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h · after S15-T3, S15-T11, S15-T15 and S15-T17
 
 
 ## Story C3: Many objects
 
-- [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h · after S15-T6 and S15-T20
-- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h · after S15-T13 and S15-T2
+- [ ] **S15-T16** · Build and measure the object field · P1 · 🟠 Moderate · 1-2h · after S15-T3 and S15-T17
+- [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h · after S15-T6, S15-T20 and S15-T16
+- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h · after S15-T13, S15-T2, S15-T16 and S15-T19
 - [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h · after S15-T14
-- [ ] **S15-T16** · Build and measure the room · P1 · 🟠 Moderate · 1-2h · after S15-T14, S15-T15 and S15-T17
 
 
 ## Story D: Lane cards from the Backlog
@@ -64,6 +62,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 15
 
+- [x] **S15-T3** · Measure Bistro · vault, no PR · 2026-12-31 · Bistro holds 596 fps at 1080p with MSAA 4× on an RTX 3080 held to 70% power, so nothing goes to `S15-T19` ([[Renderer - Brief]] § *Numbers*; import, load and texture memory are in [[Content Pipeline - Brief]] § *Numbers*). Miguel closed it on Bistro alone: Sponza was not measured, and nobody checked whether glass draws in the wrong order. The card's *View* zone had no referent, because the runtime names its forward pass *Window*. The scene has a sun but no sky, so the sky's cost is not in the numbers. The first glTF copy came in white and fully metal, because it names its textures and materials through two extensions that import does not read, so a repaired copy was measured; what import misses is in the [[Backlog]] § *editor & tooling*. The 1080p window and the first-frame log line are local edits that are never merged, and `S15-T16` and `S15-T19` need them too. Seen: Bistro in the editor, with distant surfaces that flicker and white lines on thin edges (both in the [[Backlog]]). Retro: the PC restarted three times on Dec 30 with a GPU driver error (0x116), cause not known. Unblocks `S15-T4` and, with `S15-T17`, `S15-T16`; Story A stays open.
 - [x] **S15-T17** · The depth pre-pass · #320 (`78613815`) · 2026-12-30 · The design note said that the opaque forward pipelines stop writing depth, but with the *Depth pre-pass* switch off they still have to, so there is a third pipeline set for the forward pass after a pre-pass ([[Renderer - Design]] § *The depth pre-pass*). The card's headless case, a clear after a pipeline that writes no colour, could not catch the bug it was for, because the null device has no colour mask; a `[gpu]` case covers it. Claude's scaffold advice gave the pre-pass its own draw loop, and Miguel turned it down for one loop that both passes share, `drawBatches`. The *Depth* view mode joined the card at review, at his request. On Sponza, with few lights, the pre-pass costs more than it saves, about 50 µs by a rough reading; `S15-T19` decides with hundreds of lights. Seen: Sponza looks the same with the switch on and off, the GPU zone shows in Tracy, and Nsight shows the scene in the depth buffer. For the *Depth* view: not recorded. The PR has no review conversation, because the review ran in the session. Its part of `S15-T16` and `S15-T19` is done, and both wait for other cards; Story C2 stays open.
 - [x] **S15-T10** · Reorder root entities in the hierarchy · #319 (`6df1d936`) · 2026-12-30 · Built by the lane, and merged with both *Decisions I took* unchanged; the PR has no comment on them. One of them reaches past the roots: an entity that a move leaves in place gets no undo record under a parent either, where it used to leave one and mark the scene as edited. The other refuses a drag of the last root onto the empty space, because it changes nothing. The card went against a *Decided* row, which let several entities drop at the root only while one of them was a child; they now all move together, and the row is corrected ([[Editor - Design]] § *The hierarchy panel*). Seen: not seen when the PR opened, and nothing recorded since. A test drags rows in the real panel, but it checks the order and not the drop line. This entry is built from the card, the PR and the diff only, because the PR has no review conversation. Unblocks nothing; Story D stays open.
 - [x] **S15-T2** · Mesh bounds, and `F` frames the real size · #318 (`709ce1d1`) · 2026-12-30 · Built by the lane, and merged with all six *Decisions I took* unchanged; the PR has no comment on them. Three calls went past the card. A mesh whose box does not fit its slot is refused at load, so a forgotten `updateSlotBounds` fails there instead of culling the mesh later ([[Content Pipeline - Design]] § *Mesh bounds as built*). Zoom and pan also measure their distance to the center of the bounds, because the pivot can be far from what `F` just framed. An entity with no mesh under it is framed from 1.5 m, not 2.5 m. Not tested: a source mesh with an infinite or NaN vertex, which can now import and then fail to load. Seen: not recorded; the PR says that nobody had looked at the focus in a window. This entry is built from the card, the PR and the diff only, because the PR has no review conversation. Unblocks `S15-T3`, `S15-T10` and, with `S15-T13`, `S15-T14`; Story A stays open.

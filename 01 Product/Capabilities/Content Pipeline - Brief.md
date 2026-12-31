@@ -49,8 +49,17 @@ path); the demo for packaging (T5). Skeletons and animation come with C1, for G3
 
 | Budget | Value |
 |---|---|
-| Import time (Bistro, in the editor) | No number yet: measured first. |
-| Runtime load time (a Bistro scene, launch to first frame) | No number yet: measured first. |
+| Import time (Bistro, in the editor) | No budget yet. Measured: at least 9 min 26 s. |
+| Runtime load time (a Bistro scene, launch to first frame) | No budget yet. Measured: 2.8 s, with the pack already in Windows' file cache. |
+
+Measured by `S15-T3` on Dec 30, 2026, on Miguel's PC, with a glTF Bistro (448 textures, 551 meshes, 254 materials):
+
+- **Import.** The time is read from the output files' timestamps, so it leaves out reading the source. Encoding
+  the textures took nearly all of it, and writing the materials and meshes took about 3 s.
+- **Load.** Two runs of a Release export gave 2.77 s and 2.85 s, for a 2.8 GB client pack. The first load after
+  a restart is not measured.
+- **Textures** take about 2.6 GB of GPU memory, by the size of their files. [[Known Issues]]' D17 is not reached,
+  because this copy has no occlusion, roughness or metallic images.
 
 ## What developers will expect
 
@@ -79,10 +88,9 @@ From memory, not checked against current docs:
 
 ## Open questions
 
-- **A GPU memory budget for Bistro's textures**, against the 6 to 8 GB target. It blocks nothing
-  in S10-D9, but E2b's stress scene shares that memory.
-- **When import and load times get their numbers.** "Measured first" needs a moment to set
-  them, such as the first Bistro import.
+- **A GPU memory budget for Bistro's textures**, against the 6 to 8 GB target. They take about 2.6 GB
+  (§ *Numbers*). It blocks nothing in S10-D9, but E2b's stress scene shares that memory.
+- **Which budgets the import and load times get.** Both are measured since `S15-T3` (§ *Numbers*).
 
 ## Decided
 

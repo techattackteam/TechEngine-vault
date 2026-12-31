@@ -78,7 +78,7 @@ the render thread that draws packets through a small device.
 | The depth pre-pass | In E2b. Before the forward pass, the opaque draws write depth alone, so an opaque pixel is lit only for its nearest surface. Cut-outs and blended draws skip it (ADR-029 §4). | Miguel, Dec 29 (S15-D1), over S15-D1's proposal to leave it to E3; ADR-028 §5, amended 2026-12-29; § *The depth pre-pass* |
 | Instance culling | On the GPU, per view, by the frustum. Draws are grouped once per packet instead of once per frame, and a compute pass writes each view's visible instances. The scene view can cull with the game camera instead of its own, to show from outside what the game view drops. | Miguel, Dec 29 (S15-D1); ADR-028 §5, amended 2026-12-29; § *Many objects: grouping and culling*, § *Many objects: seeing the culling* |
 | Interpolating instances | On the GPU, in compute, once per frame. The rotation is slerped, and the position and what is left of the matrix are lerped. It fixes today's column lerp, which shrinks whatever turns. | Miguel, Dec 29 (S15-D1), with no separate CPU fix before it; § *Many objects: interpolation* |
-| The stress scenes | Two: a room of small cubes and spheres for the object count, and Bistro or Sponza with hundreds of lights for the engine as a whole. | Miguel, Dec 29 (S15-D1); § *The stress scenes* |
+| The stress scenes | Two: a field of small cubes and spheres, lit only by the sun, for the object count, and Bistro or Sponza with hundreds of lights for the lights and the engine as a whole. Both are measured before the culling and the light tiles are built, and again after. | Miguel, Dec 29 (S15-D1), and Dec 30 for the field without lights and the "before"; § *The stress scenes*, § *The stress scenes: measuring* |
 | Compute from E2 | The device dispatches compute and binds storage buffers. A pass that writes in compute issues GL's coarse memory barrier through the device; per-resource barriers stay out. | ADR-028 §5 §6 |
 | Shared geometry buffers | Static meshes share one set: a position buffer, an attribute buffer and a 32-bit index buffer. A new vertex layout gets its own set. A mesh never moves once placed. | ADR-028 §5; § *Geometry buffers* |
 | Geometry blocks and their fit | A block holds 1M vertices and 4M indices. A mesh that cannot fit an empty block gets a block sized exactly to it. Free ranges are taken best-fit, the lowest offset on a tie, and a freed range merges with each free range it touches. | Miguel, 2026-11-19 (S11-T7); § *Geometry buffers: placing a mesh* |
@@ -1077,14 +1077,14 @@ flowchart LR
 
 ### The depth pre-pass: cost and limits
 
-- **It draws the opaque triangles twice.** That may cost more than it saves in the room of small meshes,
+- **It draws the opaque triangles twice.** That may cost more than it saves in the field of small meshes,
   where vertices are the load. So the *Renderer* panel's *Debug* section has a *Depth pre-pass*
   switch for the scene view, on by default, and both stress scenes are measured both ways.
 - **The runtime has no switch.** Its pre-pass is always on, and the stress scenes are measured there
-  (§ *The stress scenes*), so `S15-T16` and `S15-T19` still need a way to turn it off.
+  (§ *The stress scenes*), so `S15-T16` adds a way to turn it off.
 - **On Sponza it does not pay yet.** Read from single Tracy frames on Dec 30, so rough: *View* took
   about 193 µs without it, and with it the pre-pass took 83 µs and *View* about 159 µs. The scene has
-  few lights; `S15-T19` measures it with hundreds.
+  few lights; `S15-T19` and `S15-T11` measure it with hundreds.
 - **At exactly equal depth the surface drawn last wins** after a pre-pass, and the one drawn first
   without it. It can only show where two opaque surfaces coincide.
 - **Cut-outs gain only from the opaque depth in front of them.** Under MSAA their coverage comes from
@@ -1124,8 +1124,8 @@ flowchart LR
   view's, as with today's uniforms.
 - **It shows itself:** a GPU zone, and the stats show the submitted and the visible instances. The
   visible count is read back only once its frame has finished, so it never stalls.
-- **Not in it:** occlusion culling. A room of small objects and Bistro's streets would both gain from
-  it, and it needs a depth pyramid. It waits for the final measurement.
+- **Not in it:** occlusion culling. The field of small objects and Bistro's streets would both gain
+  from it, and it needs a depth pyramid. It waits for `S15-T11`'s measurement, the last one.
 
 ### Many objects: why not on the CPU
 
@@ -1192,23 +1192,57 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
 
 | Scene | What it proves | What is in it |
 |---|---|---|
-| The room | Hundreds of thousands of objects | A closed room of small cubes and spheres with hundreds of coloured point lights, as v1's showcase had (Miguel, Dec 29) |
+| The object field | Hundreds of thousands of objects | A grid of small cubes and spheres, lit only by the sun, with no walls and no local lights (Miguel, Dec 30) |
 | Bistro or Sponza | The engine as a whole, on real content | The full model at night, with hundreds of point and spot lights, the sun low and the sky |
 
+- **Why the field has no lights.** Every lit pixel loops over every light until `S15-T11`, so hundreds of
+  lights would hide what the object culling saves. No scene then tests both counts at once. It replaces
+  Dec 29's closed room with coloured lights, as v1's showcase had.
 - **Why small meshes.** Sponza's median mesh has 556 triangles, so 300,000 visible copies are 167 million
   triangles a frame, and the lightest mesh of MetalRoughSpheres has 61,440. Mesh LOD is R7's. A cube
   has 12 triangles, and the sphere should stay under about 100.
 - **The copies are real entities,** so the scene also measures the ECS, the extraction and the packet.
-- **One card each:** `S15-T16` builds and measures the room, and `S15-T19` Bistro or Sponza.
-- **How they are made:** an editor command copies the selection over a grid, with a count and a spacing
-  per axis, as one undo step. It copies any entity, so it also places the lights.
+- **One card each:** `S15-T16` builds the field, and `S15-T19` Bistro or Sponza.
+- **How they are made:** throwaway code in the runtime spawns the objects and the lights in a loop, right
+  after the startup scene loads. An editor command that copies a selection over a grid was dropped, because
+  it is too much work for two scenes (Miguel, Dec 30).
+- **The spawn is not merged, but it is kept until E2b is measured,** on a local branch with fixed counts and
+  positions, because every later run repeats the first (§ *The stress scenes: measuring*).
+- **The field's scene holds one cube and one sphere,** and the spawn copies their `MeshRenderer`. The export
+  then packs both meshes, and the copies share their handles.
 - **The cube and the sphere are imported files** until the built-in primitive meshes exist ([[Capability Map]]
   § *Editor*, *E2b, alongside*).
-- **Measure in the exported runtime, not in the editor.** The editor's snapshot copies a hierarchy row
-  for every entity, so its cost at 300,000 would hide the renderer's.
+- **Bistro** is imported on Miguel's PC, from a repaired glTF copy (`S15-T3`, Dec 30). It is not committed.
+- **The same local branch holds the 1080p window and the line that logs the first frame's time** (`S15-T3`),
+  because both scenes are measured with them.
+
+### The stress scenes: measuring
+
+Decided on Dec 30 (Miguel). Nothing is measured yet.
+
+| Scene | Before | After `S15-T14`: grouping and instance culling | After `S15-T11`: light tiles and depth bins |
+|---|---|---|---|
+| The object field | `S15-T16` | Measured | Not measured: it has no local lights |
+| Bistro or Sponza | `S15-T19` | Measured, and it is `S15-T11`'s "before" | Measured |
+
+- **Why Bistro is measured three times.** `S15-T14` lands between its first and its last run, so without the
+  middle one the culling's gain would count as the light tiles'.
+- **What is recorded:** the frame rate, the GPU zones and the render thread's time, at 1080p with MSAA 4×,
+  with and without the depth pre-pass.
+- **Every later run repeats the first:** the same scene, instance and light counts, cameras and build. If
+  the "before" is too slow to use, the count goes down for both.
+- **The field has two fixed cameras.** From outside, looking at all of it, frustum culling should save
+  almost nothing. From the middle it should save a lot.
+- **The build is an exported runtime from the `windows-profile` preset,** in an optimized configuration,
+  because the GPU zones need Tracy. The editor's snapshot copies a hierarchy row for every entity, so its
+  cost at 300,000 would hide the renderer's.
+- **Bistro's lights are still while it is measured,** so every run draws the same frame. Moving them would
+  add little cost, because the light list, the tiles and the bins are filled again every frame anyway.
+- **A local System moves the lights up and down,** each with its own phase, to look at the frame. It also
+  tests `S15-T11`: a light missing from a tile or a bin pops or flickers as it crosses an edge. It is not
+  merged, because it would move the lights of every exported game. Scripts do this job from E11.
 - **The target PC has a 6 to 8 GB GPU,** and Miguel's is an RTX 3080, so 60 fps there does not prove the
-  budget. The measurement records the GPU times, not only the frame rate.
-- **Bistro** needs `S15-T3`'s import. If that is late, Sponza takes its place.
+  budget. That is why the GPU times are recorded too.
 
 ### Anti-aliasing
 

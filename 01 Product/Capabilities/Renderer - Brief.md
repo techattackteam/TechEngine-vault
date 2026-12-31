@@ -22,8 +22,8 @@ materials and shading models, and the renderer's design note.
 2. He selects a material, changes its roughness and base color in the inspector, and the scene
    view shows the change at once.
 3. He places hundreds of local lights across Bistro at night, beside the sun and the sky image,
-   and it holds 60 fps at 1080p on the target PC. A stress scene fills a room with hundreds
-   of thousands of small cubes and spheres, and it holds 60 fps too.
+   and it holds 60 fps at 1080p on the target PC. A stress scene shows a field of
+   hundreds of thousands of small cubes and spheres under the sun, and it holds 60 fps too.
 4. He exports and starts the runtime: the same image, with correct brightness and smooth edges.
 5. Alongside E11, he writes a surface shader in code for a scrolling conveyor belt, and a Script
    sets the belt's speed. The engine lights it like everything else, and it still works after E3
@@ -58,6 +58,18 @@ materials and shading models, and the renderer's design note.
 | Local lights | Hundreds on screen at once, inside that frame rate. |
 | Objects | Hundreds of thousands on screen at once, inside that frame rate. A million moving cubes at 60 fps is the Should. |
 | Material edits | Shown in the scene view at once, with no recompile or reload. |
+
+Measured by `S15-T3` on Dec 30, 2026, at 1080p with MSAA 4×, in a `windows-profile` export with no vsync, on an
+RTX 3080 held to 70% of its power (224 of 320 W). GPU times are the mean of 28,283 frames, 47 s of one camera on the
+street:
+
+| Scene | Frame rate | *Depth pre-pass* | *Window* | *Final* | Render thread, before present |
+|---|---|---|---|---|---|
+| Bistro: 2,908 meshes, 4.2 million triangles, one sun, no sky | 596 fps | 0.42 ms | 1.11 ms | 0.06 ms | 0.52 ms |
+
+In the runtime the forward pass's zone is *Window*; *View* is the editor's views. The RTX 3080 is faster than
+the target PC, so this does not prove the budget there. Sponza was
+not measured (Miguel, Dec 31).
 
 ## What developers will expect
 
@@ -120,7 +132,7 @@ ambient occlusion questions were settled on 2026-12-18 (§ *Decided*).
 | Developers before the demo | Only Miguel. | 2026-10-30 |
 | Objects on screen | Hundreds of thousands. Instanced rendering with multi-draw indirect, as v1 did, is a must from the beginning; the technique goes to the ADR as Miguel's starting point. | 2026-10-30 |
 | The million cubes | "In the v1 I did a million cubes going up and down on a grid that did 20 fps. It would be nice to try and have this test at 60 fps." Recorded as a Should. Miguel added: "this would be a good end to end test of the new task graph with the ECS implementation and renderer" ([[Backlog]] → cross-cutting). | 2026-10-30 |
-| How E2b's demo shows the count | Two stress scenes. A room of small cubes and spheres with hundreds of lights, like v1's showcase, shows the object count. Bistro or Sponza with hundreds of lights tests the engine as a whole. This replaces the 2026-10-30 answer, copies of the reference models, because their meshes are too heavy to copy that often before mesh LOD ([[Renderer - Design]] § *The stress scenes*). | 2026-12-29, S15-D1 |
+| How E2b's demo shows the count | Two stress scenes. A field of small cubes and spheres, lit only by the sun, shows the object count. Bistro or Sponza with hundreds of lights tests the lights and the engine as a whole. The field had been a room with hundreds of lights, like v1's showcase; they went on 2026-12-30, because they would hide what the object culling saves. This replaces the 2026-10-30 answer, copies of the reference models, because their meshes are too heavy to copy that often before mesh LOD ([[Renderer - Design]] § *The stress scenes*). | 2026-12-29, S15-D1; the field on 2026-12-30 |
 | The renderer's bar | P1's one exception: stand out among indie engines (Godot 4, Flax, Bevy, Stride), without competing with Unreal or Unity. Mesh LOD joins R7; particles stay out until Phase 2 is mapped. | 2026-10-31, `/product-review` |
 | E2's scene | Reference scenes are allowed until E5; from E5 on, every showcase is shaped like TechAttack ([[Reference Game]]). | 2026-10-31, `/product-review` |
 | The three extras leave E2 | Clear coat, sheen and transmission are postponed: "I feel for now we can post pone that part." E2 ships lit and unlit. This replaces the 2026-10-30 row *E2's shading models*. Transmission also needs the scene behind the surface, which E2's frame does not draw. No goal is set for them yet; [[ADR-029 - Materials, surfaces and lobes]] §3 says how a layer is added later. | 2026-11-09, S10-D7 |

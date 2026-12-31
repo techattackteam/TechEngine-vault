@@ -478,6 +478,21 @@ groups are kept, because they show where future work will land.
   which turns off early depth rejection for its pixels. A slope-scaled bias on the pipeline,
   as `glPolygonOffset` gives, would replace it. Found at S12-T6 (#252, Dec 3). **Trigger:** the
   first shadow pass (E3), which needs a bias anyway, or the grid flickering against a floor.
+- #prio/medium · **White lines on thin edges, because nothing blocks the light**: the sun and the sky light surfaces
+  that a building should hide, so thin edges on a dark wall shine. Turning MSAA off does not remove them. In an
+  offline test on Bistro's geometry (Dec 30, `S15-T3`), traced sun shadows removed about 80% of the lines that the
+  sun makes, and one local reflection probe cut the sky's by over 90%. Shadows are E3's. A reflection probe is not on the
+  [[Capability Map]], so it needs `/triage`. **Trigger:** the next `/product-review`, or E3's shadow design.
+- #prio/medium · **Distant surfaces flicker, because depth is not reversed**: the projection is
+  `glm::perspective` with GL's -1 to 1 range (`engine/core/src/components/Camera.cpp:19`). With a near
+  plane of 0.1 m, a 32-bit float depth buffer can only tell apart surfaces about 1.5 mm from each other
+  at 50 m, and about 6 mm at 100 m (calculated). Reversed-Z would bring both down to a few thousandths
+  of a millimetre. Bistro shows it (`S15-T3`, Dec 30): in a sample of its opaque surfaces, about 3% of
+  the area has a parallel surface less than 1 mm away. [[Renderer - Design]] § *Decided*, *The camera's
+  axes and depth*, makes reversed-Z wait for a float depth target, and the views have had one
+  (`Depth32F`) since then. It touches the projection, the clip range, the depth clears and tests, and
+  the editor grid's `gl_FragDepth`. It does not help surfaces in exactly the same place. **Trigger:**
+  `S15-T5`, whose recording of Bistro would show the flicker.
 - #prio/low · **No test can make the render thread fail**: `Client` has no way to fail on
   purpose, so `ClientApp`'s failure handling has no test. That covers the stop it requests from
   the render thread, the stop in `mainThreadUpdate()` when `failed()` is set, and the throw in
@@ -726,8 +741,44 @@ groups are kept, because they show where future work will land.
   #203 (Nov 14):** Story H added glTF, `.glb` and OBJ/MTL fixtures, and still no FBX one.
   **More to cover since #315 (Dec 29):** the upload no longer negates `w`, so an FBX's own tangents
   draw the other way than before. That should be right for a normal map whose green points up, but
-  nothing has shown it. If `S15-T3` imports Bistro from an FBX, its *Normals* view is the first check.
+  nothing has shown it. `S15-T3` measured a glTF Bistro, so the next FBX import is the first check.
   Not picked for Sprint 15 (Dec 29).
+- #prio/low · **The import's progress bar stops in its third quarter on a large model**: the four steps get equal
+  shares, but on Bistro *Encoding* took nearly all of the 9 min 26 s ([[Content Pipeline - Design]] § *A
+  create's progress*). Found on Dec 30 (`S15-T3`). **Trigger:** the next card on the import's progress.
+- #prio/medium · **Old glTF specular-glossiness materials import wrong**: a file that uses
+  `KHR_materials_pbrSpecularGlossiness` gets its diffuse texture, but its diffuse factor, specular and
+  glossiness are ignored (`apps/editor/src/assets/import/MaterialImporter.cpp:141`, `:150-151`). assimp
+  fills in glTF's defaults of 1 for both factors, so every such surface comes out fully rough and fully
+  metal, with no warning. Khronos archived the extension in 2021, but older scenes still use it: 234 of the
+  254 materials in NVIDIA's RTXDI copy of Bistro do. Import could convert them to metallic-roughness.
+  Found on Dec 30 (`S15-T3`). **Trigger:** the next scene that uses the extension, or the next card on `MaterialImporter`.
+- #prio/medium · **glTF textures named by `MSFT_texture_dds` are not found**: such a texture names a `.dds`
+  image through the extension and a `.png` as the fallback. assimp gives import only the fallback, so a
+  file that ships only its `.dds` images imports with no textures and one warning for each. The importer
+  already decodes the DDS itself. Bistro came in all white this way on Dec 30 (`S15-T3`). **Trigger:** the
+  next scene that uses the extension, or the entry above.
+- #prio/low · **An FBX's transparency and specular textures are dropped**: cut-out and blended come only from
+  glTF's alpha mode (`MaterialImporter.cpp:168`), and no FBX specular or opacity texture is read. So an
+  FBX's leaves and glass import as opaque, and an occlusion, roughness and metal image stored in its
+  specular slot is lost, with no warning. NVIDIA's Sun Temple packs it that way (its `README.txt`:
+  occlusion in red, roughness in green, metalness in blue), with opacity in the base color's alpha. Found on
+  Dec 30 (`S15-T3`), from the source, not reproduced. **Trigger:** the first FBX a scene needs, such as Sun
+  Temple, which Miguel downloaded on Dec 30.
+- #prio/low · **A file's material rules cannot be changed at import**: an FBX does not say what its textures
+  mean, so any fixed rule is wrong for some files. Unity lets a script replace the rules, and Unreal a
+  pipeline. A choice in the create dialog, such as "the specular texture holds occlusion, roughness and
+  metal", might be enough here. It is not on the [[Capability Map]], so it needs `/triage` before any
+  design. Asked by Miguel on Dec 30. **Trigger:** the entry above is picked.
+- #prio/low · **Lights stored in a source file import as empty entities**: assimp reads them from FBX and glTF
+  (`aiScene::mLights`), but import never looks, so NVIDIA's Sun Temple places 12 point lights and a sun with
+  no light component. Type, position, color and cone can be trusted. Brightness can in glTF, which stores
+  candela and lux, but not in FBX, which has no unit: Sun Temple stores 5000 for its sun and for every fire.
+  `ModelNode` (`engine/core/include/TechEngine/core/model/Model.hpp`) has no place for a light, so
+  `.temodel` needs a new version, and a placed sun must start cleared when the scene has one. Until then,
+  adding the component to all the selected entities works. [[Content Pipeline - Brief]] § *Decided* leaves a
+  file's cameras and lights for later (Oct 31), and Miguel kept that on Dec 30, so it needs `/triage` before
+  any design. **Trigger:** a glTF scene whose lights are wanted, or the next `.temodel` version.
 - #prio/medium · **A showcase that shows Sponza must credit it**: S10-T16 (#196) added
   `Sponza.gltf`, `Sponza.bin` and its import to `projects/dev/assets/client`, about 14.5 MB, by
   Miguel's choice. Since S11-T1 (#220) the sample's `LICENSE.md` and `README.md` sit beside it in
@@ -891,7 +942,7 @@ groups are kept, because they show where future work will land.
 
 - #prio/medium · **Built-in primitive meshes have no card**: a cube, a sphere and a plane, added from
   the inspector's Add Component menu with no file to import, in every project and its export. The
-  [[Roadmap]] puts them alongside E2b, and no sprint has carded them. `S15-T16`'s room uses imported
+  [[Roadmap]] puts them alongside E2b, and no sprint has carded them. `S15-T16`'s object field uses imported
   files until they exist. Found at `S15-D1` (Dec 29). **Trigger:** Sprint 16's prep (`S15-D4`).
 
 ## etc: cross-cutting
