@@ -169,10 +169,10 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
 - [ ] **S15-T19** · Build and measure Bistro at night · P1 · 🟠 Moderate · 1-2h ·
   done: by § *The stress scenes*, Bistro (or Sponza, if its import is late) with hundreds of local lights,
   spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before", by § *The stress scenes:
-  measuring*: its frame rate, GPU zones and render thread time, with and without the depth pre-pass. It is
+  measuring*: its frame rate, GPU zones and render thread time, with the depth pre-pass on. It is
   measured with the lights still. A local System that is not merged moves them up and down, to look at the
   frame and later to check `S15-T11`. `S15-T11` measures the "after". After `S15-T3` and
-  `S15-T17`, and after `S15-T16` for the runtime's pre-pass switch.
+  `S15-T17`. It does not wait for `S15-T16` (Miguel, Dec 31).
 - [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many lights: tiles and depth bins*, each view fills a mask per 32-pixel tile in compute and
   a mask per depth bin on the CPU, and the forward pass shades only the lights set in both. Tests
@@ -197,9 +197,8 @@ carries to Sprint 16.
 - [ ] **S15-T16** · Build and measure the object field · P1 · 🟠 Moderate · 1-2h ·
   done: by § *The stress scenes*, a grid of hundreds of thousands of cubes and spheres, lit only by the sun
   and spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before" for both of its cameras, by
-  § *The stress scenes: measuring*: its frame rate, GPU zones and render thread time, with and without the
-  depth pre-pass. The runtime gets a way to turn the pre-pass off, which `/card-start` settles. `S15-T14`
-  measures the "after". After `S15-T3` (its 1080p window, a local edit) and `S15-T17`.
+  § *The stress scenes: measuring*: its frame rate, GPU zones and render thread time, with the
+  depth pre-pass on. `S15-T14` measures the "after". After `S15-T3` (its 1080p window, a local edit) and `S15-T17`.
 - [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many objects: interpolation* and the grouping rows of § *Many objects: grouping and
   culling*, draws are grouped only when a packet arrives or a mesh or material copy changes, and one
@@ -271,8 +270,8 @@ carries to Sprint 16.
 
 - **E2:** `S15-T1` → `S15-T2` → `S15-T3` → `S15-T4` → `S15-T5`.
 - **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Stories C2 and C3. `S15-D1` → `S15-D3`.
-- **The "before" is measured first** (Miguel, Dec 30): `S15-T3` → `S15-T16` → `S15-T19`, and only then the
-  culling and the light tiles. `S15-T14` measures both scenes again, and `S15-T11` measures Bistro.
+- **The "before" is measured first** (Miguel, Dec 30): `S15-T3`, then `S15-T16` and `S15-T19` in either
+  order (Miguel, Dec 31), and only then the culling and the light tiles. `S15-T14` measures both scenes again, and `S15-T11` measures Bistro.
 - **`S15-T13` is still the first compute card** (Miguel wants the shrinking fixed soon, Dec 29).
 - **Story C2:** `S15-T19` → `S15-T11` → `S15-T12`, after Story C3's `S15-T14`.
 - **Story C3:** `S15-T16` → `S15-T13` → `S15-T14` → `S15-T18`. What carries to Sprint 16 comes from the end of

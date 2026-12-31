@@ -1079,12 +1079,12 @@ flowchart LR
 
 - **It draws the opaque triangles twice.** That may cost more than it saves in the field of small meshes,
   where vertices are the load. So the *Renderer* panel's *Debug* section has a *Depth pre-pass*
-  switch for the scene view, on by default, and both stress scenes are measured both ways.
-- **The runtime has no switch.** Its pre-pass is always on, and the stress scenes are measured there
-  (§ *The stress scenes*), so `S15-T16` adds a way to turn it off.
+  switch for the scene view, on by default.
+- **The runtime has no switch.** Its pre-pass is always on, and the stress scenes are measured there with it
+  on (Miguel, Dec 31). They give its cost, from its GPU zone, but not what the frame costs without it.
 - **On Sponza it does not pay yet.** Read from single Tracy frames on Dec 30, so rough: *View* took
   about 193 µs without it, and with it the pre-pass took 83 µs and *View* about 159 µs. The scene has
-  few lights; `S15-T19` and `S15-T11` measure it with hundreds.
+  few lights. No card compares the two again with hundreds of lights.
 - **At exactly equal depth the surface drawn last wins** after a pre-pass, and the one drawn first
   without it. It can only show where two opaque surfaces coincide.
 - **Cut-outs gain only from the opaque depth in front of them.** Under MSAA their coverage comes from
@@ -1219,17 +1219,17 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
 
 ### The stress scenes: measuring
 
-Decided on Dec 30 (Miguel). Nothing is measured yet.
+Decided on Dec 30 (Miguel). Only Bistro's "before" is measured (§ *The stress scenes: Bistro at night, before*).
 
 | Scene | Before | After `S15-T14`: grouping and instance culling | After `S15-T11`: light tiles and depth bins |
 |---|---|---|---|
 | The object field | `S15-T16` | Measured | Not measured: it has no local lights |
-| Bistro or Sponza | `S15-T19` | Measured, and it is `S15-T11`'s "before" | Measured |
+| Bistro | Measured on Dec 31 by `S15-T19`: 11 fps with 512 lights | Measured, and it is `S15-T11`'s "before" | Measured |
 
 - **Why Bistro is measured three times.** `S15-T14` lands between its first and its last run, so without the
   middle one the culling's gain would count as the light tiles'.
 - **What is recorded:** the frame rate, the GPU zones and the render thread's time, at 1080p with MSAA 4×,
-  with and without the depth pre-pass.
+  with the depth pre-pass on. A second run without it was dropped (Miguel, Dec 31).
 - **Every later run repeats the first:** the same scene, instance and light counts, cameras and build. If
   the "before" is too slow to use, the count goes down for both.
 - **The field has two fixed cameras.** From outside, looking at all of it, frustum culling should save
@@ -1244,6 +1244,37 @@ Decided on Dec 30 (Miguel). Nothing is measured yet.
   merged, because it would move the lights of every exported game. Scripts do this job from E11.
 - **The target PC has a 6 to 8 GB GPU,** and Miguel's is an RTX 3080, so 60 fps there does not prove the
   budget. That is why the GPU times are recorded too.
+
+### The stress scenes: Bistro at night, before
+
+Measured by `S15-T19` on Dec 31, in one `windows-profile` export at 1920 × 1080 with MSAA 4×, no vsync and the
+depth pre-pass on, on an RTX 3080 at full power (320 W) and a Ryzen 7 3800X with XMP off. Times are means in ms.
+**512 lights is the "before"**; the other counts show how the cost grows.
+
+| Lights | Frame rate | *Window* | *Depth pre-pass* | *Sky* | *Final* | Render thread, before present | Frames |
+|---|---|---|---|---|---|---|---|
+| 64 | 77.8 fps | 12.3 | 0.34 | 0.04 | 0.06 | 0.69 | 739 |
+| 128 | 41.9 fps | 23.3 | 0.35 | 0.04 | 0.06 | 0.70 | 50 |
+| 256 | 21.2 fps | 46.7 | 0.34 | 0.04 | 0.06 | 0.74 | 72 |
+| **512** | **11.0 fps** | **90.1** | **0.35** | **0.04** | **0.06** | **0.75** | 358 |
+| 1024 | 5.3 fps | 186.8 | 0.35 | 0.03 | 0.06 | 0.78 | 53 |
+| 2048 | 2.6 fps | 384.9 | 0.37 | 0.03 | 0.06 | 0.96 | 22 |
+| 4096 | 1.3 fps | 785.9 | 0.35 | 0.04 | 0.07 | 0.90 | 13 |
+
+- **The lights are the whole cost.** *Window* grows in step with the count, by about 0.18 ms a light, and
+  every other zone stays flat. The 60 fps budget runs out between 64 and 128 lights on this GPU.
+- **The lights:** three point lights to one spot light facing down, white, 200 lumens, with a 4 m range. Their
+  places come from their index alone, inside x -32 to 12, y 1.5 to 4 and z -24 to 28, so doubling the count
+  moves none of them.
+- **The night:** the sun at 0.5 lux and 8° above the horizon, and a `SkyLight` at intensity 0.1.
+- **The camera** is the scene's *Main Camera*, unmoved.
+- **The lights were moving,** against the plan for a still scene (§ *The stress scenes: measuring*). It should
+  change little here, because every pixel loops over every light wherever it is. Once tiles pick the lights,
+  their places do matter.
+- **The setup is kept** on the engine's local branch `S15-T19/Build-measure-bistro-at-night`, which is never
+  merged. The scene's `SkyLight` is in the scenes project.
+- **In the local build,** M doubles the lights, N halves them, L moves them, and the title shows the count.
+- **Do not compare it with `S15-T3`'s day numbers** ([[Renderer - Brief]] § *Numbers*), which had no sky.
 
 ### Anti-aliasing
 
