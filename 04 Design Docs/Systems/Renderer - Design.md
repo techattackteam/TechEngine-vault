@@ -1212,7 +1212,8 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
   then packs both meshes, and the copies share their handles.
 - **The cube and the sphere are imported files** until the built-in primitive meshes exist ([[Capability Map]]
   § *Editor*, *E2b, alongside*).
-- **Bistro** is imported on Miguel's PC, from a repaired glTF copy (`S15-T3`, Dec 30). It is not committed.
+- **Bistro** was imported from a repaired glTF copy (`S15-T3`, Dec 30). It lives in the private scenes project
+  ([[Content Pipeline - Design]] § *Decided*, *Bistro stays out of the engine repository*).
 - **The same local branch holds the 1080p window and the line that logs the first frame's time** (`S15-T3`),
   because both scenes are measured with them.
 
