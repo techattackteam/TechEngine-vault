@@ -152,7 +152,7 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
   that shares a pair's name refused, and a settings file with fewer shaders that keeps its tonemap and
   anti-aliasing through the refresh. Shows itself: the Inspector lists a selected shader's stages with
   their source paths, read-only (Miguel, Dec 29); built, but no shader can be selected yet, because the browser
-  does not list engine assets. No engine shader uses compute yet; `S15-T13` brings the
+  does not list engine assets. No engine shader uses compute yet; `S15-T11` brings the
   first. Waits on nothing.
 - [x] **S15-T17** · The depth pre-pass · P1 · 🟠 Moderate · 2-3h ·
   **done 2026-12-30**, #320 (`78613815`) ·
@@ -174,16 +174,17 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
   measured with the lights still. A local System that is not merged moves them up and down, to look at the
   frame and later to check `S15-T11`. `S15-T11` measures the "after". After `S15-T3` and
   `S15-T17`. It does not wait for `S15-T16` (Miguel, Dec 31).
-- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
+- [x] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h ·
+  **done 2027-01-01**, #324 (`174e7748`); Bistro at night runs at 177 fps with 512 lights ·
   done: by § *Many lights: tiles and depth bins*, each view fills a mask per 32-pixel tile in compute and
   a mask per depth bin on the CPU, and the forward pass shades only the lights set in both. Tests
   (headless): a light's first and last bin, a light behind the camera or past the far plane, and the
   spot light's sphere on both sides of 45°. A `[gpu]` case proves that culling changes no pixel. Shows
   itself: a GPU zone, and the runtime's *Window* zone before and after in `S15-T19`'s scene, which
-  is measured again and compared with `S15-T14`'s run; [[Renderer - Design]] records the "after". A result under
+  is measured again and compared with `S15-T19`'s run; [[Renderer - Design]] records the "after". A result under
   60 fps is recorded with its largest cost, and decides whether occlusion culling comes forward. With
-  `S15-T19`'s local System moving the lights, none pops or flickers. After `S15-T6`, `S15-T20`,
-  `S15-T14` and `S15-T19`.
+  `S15-T19`'s local System moving the lights, none pops or flickers. It adds the first compute
+  shader to the settings and builds its program. After `S15-T6`, `S15-T20` and `S15-T19`.
 - [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
   done: by § *Many lights: the light views*, *Tile lights*, *Depth bin lights* and *Shaded lights* are
   scene view modes in the *Renderer* panel's *Debug* section, with the tiles' edges, the bins' bands and
@@ -199,7 +200,8 @@ carries to Sprint 16.
   done: by § *The stress scenes*, a grid of hundreds of thousands of cubes and spheres, lit only by the sun
   and spawned by code that is not merged, runs in an exported runtime, and [[Renderer - Design]] records the "before" for both of its cameras, by
   § *The stress scenes: measuring*: its frame rate, GPU zones and render thread time, with the
-  depth pre-pass on. `S15-T14` measures the "after". After `S15-T3` (its 1080p window, a local edit) and `S15-T17`.
+  depth pre-pass on. `S15-T14` measures the "after". After `S15-T3` (its 1080p window, a local edit),
+  `S15-T17` and `S15-T11`.
 - [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h ·
   done: by § *Many objects: interpolation* and the grouping rows of § *Many objects: grouping and
   culling*, draws are grouped only when a packet arrives or a mesh or material copy changes, and one
@@ -207,16 +209,15 @@ carries to Sprint 16.
   ticks. The packet's instances carry their world rotation.
   Tests (headless): the matching, for reordered, new, vanished and reused entities. A `[gpu]` case covers
   a half turn (R17), a sheared mesh and both ends of the blend. Shows itself: a GPU zone and the render
-  thread's frame time. It adds the first compute shader to the settings and builds its program. After
+  thread's frame time. It adds its compute shader to the settings. After
   `S15-T6`, `S15-T20` and `S15-T16`.
 - [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h ·
   done: by § *Many objects: grouping and culling*, `GpuMeshSlot` carries its box, each view's compute pass
   writes its visible instances and counts, and blended draws keep the CPU's. `[gpu]` cases: an instance
   outside the view is not drawn, one across its edge is, and two views in one frame each draw their own.
-  Shows itself: a GPU zone, and the submitted and visible counts in the stats. Both
-  stress scenes are measured again, by § *The stress scenes: measuring*, and [[Renderer - Design]] records
-  them: the field's "after", and Bistro's "before" for `S15-T11`. A result under 60 fps is recorded with its
-  largest cost. After `S15-T13`, `S15-T2`, `S15-T16` and `S15-T19`.
+  Shows itself: a GPU zone, and the submitted and visible counts in the stats. The
+  object field is measured again, by § *The stress scenes: measuring*, and [[Renderer - Design]] records its
+  "after". A result under 60 fps is recorded with its largest cost. After `S15-T13`, `S15-T2` and `S15-T16`.
 - [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h ·
   done: by § *Many objects: seeing the culling*, *Scene view culling* in the *Renderer* panel's *Debug*
   section picks *Scene camera* (the default), *Game camera* or *Off*, and *Game camera* also draws the
@@ -272,11 +273,15 @@ carries to Sprint 16.
 
 - **E2:** `S15-T1` → `S15-T2` → `S15-T3` → `S15-T4` → `S15-T5`.
 - **E2b:** `S15-D1`, `S15-D2` and `S15-T6` → Stories C2 and C3. `S15-D1` → `S15-D3`.
-- **The "before" is measured first** (Miguel, Dec 30): `S15-T3`, then `S15-T16` and `S15-T19` in either
-  order (Miguel, Dec 31), and only then the culling and the light tiles. `S15-T14` measures both scenes again, and `S15-T11` measures Bistro.
-- **`S15-T13` is still the first compute card** (Miguel wants the shrinking fixed soon, Dec 29).
-- **Story C2:** `S15-T19` → `S15-T11` → `S15-T12`, after Story C3's `S15-T14`.
-- **Story C3:** `S15-T16` → `S15-T13` → `S15-T14` → `S15-T18`. What carries to Sprint 16 comes from the end of
+- **Story C2 comes before Story C3** (Miguel, Dec 31). The light tiles and the object culling do not depend on
+  each other, and this way each scene is finished before the next one starts, with one throwaway branch
+  in use at a time.
+- **Each scene's "before" is measured before its own change** (Miguel, Dec 30): `S15-T19`, then `S15-T11` for
+  Bistro, and `S15-T16`, then `S15-T14` for the field.
+- **`S15-T11` is the first compute card,** which was `S15-T13`. The fix for the shrinking meshes, in `S15-T13`,
+  waits for it.
+- **Story C2:** `S15-T19` → `S15-T11` → `S15-T12`.
+- **Story C3:** `S15-T16` → `S15-T13` → `S15-T14` → `S15-T18`, after Story C2. What carries to Sprint 16 comes from the end of
   this story first.
 - **`S15-T2` is a lane card on E2's path.** If its PR is not merged by **Mon Jan 4**, `S15-T3` starts
   without it, and Bistro is imported again later.

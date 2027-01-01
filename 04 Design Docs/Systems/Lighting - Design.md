@@ -60,7 +60,7 @@ local lights wait for E2b's tiles and depth bins, and shadows for E3.
 | Falloff | Inverse square with a 1 cm floor, windowed to reach zero at the light's range; the cone fades between its inner and outer angles and is squared. Both are Frostbite's. | S12-D6, Dec 8 |
 | The sun | Its illuminance in lux, and a disk for the specular only: the light direction moves to the closest point on the sun's disk, as in Frostbite. `DirectionalLight` gains an angular diameter, default 0.53°. | S12-D6, Dec 8 |
 | Which light is the sun | The `DirectionalLight` whose `sun` flag is set, as Unreal marks its atmosphere's sun. When several are set, the first in hierarchy order wins, the main camera's rule; a scene with none has no direct light. Other directional lights do not light the scene. Finding and counting a flagged component is one core helper that `Camera::main` uses too, and extraction puts the sun's index in the packet beside `mainCamera`. The editor's half (a tick that clears the others, a second light added unticked, the load warning) landed with S13-T14, shared with `Camera` and `SkyLight` ([[Editor - Design]] § *Decided*, *One flagged component per scene*). | Miguel, Dec 12 (S13-T4 `/card-start`) |
-| Local lights before E2b | Point and spot lights go into one light buffer, and every pixel loops over all of them. E2b changes that loop to read the lights set in both the pixel's tile and its depth bin ([[Renderer - Design]] § *Many lights: tiles and depth bins*). Miguel accepted the loop as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8 |
+| Local lights | Point and spot lights go into one light buffer, and a pixel shades only the lights set in both its tile and its depth bin ([[Renderer - Design]] § *Many lights: tiles and depth bins*). Until S15-T11 (#324), every pixel looped over all of them, which Miguel had accepted as a known stand-in. The sun is not in the buffer, because it reaches every pixel. | Miguel, Dec 8; S15-D1, Dec 29 |
 | Light interpolation | Lights are interpolated by `Entity`, as instances are, the sun included. The matrix is lerped column by column, as an instance's is, and a light's record normalizes its -Z axis, so a turning spot light keeps a unit direction. `S15-T13` slerps the instances' rotation and leaves the lights as they are ([[Renderer - Design]] § *Many objects: interpolation*). The packet's other cameras stay as extracted, because only their visualizers read them. | S12-D6, Dec 8; the matrix, Miguel, Dec 14 (S13-T5 `/card-start`) |
 | The image | View targets become `Rgba16F`. The lit pass scales by the camera's exposure, 1 / (1.2 × 2^EV100). A final pass applies a simple tonemap and the sRGB encode, which leaves the forward fragment stage. The tonemap curve itself stays with E2's final image card. | S12-D6, Dec 8 |
 | The simple curves | Three, until the final image card: Khronos PBR Neutral (the default), Reinhard on luminance, and Narkowicz's fit of ACES, plus *None*, which applies no curve, so values above 1 clip in the sRGB encode (Miguel, Dec 11 review). `.terenderer` names one in a `tonemap` field, which the startup refresh keeps, and the runtime uses it. The *Renderer* panel's *Settings* section shows the field read-only, since it is what an export ships, and its *Debug* section can override it for the scene view only, as a preview that is never saved. The preview lists only the curves and starts on the project's; picking the project's curve ends the override. The field itself is edited in the Inspector, on the `.terenderer` file, since S14-T12 (#308). | Miguel, Dec 11 (S13-T1 `/card-start`) |
@@ -90,8 +90,7 @@ local lights wait for E2b's tiles and depth bins, and shadows for E3.
 flowchart LR
     S["Surface inputs<br/>base colour, roughness, metallic,<br/>specular, normal, occlusion"] --> L
     Sun["The sun<br/>lux, disk for specular"] --> L["Light loop<br/>per light: falloff, cone,<br/>visibility = 1 in E2"]
-    B["Light buffer<br/>point and spot"] -->|"E2: every light"| L
-    B -.->|"E2b: the lights in the<br/>pixel's tile and depth bin"| L
+    B["Light buffer<br/>point and spot"] -->|"the lights in the<br/>pixel's tile and depth bin"| L
     L --> Lo["Lobes<br/>Chan diffuse, GGX specular,<br/>Turquin compensation"]
     Sky["Sky<br/>prefiltered cube, SH, DFG"] --> A["Ambient term<br/>Fdez-Agüera specular,<br/>SH × DFG blue"]
     Lo --> O["HDR colour × exposure"]
@@ -205,14 +204,14 @@ the sun*.
 ## The local lights as built
 
 Built by S13-T5 (#273, `ef5c069e`, Dec 14), by § *Light units and falloff* and the rows *Local
-lights before E2b* and *Light interpolation*.
+lights* and *Light interpolation*.
 
 - **The buffer.** `LightList::build` (`engine/client/src/render/LightList.cpp`) runs in
-  `FrameRenderer::prepare` and writes one 48-byte `GpuLight` per point light, then per spot
+  `FrameRenderer::prepare` and writes one 64-byte `GpuLight` per point light, then per spot
   light: candela × colour, 1/range², the cone's scale and offset, the position from `world[3]`
-  and the direction from `-world[2]`. A point light keeps a scale of 0 and an offset of 1, so
+  and the direction from `-world[2]`, and since S15-T11 the sphere that the tiles and bins test. A point light keeps a scale of 0 and an offset of 1, so
   the shader's loop has no branch. It is std430 binding 3, and `lightCount` sits in the frame
-  uniforms; with no lights, nothing is bound.
+  uniforms; with no lights, or no light masks for the view, it is 0 and nothing is bound.
 - **Left out of the buffer:** a light whose range is 0, and a spot light whose entity is scaled
   to 0 along Z, because it has no direction. These were S13-T5's calls (Miguel, Dec 14).
 - **The cone** comes from `SpotLight::getCone()` since S14-T8, so the intensity, the scale and the

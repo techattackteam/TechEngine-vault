@@ -207,6 +207,13 @@ groups are kept, because they show where future work will land.
   **Trigger:** the next change to `Camera`'s projection, or the entry below, which would give the
   range named constants.
 
+- #prio/low · **`Camera`'s raw clip planes and `SpotLight`'s raw angles can be read by mistake**: the stored
+  values can be an invalid pair, and only a comment says to use `getClipPlanes()` and `getCone()`
+  ([[Serialization - Design]] § *Field ranges*). Miguel asked for a protection on Dec 31, after `S15-T11`'s
+  depth bins first read the raw planes. Proposed: make the four fields private, with one setter for each
+  pair, so a wrong read does not compile. Today only the two components and the tests use them directly.
+  **Trigger:** the next change to either component.
+
 - #prio/low · **The `Camera` ranges are written twice**: FOV 1 to 179 and EV100 -10 to 20 live in
   `Camera`'s field labels and again as constants in
   `engine/core/src/cinematics/CameraPathEvaluator.cpp`, which clamps keys to them. `Camera` has no
@@ -643,6 +650,14 @@ groups are kept, because they show where future work will land.
   key reads before S12-T10 did the same. Whether the scene view's Global shortcuts give way while
   the game view has focus is the Play card's call. Found by S12-T10's `/card-review` (Dec 8).
   **Trigger:** E11's Play card.
+- #prio/medium · **Exporting a large project fills the command queue**: `ExportCommand::apply` runs the
+  whole export on the simulation thread, so no other command is applied until it ends. The queue holds
+  256 (`engine/app/include/TechEngine/app/CommandQueue.hpp:20`), and a panel that sends a command every
+  frame fills it in under a second. Every command after that is refused and lost, with one warning each
+  (`EditorCommands::submit`). Seen by Miguel on Dec 31 with Bistro: 407 warnings in under a second. Which
+  panel sent them is not known; a playing camera path preview sends one a frame. Proposed: export as a
+  background task, as the imports do, and log a full queue once. **Trigger:** `S15-T5`, which exports
+  Sponza and Bistro, or the next change to the export.
 - #prio/low · **A failed export can leave packs from two exports**: `Project::exportTo` replaces
   the runtime, then writes each pack in turn (`apps/editor/src/project/Project.cpp:258`,
   `:269-276`). If `client.tepack` fails after `common.tepack` was replaced, the folder holds the

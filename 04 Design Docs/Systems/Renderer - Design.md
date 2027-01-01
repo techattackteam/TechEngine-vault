@@ -78,7 +78,7 @@ the render thread that draws packets through a small device.
 | The depth pre-pass | In E2b. Before the forward pass, the opaque draws write depth alone, so an opaque pixel is lit only for its nearest surface. Cut-outs and blended draws skip it (ADR-029 §4). | Miguel, Dec 29 (S15-D1), over S15-D1's proposal to leave it to E3; ADR-028 §5, amended 2026-12-29; § *The depth pre-pass* |
 | Instance culling | On the GPU, per view, by the frustum. Draws are grouped once per packet instead of once per frame, and a compute pass writes each view's visible instances. The scene view can cull with the game camera instead of its own, to show from outside what the game view drops. | Miguel, Dec 29 (S15-D1); ADR-028 §5, amended 2026-12-29; § *Many objects: grouping and culling*, § *Many objects: seeing the culling* |
 | Interpolating instances | On the GPU, in compute, once per frame. The rotation is slerped, and the position and what is left of the matrix are lerped. It fixes today's column lerp, which shrinks whatever turns. | Miguel, Dec 29 (S15-D1), with no separate CPU fix before it; § *Many objects: interpolation* |
-| The stress scenes | Two: a field of small cubes and spheres, lit only by the sun, for the object count, and Bistro or Sponza with hundreds of lights for the lights and the engine as a whole. Both are measured before the culling and the light tiles are built, and again after. | Miguel, Dec 29 (S15-D1), and Dec 30 for the field without lights and the "before"; § *The stress scenes*, § *The stress scenes: measuring* |
+| The stress scenes | Two: a field of small cubes and spheres, lit only by the sun, for the object count, and Bistro or Sponza with hundreds of lights for the lights and the engine as a whole. Each is measured before and after its own change: Bistro around the light tiles, then the field around the grouping and culling. | Miguel, Dec 29 (S15-D1), Dec 30 for the field without lights and the "before", and Dec 31 for the lights first; § *The stress scenes*, § *The stress scenes: measuring* |
 | Compute from E2 | The device dispatches compute and binds storage buffers. A pass that writes in compute issues GL's coarse memory barrier through the device; per-resource barriers stay out. | ADR-028 §5 §6 |
 | Shared geometry buffers | Static meshes share one set: a position buffer, an attribute buffer and a 32-bit index buffer. A new vertex layout gets its own set. A mesh never moves once placed. | ADR-028 §5; § *Geometry buffers* |
 | Geometry blocks and their fit | A block holds 1M vertices and 4M indices. A mesh that cannot fit an empty block gets a block sized exactly to it. Free ranges are taken best-fit, the lowest offset on a tie, and a freed range merges with each free range it touches. | Miguel, 2026-11-19 (S11-T7); § *Geometry buffers: placing a mesh* |
@@ -946,12 +946,12 @@ took the calls below, and Miguel's review accepted them.
   device ignores all three fields. Named today: the `Window`, `View` and `Final` passes (S13-T1), the
   frame streams, the geometry block buffers, the material buffer and every texture the renderer
   creates. An asset texture is named `Texture 0x<resource id>`, the id the log lines print, because
-  an upload record carries no file name. The same three passes carry GPU zones, and so does the *Depth pre-pass* (S15-T17) ([[Lighting - Design]] § *The image as built*).
+  an upload record carries no file name. The same three passes carry GPU zones, and so do the *Depth pre-pass* (S15-T17) and the *Light tiles* compute pass (S15-T11) ([[Lighting - Design]] § *The image as built*).
 
 ### Compute shaders as assets
 
-Designed by S15-D2 and built by S15-T20 (#316, `d1bc1d93`), both on Dec 29. No engine shader uses
-compute yet: `S15-T13` adds the first, and builds its program.
+Designed by S15-D2 and built by S15-T20 (#316, `d1bc1d93`), both on Dec 29. The first engine
+shader that uses compute is `lighting/LightTiles` (S15-T11, #324 `174e7748`).
 
 | Part | What holds |
 |---|---|
@@ -961,7 +961,7 @@ compute yet: `S15-T13` adds the first, and builds its program.
 | Format version | `SHADER_KIND` stays at 2, because no file already written changes. A bump would make the index skip the nine committed shaders, and the startup import would then create a `Forward_1.teshader` with a new id. |
 | Reload | No new code. The re-import, at startup and by *Reload shaders*, already walks the stages the file holds. |
 | The settings | Each compute shader is a named field of `RendererSettings` and a row in `RENDERER_SHADER_FIELDS`, like every other. `SHADER_FIELDS` in `RendererSettings.cpp` holds the file's order. |
-| Render | `GpuCopy` keeps the compute text beside the other two. The program is `S15-T13`'s to build, with the same preamble: a rebuild that fails keeps the previous program, and until a first one exists, the pass that needs it draws nothing. |
+| Render | `GpuCopy` keeps the compute text beside the other two. `PassProgram::buildCompute` builds the program, with the same preamble: a rebuild that fails keeps the previous program, and until a first one exists, the pass that needs it does not run. |
 | The Inspector | A selected `.teshader` lists its stages, *Vertex*, *Fragment* or *Compute*, each with its source path, read-only. No shader can be selected yet, because the browser does not list engine assets ([[Resources - Design]] § *Engine assets in the index, as built*) and nothing creates a shader in a project; Miguel kept the list for later (Dec 29). `AssetEditor` holds the selected shader, so selecting one that nothing has loaded uploads it, and render rebuilds its programs once. |
 
 - **`.terenderer` version 9 writes the number of shaders before them.** A file with fewer shaders than
@@ -979,7 +979,7 @@ compute yet: `S15-T13` adds the first, and builds its program.
 
 ### Many lights: tiles and depth bins
 
-Designed by S15-D1 on Dec 29. Nothing is built.
+Designed by S15-D1 on Dec 29, and built by S15-T11 (#324 `174e7748`, Jan 1).
 
 ```mermaid
 flowchart LR
@@ -990,7 +990,7 @@ flowchart LR
     P --> S["Shades the lights left"]
 ```
 
-| Part | As designed |
+| Part | What holds |
 |---|---|
 | A mask | One bit per light in the light buffer, in 32-bit words: `ceil(lights / 32)` words. Bit `i` is light `i`. |
 | Tiles | 32 × 32 pixels, so their number follows the view's size: 60 × 34 at 1080p. One compute invocation per tile tests every light's sphere against the tile's four side planes and writes only its own words, so nothing needs an atomic. |
@@ -1009,6 +1009,20 @@ flowchart LR
 - **Compute runs before the view's first pass,** because a dispatch is not allowed inside one. Its
   shader is an engine asset (§ *Compute shaders as assets*).
 - **No subgroup operations,** which are not in core GL 4.6. Drobot's scalarized loop needs them.
+
+### Many lights: tiles and depth bins as built
+
+The calls that S15-T11 took past the design. The bins are in `LightBins`, and the tiles in
+`FrameRenderer::fillLightTiles` and `LightTiles.comp.glsl`.
+
+| Part | As built |
+|---|---|
+| No program yet | While the light tiles program does not exist, a view draws without its local lights. The same happens, with an error logged, when the bins or the tiles get no buffer. There is no fallback loop. |
+| A light's sphere | It is part of `GpuLight`, which grew from 48 to 64 bytes, so the bins and the tiles test the same sphere. |
+| The bins' edges | Each light's depth range is widened by 0.001% at both ends, because the CPU and the GPU can round a depth at a bin's edge differently. |
+| View modes | The tiles are filled in every view mode, although only Lit reads them today. The light views (`S15-T12`) need them. |
+| The order in a view | `FrameRenderer::prepareView` writes the bins and the view's uniforms and fills the tiles, before the sky. |
+| Barriers | One before the dispatch, because the view drawn before may still be reading the tiles, and one after it. All views share one set of masks. |
 
 ### Many lights: the light views
 
@@ -1125,7 +1139,8 @@ flowchart LR
 - **It shows itself:** a GPU zone, and the stats show the submitted and the visible instances. The
   visible count is read back only once its frame has finished, so it never stalls.
 - **Not in it:** occlusion culling. The field of small objects and Bistro's streets would both gain
-  from it, and it needs a depth pyramid. It waits for `S15-T11`'s measurement, the last one.
+  from it, and it needs a depth pyramid. `S15-T11`'s
+  measurement did not call for it, so it waits for `S15-T14`'s.
 
 ### Many objects: why not on the CPU
 
@@ -1195,8 +1210,8 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
 | The object field | Hundreds of thousands of objects | A grid of small cubes and spheres, lit only by the sun, with no walls and no local lights (Miguel, Dec 30) |
 | Bistro or Sponza | The engine as a whole, on real content | The full model at night, with hundreds of point and spot lights, the sun low and the sky |
 
-- **Why the field has no lights.** Every lit pixel loops over every light until `S15-T11`, so hundreds of
-  lights would hide what the object culling saves. No scene then tests both counts at once. It replaces
+- **Why the field has no lights.** Hundreds of lights cost GPU time of their own, which
+  would hide what the object culling saves. No scene then tests both counts at once. It replaces
   Dec 29's closed room with coloured lights, as v1's showcase had.
 - **Why small meshes.** Sponza's median mesh has 556 triangles, so 300,000 visible copies are 167 million
   triangles a frame, and the lightest mesh of MetalRoughSpheres has 61,440. Mesh LOD is R7's. A cube
@@ -1206,8 +1221,9 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
 - **How they are made:** throwaway code in the runtime. For Bistro, a System spawns the lights on its first
   tick, and adds or removes them when the count changes (`S15-T19`). An editor command that copies a
   selection over a grid was dropped, because it is too much work for two scenes (Miguel, Dec 30).
-- **The spawn is not merged, but it is kept until E2b is measured,** on the engine's local branch
-  `S15-T19/Build-measure-bistro-at-night`. Its positions are fixed, because every later run repeats the first
+- **The spawn is not merged, but it is kept until its scene's last run.** Each scene has its own throwaway
+  branch: Bistro's is `S15-T19/Build-measure-bistro-at-night`, whose last run is done, and `S15-T16`
+  cuts the field's from `master`. The positions are fixed, because the later run repeats the first
   (§ *The stress scenes: measuring*).
 - **The field's scene holds one cube and one sphere,** and the spawn copies their `MeshRenderer`. The export
   then packs both meshes, and the copies share their handles.
@@ -1215,20 +1231,22 @@ section, *Scene view culling*, for the scene view only (Miguel, Dec 29).
   § *Editor*, *E2b, alongside*).
 - **Bistro** was imported from a repaired glTF copy (`S15-T3`, Dec 30). It lives in the private scenes project
   ([[Content Pipeline - Design]] § *Decided*, *Bistro stays out of the engine repository*).
-- **The same local branch holds the 1080p window and the line that logs the first frame's time** (`S15-T3`),
-  because both scenes are measured with them.
+- **Bistro's branch also holds the 1080p window and the line that logs the first frame's time** (`S15-T3`).
+  `S15-T16` copies both to the field's branch, because both scenes are measured with them.
 
 ### The stress scenes: measuring
 
-Decided on Dec 30 (Miguel). Only Bistro's "before" is measured (§ *The stress scenes: Bistro at night, before*).
+Decided on Dec 30 (Miguel). Both of Bistro's runs are measured (§ *The stress scenes: Bistro at night, before*
+and *after*), and the field's are not.
 
-| Scene | Before | After `S15-T14`: grouping and instance culling | After `S15-T11`: light tiles and depth bins |
+| Scene | What changes between its two runs | Before | After |
 |---|---|---|---|
-| The object field | `S15-T16` | Measured | Not measured: it has no local lights |
-| Bistro | Measured on Dec 31 by `S15-T19`: 11 fps with 512 lights | Measured, and it is `S15-T11`'s "before" | Measured |
+| Bistro, first | Light tiles and depth bins | Measured on Dec 31 by `S15-T19`: 11 fps with 512 lights | Measured on Dec 31 by `S15-T11`: 177 fps with 512 lights |
+| The object field, second | Grouping and instance culling | `S15-T16` | `S15-T14` |
 
-- **Why Bistro is measured three times.** `S15-T14` lands between its first and its last run, so without the
-  middle one the culling's gain would count as the light tiles'.
+- **Why the lights come first** (Miguel, Dec 31). The two changes do not depend on each other. With the culling
+  first, Bistro would need a third run in between, or the culling's gain would count as the light tiles'.
+  What the culling gains on Bistro is not measured.
 - **What is recorded:** the frame rate, the GPU zones and the render thread's time, at 1080p with MSAA 4×,
   with the depth pre-pass on. A second run without it was dropped (Miguel, Dec 31).
 - **Every later run repeats the first:** the same scene, instance and light counts, cameras and build. If
@@ -1276,6 +1294,26 @@ depth pre-pass on, on an RTX 3080 at full power (320 W) and a Ryzen 7 3800X with
   sets both brightness values again when it starts, and lowers the sun.
 - **In the local build,** M doubles the lights, N halves them, L moves them, and the title shows the count.
 - **Do not compare it with `S15-T3`'s day numbers** ([[Renderer - Brief]] § *Numbers*), which had no sky.
+
+### The stress scenes: Bistro at night, after
+
+Measured by `S15-T11` on Dec 31 with the light tiles and depth bins, from the same scene, spawn and `windows-profile`
+preset as the "before". Times are means in ms, read from two Tracy traces.
+
+| Lights | Frame rate | *Window* | *Light tiles* | *Depth pre-pass* | Frames | *Window* before | Frame rate before |
+|---|---|---|---|---|---|---|---|
+| **512** | **177.0 fps** | **4.9** | **0.17** | **0.36** | 2116 | 90.1 | 11.0 fps |
+| 1024 | 106.5 fps | 8.5 | 0.30 | 0.33 | 44 | 186.8 | 5.3 fps |
+| 2048 | 58 fps | 15.9 | 0.57 | 0.41 | 8 | 384.9 | 2.6 fps |
+| 4096 | 30.6 fps | 30.8 | 1.28 | 0.35 | 503 | 785.9 | 1.3 fps |
+
+- **At 512 lights *Window* is 18 times faster,** and the tiles cost 0.17 ms. The render thread's time before
+  present did not change (0.73 ms against 0.75), so filling the bins on the CPU costs almost nothing.
+- **60 fps now ends at about 2048 lights** on this GPU, where it ended between 64 and 128. The 2048 row is 8
+  frames, caught while the count was going up, so it is rough. 64, 128 and 256 lights were not measured.
+- **The result is over 60 fps,** so it does not bring occlusion culling forward.
+- ***Window* still grows with the count,** because more lights in the same area means more of them really reach each
+  pixel.
 
 ### Anti-aliasing
 

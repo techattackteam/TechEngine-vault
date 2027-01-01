@@ -26,15 +26,14 @@ kanban-plugin: board
 
 ## Story C2: Many lights
 
-- [ ] **S15-T11** · Light tiles and depth bins · P1 · 🟢 Deep · 4-6h · after S15-T6, S15-T20, S15-T14 and S15-T19
 - [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h · after S15-T11
 
 
 ## Story C3: Many objects
 
-- [ ] **S15-T16** · Build and measure the object field · P1 · 🟠 Moderate · 1-2h · after S15-T3 and S15-T17
+- [ ] **S15-T16** · Build and measure the object field · P1 · 🟠 Moderate · 1-2h · after S15-T3, S15-T17 and S15-T11
 - [ ] **S15-T13** · Group draws once per packet, and interpolate on the GPU · P1 · 🟢 Deep · 4-6h · after S15-T6, S15-T20 and S15-T16
-- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h · after S15-T13, S15-T2, S15-T16 and S15-T19
+- [ ] **S15-T14** · Cull instances per view on the GPU · P1 · 🟢 Deep · 3-4h · after S15-T13, S15-T2 and S15-T16
 - [ ] **S15-T18** · See the culling from outside · P2 · 🟡 Light · 1-2h · after S15-T14
 
 
@@ -58,6 +57,7 @@ kanban-plugin: board
 
 ## ✅ Done: Sprint 15
 
+- [x] **S15-T11** · Light tiles and depth bins · #324 (`174e7748`) · 2027-01-01 · Bistro at night went from 11 to 177 fps with 512 lights on the RTX 3080, and 60 fps now ends at about 2048 lights, so occlusion culling does not come forward ([[Renderer - Design]] § *The stress scenes: Bistro at night, after*). A GPU of 6 to 8 GB, the target, was not measured. The card was planned after `S15-T14`, and Miguel moved it first on Dec 31, so Bistro needs two runs and not three. Four calls were not in the design, and the note now has them (§ *Many lights: tiles and depth bins as built*). The one that shows: while the light tiles program does not exist, a view draws without its local lights, because there is no fallback loop. The bins first read `Camera`'s raw clip planes, which can be an invalid pair; the fix reads `getClipPlanes()`, and a protection is in the [[Backlog]]. The card review found that the dev project's `.terenderer` still listed nine shaders, so the editor would have rewritten it on every fresh clone. Retro: an older test swapped every stage but the vertex one for fragment code, so the first compute shader got it too, and Mesa crashed when it linked it. Seen: yes, Bistro at night in an exported runtime with 512 lights, still and moving, and none pops or flickers. The PR has no review conversation, so the review's findings come from its commit messages. Unblocks `S15-T12` and `S15-T16`; Story C2 stays open with `S15-T12`.
 - [x] **S15-T8** · Two missing editor tests · #325 (`a1dc144b`) · 2027-01-01 · Built by the lane. The tests found no bug in the code, but the design notes were wrong: only `shutdown()` cancels a running create, and `~EditorApp` just waits for it ([[Backlog]] § *editor & tooling*). The close case starts its create through the Asset Browser's menu and dialog, because the task board is private and the card allowed no engine change. It depends on a create of 3000 meshes outlasting one call. Seen: nothing to see, by the PR. This entry is built from the card, the PR and the diff only, because the PR has no review conversation. Unblocks nothing, and completes Story D.
 - [x] **S15-T19** · Build and measure Bistro at night · vault `730263e`, no PR · 2026-12-31 · Bistro runs at 11 fps with 512 lights on the RTX 3080. Each light adds about 0.18 ms, so 60 fps is lost between 64 and 128 lights ([[Renderer - Design]] § *The stress scenes: Bistro at night, before*). Two clauses changed at `/card-start` (Miguel): the run without the pre-pass was dropped, so no card says whether it pays with hundreds of lights, and the wait for `S15-T16` was dropped with it. The lights were moving, though the card asked for them still; that should change little until tiles pick the lights, so later runs keep them still. Written and then dropped: a 16 × 16 grid of lights, because doubling the count would have moved every light. The scene edit also dimmed Bistro's own sun from 10 to 0.5 lux, and Miguel kept it, so `S15-T4` and `S15-T5` meet a dim Bistro. Retro: the first four traces recorded the editor, because it was open and held Tracy's port; close it before measuring the runtime. Seen: yes, two screenshots of the exported runtime at 512 lights. Its part of `S15-T14` and `S15-T11` is done, and both wait for other cards; Story C2 stays open.
 - [x] **S15-T9** · The delete warning counts every user of a file · #323 (`e117e382`) · 2026-12-31 · Built by the lane. The card said "cannot be read", and the lane counted three cases as that: a scene file with broken contents, one gone from disk, and one already gone from the index. So the live scene is now checked before the files and on its own, instead of being added to what its file gave ([[Content Pipeline - Design]] § *Deleting an asset as built*). Seen: nothing new to see, by the PR; the dialog is the same, and its list can hold more files. This entry is built from the card, the PR and the diff only, because the PR has no review conversation. Unblocks nothing; Story D stays open with `S15-T8`.
