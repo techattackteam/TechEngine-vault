@@ -233,7 +233,8 @@ carries to Sprint 16.
   *a component type cannot be registered under conflicting tags* (`ComponentRegistryTests.cpp:220`) and the
   check behind it (`ComponentRegistry.cpp:74`) are deleted, because one type can no longer have two tags.
   The check that two types cannot share a tag stays. No component's tag changes, so scene files read as before.
-- [ ] **S15-T8** · Two missing editor tests · P3 · 🤖 Auto · 1h ·
+- [x] **S15-T8** · Two missing editor tests · P3 · 🤖 Auto · 1h ·
+  **done 2027-01-01**, #325 (`a1dc144b`) ·
   done: a case in `EditSessionTests.cpp` proves that a field's value names reach its `FieldRow::options`,
   and that `labels.options` is cleared. A case in `EditorAppTests.cpp`, on the null device, proves that
   closing the editor cancels a create that is still running. No engine code changes; if a case finds a
@@ -285,7 +286,7 @@ carries to Sprint 16.
 ## 🤖 Lanes
 
 - 🤖 Claude features: `S15-T2` (P1, waits for `S15-T1`) and `S15-T10` (P3, waits for `S15-T2`).
-- 🤖 Auto cards: `S15-T7` and `S15-T9` (done Dec 31), `S15-T8` (free now) and `S15-P1` (report-only).
+- 🤖 Auto cards: `S15-T7` and `S15-T9` (done Dec 31), `S15-T8` (done Jan 1) and `S15-P1` (report-only).
 - Standing prep: `S15-D4` (Tue Jan 12), then `S15-P1` on the next weekday fire.
 - PR load: 5 PRs over two weeks, under the limit of about 5 a week. Review cost: about 2 hours.
 - **Lane status:** enabled, with no paste owed ([[Autonomous Lane - Routine Prompt]] § *Routine configuration*).
