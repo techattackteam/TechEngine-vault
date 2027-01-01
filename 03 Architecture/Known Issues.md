@@ -35,6 +35,24 @@ Not a backlog. A [[Backlog]] entry is a **want**; an entry here is a **known wro
 
 ---
 
+### D19: The light culling test can pass without testing anything
+
+The `[gpu]` case that compares the culled image with one that has every light's bit set builds its second
+shader in `makeUnculledForward`, which replaces only the **first** `getLightMask(word)` it finds
+(`engine/client/tests/render/FrameRendererTests.cpp:3187` at `eb58ebbb`). Since `S15-T12` the forward shader
+calls it twice: in `lightSurface`, the lit loop, and in `countShownLights`, which the *Shaded lights* view
+uses (`engine/assets/client/shaders/forward/Forward.frag.glsl:168` and `:202`). Found by `S15-T12`'s
+`/card-review` (#326).
+
+**Not reached today** (checked Jan 1): `lightSurface` comes first in the file, so the right call is replaced.
+
+**Silent because** with the order reversed, the test would compare two culled images, which are always the
+same, and it would pass whatever the culling drops.
+
+**Fix:** replace every `getLightMask(word)` in the fragment stage.
+
+**Trigger:** the next change to `makeUnculledForward` or to the order of the functions in `Forward.frag.glsl`.
+
 ### D17: A normal map smaller than its ORM gives wrong roughness mips
 
 `TextureImporter::encodeWithNormalMap` scales the normal map up to the ORM's size

@@ -892,12 +892,13 @@ builds the forward programs*.
 ### The view modes as built
 
 Built by S12-T8 (#258, merged Dec 7 at `eda496d0`), by the rows *View modes* and *How a view mode
-reaches the shader*. S13-T3 (#269, Dec 12) added the data modes, and S15-T17 (#320, Dec 30) the
-*Depth* mode.
+reaches the shader*. S13-T3 (#269, Dec 12) added the data modes, S15-T17 (#320, Dec 30) the
+*Depth* mode, and S15-T12 (#326, Jan 1) the three light views (§ *Many lights: the light views*).
 
 - **The record.** `ViewMode` (`Lit`, `Unlit`, `Wireframe`, `Normals`, then `Roughness`, `Metallic`,
-  `Occlusion` and `Depth`) is in `RenderView.hpp`, on `ViewRequest` and `ViewDraw`. Its values are
-  repeated as constants in `ForwardCommon.glsl`, and nothing checks that the two match.
+  `Occlusion`, `Depth`, `TileLights`, `DepthBinLights` and `ShadedLights`) is in `RenderView.hpp`,
+  on `ViewRequest` and `ViewDraw`. Its values are repeated as constants in `ForwardCommon.glsl`, and
+  nothing checks that the two match.
 - **The uniforms.** `viewMode` follows `farPlane` in `FrameUniforms`, and the C++ struct pads it to
   96 bytes, the std140 block's size.
 - **Wireframe** is `FillMode::Line` on a second set of the twelve forward pipelines
@@ -1020,13 +1021,14 @@ The calls that S15-T11 took past the design. The bins are in `LightBins`, and th
 | No program yet | While the light tiles program does not exist, a view draws without its local lights. The same happens, with an error logged, when the bins or the tiles get no buffer. There is no fallback loop. |
 | A light's sphere | It is part of `GpuLight`, which grew from 48 to 64 bytes, so the bins and the tiles test the same sphere. |
 | The bins' edges | Each light's depth range is widened by 0.001% at both ends, because the CPU and the GPU can round a depth at a bin's edge differently. |
-| View modes | The tiles are filled in every view mode, although only Lit reads them today. The light views (`S15-T12`) need them. |
+| View modes | The tiles are filled in every view mode, although only Lit and the light views read them. |
 | The order in a view | `FrameRenderer::prepareView` writes the bins and the view's uniforms and fills the tiles, before the sky. |
 | Barriers | One before the dispatch, because the view drawn before may still be reading the tiles, and one after it. All views share one set of masks. |
 
 ### Many lights: the light views
 
-Three modes added to `ViewMode`, picked in the *Renderer* panel's *Debug* section like the others.
+Designed by S15-D1 on Dec 29, and built by S15-T12 (#326 `eb58ebbb`, Jan 1). Three modes added to
+`ViewMode`, picked in the *Renderer* panel's *Debug* section like the others.
 Picking *Lit* turns them off.
 
 | Mode | Counts | Also draws |
@@ -1043,6 +1045,19 @@ Picking *Lit* turns them off.
   exposure and the curve ([[Lighting - Design]] § *Decided*, *Debug view modes and the image*), and
   either would change the ramp's colours.
 - **An unlit material shows 0 in *Shaded lights*,** because it never runs the light loop.
+
+### Many lights: the light views as built
+
+The calls that S15-T12 took past the design. The counting and the colours are in `Forward.frag.glsl`
+(`countShownLights` and `getLightView`).
+
+| Part | As built |
+|---|---|
+| The half mix | Both halves are sRGB values, as a data view's byte is ([[Lighting - Design]] § *Decided*, *A data view's byte*). |
+| The tiles' edges | The first row and column of pixels in each tile, mixed 30% towards white. They are lighter and not darker, because a night scene would hide dark lines. |
+| The bins' bands | Every odd bin is drawn at 70% of its brightness. They show in a scene with no local lights too (Miguel, Jan 1), so `FrameRenderer::writeLightMasks` builds the bins before it checks for lights. |
+| The ramp's colours | They are written twice: in `LightCountRamp.glsl`, and in the public header `LightCountRamp.hpp`, which the editor's panel draws. A `[gpu]` case compares the two. |
+| The ramp's numbers | The panel shows 0, 1, 4, 9, 22, 48, 107, 234 and 512, one under each colour. A narrow panel leaves out the ones that do not fit, but never the 512. |
 
 ### Many lights: the baseline
 
@@ -1085,17 +1100,18 @@ flowchart LR
 | The same depth | Both programs compute `gl_Position` with one expression and declare it `invariant`. Without that, two programs may round differently, and surfaces would flicker or vanish. |
 | The pass | Its own render pass on the view's target, with its own GPU zone. It clears depth and keeps the colour, and the forward pass then loads that depth. |
 | The device | A pipeline says whether it writes colour (`writesColor`), and `beginRenderPass` turns colour writes back on before it clears, as it does for depth writes. |
-| The forward pipelines | After a pre-pass, a third set draws (`ForwardPrograms::afterDepthPipelines`): its four opaque buckets test *less or equal* and write no depth, its cut-outs keep *less* and write depth, and its blended draws do not change. Without a pre-pass the first set draws as before, because opaque draws must then write their own depth. |
+| The forward pipelines | The filled set (`ForwardPrograms::pipelines`) always draws after a pre-pass: its four opaque buckets test *less or equal* and write no depth, its cut-outs test *less* and write depth, and its blended draws test *less* and write none. S15-T17 also kept a set for a forward pass without a pre-pass, and S15-T12 removed it with the switch (#326, Jan 1). |
 | The draw loop | Both passes draw through `FrameRenderer::drawBatches`. The pre-pass gives it four pipelines, so every bucket past the opaque ones is skipped. |
 | Wireframe | It skips the pre-pass and keeps its own pipelines, because filled depth would hide the lines behind each surface. |
 
 ### The depth pre-pass: cost and limits
 
 - **It draws the opaque triangles twice.** That may cost more than it saves in the field of small meshes,
-  where vertices are the load. So the *Renderer* panel's *Debug* section has a *Depth pre-pass*
-  switch for the scene view, on by default.
-- **The runtime has no switch.** Its pre-pass is always on, and the stress scenes are measured there with it
-  on (Miguel, Dec 31). They give its cost, from its GPU zone, but not what the frame costs without it.
+  where vertices are the load. That field is `S15-T16`'s scene, and it is not measured yet.
+- **There is no switch,** in the editor or in the runtime. S15-T17 built one for the scene view, and Miguel
+  removed it on Jan 1 as a development aid (S15-T12). The stress scenes are measured with the
+  pre-pass on (Miguel, Dec 31). They give its cost, from its GPU zone, but not what the frame costs
+  without it. That takes a local edit: skip the pre-pass, and let the opaque pipelines write depth.
 - **On Sponza it does not pay yet.** Read from single Tracy frames on Dec 30, so rough: *View* took
   about 193 µs without it, and with it the pre-pass took 83 µs and *View* about 159 µs. The scene has
   few lights. No card compares the two again with hundreds of lights.

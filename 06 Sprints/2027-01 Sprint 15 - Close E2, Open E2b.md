@@ -185,7 +185,8 @@ stress scenes* sections, and split from the objects the same day (Miguel). `S15-
   60 fps is recorded with its largest cost, and decides whether occlusion culling comes forward. With
   `S15-T19`'s local System moving the lights, none pops or flickers. It adds the first compute
   shader to the settings and builds its program. After `S15-T6`, `S15-T20` and `S15-T19`.
-- [ ] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
+- [x] **S15-T12** · The light views · P1 · 🟡 Light · 1-2h ·
+  **done 2027-01-01**, #326 (`eb58ebbb`); it also removed the depth pre-pass switch (Miguel) ·
   done: by § *Many lights: the light views*, *Tile lights*, *Depth bin lights* and *Shaded lights* are
   scene view modes in the *Renderer* panel's *Debug* section, with the tiles' edges, the bins' bands and
   the ramp's numbers. A `[gpu]` case checks each mode's colour for a known light count. Shows itself: the
