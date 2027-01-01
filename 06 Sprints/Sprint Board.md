@@ -40,7 +40,6 @@ kanban-plugin: board
 
 ## Story D: Lane cards from the Backlog
 
-- [ ] **S15-T8** · Two missing editor tests · P3 · 🤖 Auto · 1h · not before S15-T7 is in Done
 
 
 ## Story E: Prepare Sprint 16
@@ -55,6 +54,7 @@ kanban-plugin: board
 
 ## 👀 Review / Demo
 
+- [ ] **S15-T8** · Two missing editor tests · P3 · 🤖 Auto · 1h · PR #325, branch `S15-T8/missing-editor-tests` · to review and merge
 
 
 ## ✅ Done: Sprint 15

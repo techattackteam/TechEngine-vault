@@ -609,6 +609,12 @@ groups are kept, because they show where future work will land.
 
 ## editor & tooling *(exe)*
 
+- #prio/low · **The editor's destructor waits for a running create, but does not cancel it**:
+  `EditorApp::~EditorApp` calls only `waitForImports()` (`apps/editor/src/EditorApp.cpp:91-95`), and
+  [[Content Pipeline - Design]] says that the destructor cancels too. Only an editor destroyed without
+  `shutdown()` is affected: it waits for the whole import. Either the destructor calls `cancelAll()`
+  first, or the note changes. Found by the lane with S15-T8 on 2027-01-01. **Trigger:** the next card
+  that changes `EditorApp`'s shutdown.
 - #prio/medium · **A camera path preview rebuilds the whole editor snapshot on every frame**: every
   applied command runs `publishEdits` before `publishFrame` (`engine/app/src/SimulationThread.cpp:214-224`),
   and S14-T3 (#288) made the preview a command. S14-T4's 60 fps Timeline playback will therefore rebuild
